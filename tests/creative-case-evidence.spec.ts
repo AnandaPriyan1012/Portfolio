@@ -62,7 +62,8 @@ test("the desktop's real Film app reaches its full collection and then playable 
   });
   await page.goto("/work");
   await expect(page.locator(".state-opening")).toHaveCount(0);
-  await page.getByRole("button", { name: "AP OS", exact: true }).click();
+  await page.getByText("More to explore", { exact: true }).click();
+  await page.getByRole("button", { name: "AP OS experiment", exact: true }).click();
   const desktop = page.getByRole("dialog", { name: "AP OS", exact: true });
   await desktop.getByRole("button", { name: "Open Film", exact: true }).click();
   const filmWindow = desktop.locator('[data-window="creative"]');

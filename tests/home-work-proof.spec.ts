@@ -71,31 +71,31 @@ test('the work below the desk explains real purposes and outcomes with whole aut
   page.on('request', request => { if (/\.mp4(?:[?#]|$)/.test(request.url())) autoplayRequests.push(request.url()) })
   await boot(page)
   await expect(page.locator('.home-proof-project')).toHaveCount(3)
-  await expect(page.locator('#home-work-proof-title')).toHaveText('The work behind the desk.')
+  await expect(page.locator('#home-work-proof-title')).toHaveText('Selected work')
   expect(await page.evaluate(() => Boolean(document.querySelector('.desk-opening')!.compareDocumentPosition(document.querySelector('.home-work-proof')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true)
   for (const project of projectLinks) {
     await expect(page.locator(`[data-home-origin="${project.token}"]`)).toHaveCount(1)
     await expect(page.locator(`[data-home-origin="${project.token}"]`)).toHaveAttribute('href', project.path)
   }
-  expect(await page.locator('.home-proof-cirs dt').allTextContents()).toEqual(['Problem', 'Role', 'Outcome'])
-  expect(await page.locator('.home-proof-community dt').allTextContents()).toEqual(['Problem', 'Role', 'Outcome'])
-  expect(await page.locator('.home-proof-accuflow dt').allTextContents()).toEqual(['Purpose', 'Scope', 'Outcome'])
-  await expect(page.locator('.home-proof-cirs')).toContainText('with the school’s team')
-  await expect(page.locator('.home-proof-cirs')).toContainText('The official school website is live')
-  await expect(page.locator('.home-proof-community')).toContainText('Voluntary Social Media & Technology Head since 2023')
-  await expect(page.locator('.home-proof-community')).toContainText('public review preview')
-  await expect(page.locator('.home-proof-accuflow')).toContainText('conversational-interface prototype')
-  await expect(page.locator('.home-proof-accuflow')).toContainText('initial guide interface')
+  await expect(page.locator('.home-proof-cirs')).toContainText('worked alongside the school team')
+  await expect(page.locator('.home-proof-cirs')).toContainText('live Admissions Guide')
+  await expect(page.locator('.home-proof-community')).toContainText('Volunteer work since 2023')
+  await expect(page.locator('.home-proof-community')).toContainText('volunteer as Social Media & Technology Head')
+  await expect(page.locator('.home-proof-language-spread')).toHaveAccessibleName('About pages from the public website review preview')
+  await expect(page.locator('.home-proof-accuflow')).toContainText('six-page prototype')
+  await expect(page.locator('.home-proof-accuflow')).toContainText('Initial guide interface')
   const images = await readableImages(page)
   expect(images.map(image => ({ path: image.path, natural: image.natural, fit: image.fit }))).toEqual([
     { path: '/media/atlas-cirs-admissions-desktop.webp', natural: [1440, 1000], fit: 'contain' },
+    { path: '/media/atlas-cirs-admissions-mobile.webp', natural: [390, 1000], fit: 'contain' },
     { path: '/media/vallalar-language-en-desktop.webp', natural: [1440, 500], fit: 'contain' },
     { path: '/media/vallalar-language-ta-desktop.webp', natural: [1440, 400], fit: 'contain' },
+    { path: '/media/atlas-accuflow-product-desktop.webp', natural: [1440, 1000], fit: 'contain' },
     { path: '/media/atlas-accuflow-guide-desktop.webp', natural: [1440, 1000], fit: 'contain' },
     ...filmLinks.map(film => ({ path: film.source, natural: [480, 270], fit: 'contain' })),
   ])
   expect(images.every(image => image.alt.length > 20)).toBe(true)
-  expect(images[3].alt).toMatch(/before any message has been submitted/)
+  expect(images.find(image => image.path.endsWith('/atlas-accuflow-guide-desktop.webp'))?.alt).toMatch(/before any message has been submitted/)
   for (const film of filmLinks) {
     const link = page.locator(`.home-proof-film[href="/studio#${film.id}"]`)
     await expect(link).toHaveCount(1)
@@ -177,7 +177,7 @@ test('200 percent text growth keeps the expanded Home story readable and normall
     expect(layout.height).toBeGreaterThan(layout.viewportHeight)
     expect(['hidden', 'clip']).not.toContain(layout.bodyOverflow)
     expect(['hidden', 'clip']).not.toContain(layout.rootOverflow)
-    const copy = await page.locator('.home-proof-account h3,.home-proof-account dd,.home-proof-description').evaluateAll(nodes => nodes.map(node => {
+    const copy = await page.locator('.home-proof-project-heading h3,.home-proof-account p').evaluateAll(nodes => nodes.map(node => {
       const element = node as HTMLElement, r = element.getBoundingClientRect(), style = getComputedStyle(element)
       const range = document.createRange()
       range.selectNodeContents(element)
@@ -191,6 +191,7 @@ test('200 percent text growth keeps the expanded Home story readable and normall
       }
       return { text: element.textContent, width: element.clientWidth, scrollWidth: element.scrollWidth, x: r.x, right: r.right, height: r.height, display: style.display, visibility: style.visibility, fontSize: parseFloat(style.fontSize), overflowY: style.overflowY, textRects, clippingAncestors }
     }))
+    expect(copy.length).toBeGreaterThan(5)
     for (const paragraph of copy) {
       expect(paragraph.height).toBeGreaterThan(0)
       expect(paragraph.display).not.toBe('none')

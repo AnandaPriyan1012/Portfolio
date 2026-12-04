@@ -44,11 +44,10 @@ export default function NotFound({ onHome }: { onHome: () => void }) {
           404
         </p>
         <h1 id="notfound-heading" ref={heading} tabIndex={-1}>
-          This page isn’t in the story.
+          Page not found.
         </h1>
         <p className="notfound-description">
-          The page you requested could not be found. You can return to the
-          portfolio below.
+          You can return to the desk to explore the projects and films.
         </p>
         <a
           href="/"

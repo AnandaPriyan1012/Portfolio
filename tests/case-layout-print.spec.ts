@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test'
+
+test('CIRS desktop and phone captures turn on a single keyboard-operated print', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/projects/cirs')
+  const print = page.locator('.cirs-layout-print')
+  const sheet = print.locator('.layout-print-sheet')
+  const button = print.getByRole('button')
+  await expect(sheet).toHaveAttribute('data-side', 'desktop')
+  await expect(print.getByRole('img')).toHaveAttribute('src', '/media/cirs-home-desktop.webp')
+  await expect(sheet).toHaveCSS('transform-style', 'preserve-3d')
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(print.getByRole('status')).toHaveText('Phone homepage capture')
+  await expect(button).toBeFocused()
+  const phone = print.getByRole('img')
+  await expect(phone).toHaveAttribute('src', '/media/cirs-home-mobile.webp')
+  await phone.evaluate(node => (node as HTMLImageElement).decode())
+  await sheet.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)))
+  const geometry = await phone.evaluate(node => {
+    const rect = node.getBoundingClientRect(), stage = node.closest('figure')!.getBoundingClientRect()
+    return { inside: rect.left >= stage.left && rect.right <= stage.right && rect.top >= stage.top && rect.bottom <= stage.bottom, height: rect.height, width: rect.width }
+  })
+  expect(geometry.inside).toBe(true)
+  expect(geometry.height).toBeGreaterThan(geometry.width)
+  await page.keyboard.press('Space')
+  await expect(sheet).toHaveAttribute('data-side', 'desktop')
+  await expect(button).toHaveAccessibleName('Show phone layout')
+})
+
+test('phone starts on its own capture and switches immediately with reduced motion', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  await page.goto('/projects/cirs')
+  const print = page.locator('.cirs-layout-print')
+  await expect(print.getByRole('img')).toHaveAttribute('src', '/media/cirs-home-mobile.webp')
+  await print.getByRole('button', { name: 'Show desktop layout' }).tap()
+  await expect(print.getByRole('img')).toHaveAttribute('src', '/media/cirs-home-desktop.webp')
+  await expect(print.locator('.layout-print-sheet')).toHaveCSS('transform', 'none')
+  await expect(print.locator('.layout-print-sheet')).toHaveCSS('transition-duration', '0s')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  await context.close()
+})

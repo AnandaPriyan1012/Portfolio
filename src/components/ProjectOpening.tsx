@@ -51,18 +51,25 @@ export default function ProjectOpening({ onNavigate }: { onNavigate: (path: Dest
   const [saveData,setSaveData]=useState(() => Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData));
   useEffect(() => {
     const connection=(navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
-    const update=() => { setSaveData(Boolean(connection?.saveData)); if (shell.current) delete shell.current.dataset.light; };
+    const update=() => { setSaveData(Boolean(connection?.saveData)); const stage = shell.current?.querySelector<HTMLElement>(".desk-stage"); if (stage) delete stage.dataset.light; };
     connection?.addEventListener?.("change",update);
     return () => connection?.removeEventListener?.("change",update);
   },[]);
-  function light(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== "mouse" || saveData || matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches || document.documentElement.dataset.motion === "off") return;
-    const bounds=event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty("--light-x",`${(event.clientX-bounds.left)/bounds.width*100}%`);
-    event.currentTarget.style.setProperty("--light-y",`${(event.clientY-bounds.top)/bounds.height*100}%`);
-    event.currentTarget.dataset.light="on";
-  }
   const [failed,setFailed]=useState(false);
+  function moveLight(event: PointerEvent<HTMLDivElement>) {
+    const stage = event.currentTarget;
+    if (failed || event.pointerType !== "mouse" || saveData || document.documentElement.dataset.motion === "off" ||
+        stage.closest('main[data-motion-fallback="device"]') ||
+        !matchMedia("(min-width: 1101px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)").matches) return;
+    const bounds = stage.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) / bounds.width;
+    const y = (event.clientY - bounds.top) / bounds.height;
+    stage.style.setProperty("--light-x", `${x * 100}%`);
+    stage.style.setProperty("--light-y", `${y * 100}%`);
+    stage.style.setProperty("--pitch", `${(0.5 - y) * 2}deg`);
+    stage.style.setProperty("--yaw", `${(x - 0.5) * 3}deg`);
+    stage.dataset.light = "on";
+  }
   function choose(id: string) {
     setSelected(id);
     const anchor=shell.current?.querySelector<HTMLAnchorElement>(`[data-scene-object="${id}"]`);
@@ -82,32 +89,36 @@ export default function ProjectOpening({ onNavigate }: { onNavigate: (path: Dest
   return (
     <section className="desk-opening cinematic-desk" aria-labelledby="desk-title">
       <div className="desk-environment" data-scene-failed={failed||undefined}>
-      <div className="desk-ambience" aria-hidden="true" />
-      <div ref={shell} className="scene-shell" onPointerMove={light} onPointerLeave={() => { if(shell.current) delete shell.current.dataset.light; }} data-desk-effects={saveData ? "off" : "on"} data-scene-failed={failed||undefined} data-scene-loaded={loaded||undefined}>
+
+      <div ref={shell} className="scene-shell" data-desk-effects={saveData ? "off" : "on"} data-scene-failed={failed||undefined} data-scene-loaded={loaded||undefined}>
         <header className="scene-intro">
           <div className="scene-intro-copy">
-          <p className="scene-eyebrow">THE WORKBENCH <span>01 — 05</span></p>
-          <h1 id="desk-title">Built for my school.<br /> <span>Cut for the screen.</span></h1>
-          <p className="scene-invitation">Five objects. Five ways into my work.</p>
+
+          <h1 id="desk-title">Websites <span>&amp; films.</span></h1>
+          <p className="scene-invitation">I work on the CIRS school website, volunteer with Vallalar and edit student films.</p>
           </div>
           <div className="scene-intro-controls">
           <a className="desk-work-link" href="/work" onClick={event=>follow(event,"/work")}>View all projects <ArrowRight size={15} aria-hidden="true" /></a>
           <DeskDiscovery projects={objects.map(object=>({...object,action:actions[object.id]}))} visited={visited} onChoose={choose} />
           </div>
         </header>
+        <div className="desk-stage" onPointerMove={moveLight} onPointerLeave={event => { delete event.currentTarget.dataset.light; }}>
+        <div className="desk-plane">
         <div className="scene-visual" data-scene-art="original-cinematic-illustration">
           {!failed ? <picture className="scene-background">
             <img src="/media/cinematic-desk-wide.webp" width={1672} height={941} alt="A warm cinematic workspace with an open laptop, a booklet, a glass tablet, a film reel and a black personal card on a walnut desk." fetchPriority="high" decoding="async" onLoad={()=>setLoaded(true)} onError={()=>{setFailed(true);setLoaded(false);}} />
           </picture> : <p className="scene-art-unavailable" role="status">The desk artwork could not load. All project links are available below.</p>}
           {!failed && <DeskSurfaces loaded={loaded} />}
-          <div className="scene-light" aria-hidden="true" /><div className="scene-grain" aria-hidden="true" />
+          <div className="scene-light" aria-hidden="true" />
         </div>
         <nav className="scene-map" aria-label="Explore the work on the desk">
-          {objects.map((object,index)=><a key={object.id} className={`scene-object ${object.className}`} href={object.href} data-home-origin={object.origin} data-scene-object={object.id} data-selected={selected===object.id||undefined} data-explored={visited.includes(object.id)||undefined} style={position(object)} onFocus={revealFocusedCaption} onClick={event=>follow(event,object.href,object.origin)}>
+          {objects.map(object=><a key={object.id} className={`scene-object ${object.className}`} href={object.href} data-home-origin={object.origin} data-scene-object={object.id} data-selected={selected===object.id||undefined} data-explored={visited.includes(object.id)||undefined} style={position(object)} onFocus={revealFocusedCaption} onClick={event=>follow(event,object.href,object.origin)}>
             <span className="scene-hit" aria-hidden="true" />
-            <span className="scene-callout"><span className="scene-object-number" aria-hidden="true">0{index+1}</span><span className="scene-callout-copy"><strong>{object.title}{visited.includes(object.id) && <small className="scene-explored">Explored</small>}</strong><span>{object.context}</span><em className="scene-object-action">{actions[object.id]}</em></span><ArrowRight size={15} aria-hidden="true" /></span>
+            <span className="scene-callout"><span className="scene-callout-copy"><strong>{object.title}{visited.includes(object.id) && <small className="scene-explored">Explored</small>}</strong><span>{object.context}</span></span><ArrowRight size={15} aria-hidden="true" /></span>
           </a>)}
         </nav>
+        </div>
+        </div>
       </div>
       </div>
     </section>

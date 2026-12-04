@@ -37,7 +37,8 @@ export default function DeskSurfaces({ loaded }: { loaded: boolean }) {
     if (!element || !visual) return;
     let frame=0;
     const update=() => {
-      const scale=visual.getBoundingClientRect().width/sceneWidth;
+      const scale=parseFloat(getComputedStyle(visual).width)/sceneWidth;
+      if (!Number.isFinite(scale) || scale <= 0) return;
       element.querySelectorAll<HTMLElement>("[data-scene-plane]").forEach(plane => {
         const definition=planes[plane.dataset.scenePlane!];
         plane.style.transform=projection(definition.quad,definition.width,definition.height,scale);
@@ -45,7 +46,7 @@ export default function DeskSurfaces({ loaded }: { loaded: boolean }) {
       element.dataset.projected="true";
     };
     update();
-    const changed=() => { cancelAnimationFrame(frame); frame=requestAnimationFrame(update); };
+    const changed=() => { cancelAnimationFrame(frame); frame=requestAnimationFrame(() => update()); };
     const observer=typeof ResizeObserver !== "undefined" ? new ResizeObserver(changed) : null;
     observer?.observe(visual);
     if (!observer) window.addEventListener("resize",changed);

@@ -19,7 +19,7 @@ async function settled(page: Page) {
   await page.locator('.state-opening').waitFor({ state: 'detached' })
   await page.evaluate(() => document.fonts.ready)
   expect(await page.evaluate(() => [...document.fonts].filter(font => font.status === 'loaded').map(font => font.family)))
-    .toEqual(expect.arrayContaining(['Syne Variable', 'Instrument Sans Variable']))
+    .toEqual(expect.arrayContaining(['Fraunces Variable', 'Instrument Sans Variable']))
   if (process.env.AP_QA_EXPECTED_BUNDLE)
     await expect(page.locator('script[type="module"]')).toHaveAttribute('src', `/assets/${process.env.AP_QA_EXPECTED_BUNDLE}`)
 }

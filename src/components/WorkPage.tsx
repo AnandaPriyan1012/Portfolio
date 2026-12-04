@@ -212,40 +212,9 @@ function ProjectMedia({
       </picture>
     );
   return (
-    <div
-      className={`media-reservation reservation-${project.id}${draft ? " reservation-draft" : ""}`}
-    >
-      <span className="reservation-top">
-        {draft ? "Behind the work" : project.title}
-      </span>
-      <div className="reservation-middle">
-        <span className="reservation-title">
-          {draft
-            ? "The process,\nin its own time."
-            : project.id === "cirs"
-              ? "A school’s\ndigital home."
-              : project.id === "community"
-                ? "Vallalar Sathya\nDharmasalai"
-                : "AccuFlow"}
-        </span>
-        <span>
-          {src
-            ? "The project image could not load."
-            : draft
-              ? "Genuine drafts and process material to be added."
-              : project.id === "community"
-                ? "Community photographs have not been supplied."
-                : "Project visuals have not been supplied."}
-        </span>
-      </div>
-      <span className="reservation-bottom">
-        {src
-          ? "Project details remain available."
-          : draft
-            ? "No process has been recreated or invented."
-            : "A labelled space for the real work."}
-      </span>
-    </div>
+    <p className="work-media-unavailable" role="status">
+      {src ? "The image could not load." : "There is no original image for this view."} Open the case study for the project details.
+    </p>
   );
 }
 
@@ -262,12 +231,8 @@ function CirsStory({
     <section id="cirs" className="cirs-details page-width">
       <div className="chapter-reflection" aria-hidden="true" />
       <div className="cirs-detail-copy">
-        <p className="section-label">01 — CIRS Website</p>
-        <h2>
-          CIRS website.
-          <br />
-          <em>Admissions in focus.</em>
-        </h2>
+        <p className="section-label">CIRS Website</p>
+        <h2>Finding the way into Admissions</h2>
         <ProjectBrief project="cirs" />
         <div className="story-links">
           <button onClick={onQuick}>Quick view</button>
@@ -386,7 +351,6 @@ function ProcessMedia({
 
 function Feature({
   project,
-  index,
   messy,
   onQuick,
   onPage,
@@ -394,7 +358,6 @@ function Feature({
   onCaptureNavigate,
 }: {
   project: Project;
-  index: number;
   messy: boolean;
   onQuick: () => void;
   onPage: () => void;
@@ -411,17 +374,6 @@ function Feature({
       <div className="chapter-reflection" aria-hidden="true" />
       <div className="chapter-glass-depth" aria-hidden="true" />
       <div className="chapter-shell page-width">
-        <div className="chapter-index">
-          <span>
-            0{index + 1} /{" "}
-            {project.id === "community" ? "Community" : "Interaction"}
-          </span>
-          <span>
-            {project.id === "community"
-              ? "An ongoing commitment · Since 2023"
-              : "From product story to conversation"}
-          </span>
-        </div>
         <div className="feature-heading">
           <div>
             <p className="section-label">
@@ -431,13 +383,9 @@ function Feature({
             </p>
             <h2 className="material-title">
               {project.id === "community" ? (
-                <>
-                  Vallalar Sathya
-                  <br />
-                  <em>Dharmasalai.</em>
-                </>
+                "Vallalar Sathya Dharmasalai"
               ) : (
-                <>AccuFlow.</>
+                "Inside the AccuFlow guide"
               )}
             </h2>
           </div>
@@ -458,10 +406,6 @@ function Feature({
                   messy={messy}
                   onOpen={onQuick}
                 />
-                <span className="community-scroll-meter" aria-hidden="true" />
-                <p className="chapter-motion-caption" aria-hidden="true">
-                  Service <span>→</span> The question <span>→</span> Digital work
-                </p>
               </div>
               <details className="project-process-notes"><summary>Service and digital work</summary><CommunityNarrative /></details>
             </div>
@@ -520,9 +464,7 @@ const selectedProjects = [
   {
     id: "cirs",
     title: "CIRS",
-    discipline: "Campus life → Admissions",
     note: "Official school website · Live",
-    label: "School website",
     roleLabel: "My part",
     role: "Page design and web development with the school’s team, including Admissions and phone layouts.",
     anchor: "cirs",
@@ -530,9 +472,7 @@ const selectedProjects = [
   {
     id: "community",
     title: "Vallalar",
-    discipline: "Service → Digital storytelling",
     note: "Voluntary since 2023 · Website review preview",
-    label: "Community work",
     roleLabel: "My part",
     role: "Voluntary Social Media & Technology Head: digital storytelling, social media and website work.",
     anchor: "community",
@@ -540,9 +480,7 @@ const selectedProjects = [
   {
     id: "accuflow",
     title: "AccuFlow",
-    discipline: "Product story → Conversational guide",
     note: "Exploratory prototype",
-    label: "Interface prototype",
     roleLabel: "The scope",
     role: "A six-page product website and conversational-interface prototype for pressure-point information.",
     anchor: "accuflow",
@@ -561,34 +499,29 @@ function WorkFileArtifact({ project }: { project: typeof selectedProjects[number
   return <figure className={`work-file-artifact work-file-artifact-${project}`}>
     <div className="work-file-sources">
       {project === "cirs" ? <>
-        <div className="work-file-browser" aria-hidden="true"><i /><i /><i /><span>CIRS / Admissions Guide</span></div>
         <WorkFileCapture src="/media/atlas-cirs-admissions-desktop.webp" width={1440} height={1000} alt="Actual CIRS Admissions Guide, showing its portal login, application process and enquiry information." />
       </> : project === "community" ? <>
         <div className="work-file-language-sheet"><span lang="en">English</span><WorkFileCapture src="/media/vallalar-language-en-desktop.webp" width={1440} height={500} alt="Complete English About-page opening from the Vallalar website review preview." /></div>
         <div className="work-file-language-sheet"><span lang="ta">தமிழ்</span><WorkFileCapture src="/media/vallalar-language-ta-desktop.webp" width={1440} height={400} alt="Complete Tamil About-page opening from the same Vallalar website review preview." /></div>
       </> : <>
-        <div className="work-file-route-strip" aria-hidden="true"><span>Home</span><span>Product</span><span>How it works</span><span>Guide <i /></span></div>
         <WorkFileCapture src="/media/atlas-accuflow-guide-desktop.webp" width={1440} height={1000} alt="Actual initial AccuFlow conversational guide interface, including its original prototype notice." />
       </>}
     </div>
-    <figcaption>{project === "cirs" ? "From the live school website" : project === "community" ? "Two languages. The same community." : "The initial guide, before any message"}</figcaption>
+    <figcaption>{project === "cirs" ? "Admissions Guide · cirschool.org" : project === "community" ? "About page · English and Tamil" : "Guide · Opening screen"}</figcaption>
   </figure>;
 }
 
 function WorkProjectIndex() {
   return (
     <nav className="work-project-index work-project-files" aria-label="Explore selected projects">
-      {selectedProjects.map((item, index) => (
+      {selectedProjects.map((item) => (
         <a key={item.id} className={`work-index-entry work-index-${item.id} work-file-link`} href={`#${item.anchor}`}>
-          <span className="work-file-tab"><span>FILE / 0{index + 1}</span><span>{item.label}</span></span>
           <WorkFileArtifact project={item.id} />
           <div className="work-file-account">
-            <span className="work-file-discipline">{item.discipline}</span>
-            <h2>{item.title}</h2>
-            <p className="work-file-status"><span aria-hidden="true" />{item.note}</p>
+            <div className="work-file-name"><h2>{item.title}</h2><ArrowRight size={21} aria-hidden="true" /></div>
+            <p className="work-file-status">{item.note}</p>
             <dl className="work-file-role"><dt>{item.roleLabel}</dt><dd>{item.role}</dd></dl>
           </div>
-          <span className="work-file-open">Open the project chapter <ArrowRight size={17} aria-hidden="true" /></span>
         </a>
       ))}
     </nav>
@@ -608,19 +541,11 @@ export default function WorkPage({
   return (
     <div className="work-page">
       <header className="work-page-opening work-files-opening page-width">
-        <div className="work-page-edition">
-          <p className="section-label">Selected work / The project files</p>
-          <span>01—03 · Actual project captures</span>
-        </div>
         <div className="work-files-heading">
-          <h1>Open the <em>project files.</em></h1>
-          <p>The school pages, bilingual stories and guide interface. A closer look at the work, the contributions and where each project stands.</p>
+          <h1>Selected work</h1>
+          <p>School web design, voluntary community work and an interface prototype.</p>
         </div>
         <WorkProjectIndex />
-        <div className="work-page-scroll-note" aria-hidden="true">
-          <span>Follow the work</span>
-          <span>↓</span>
-        </div>
       </header>
       <WorkChapterRail navigationOpen={navigationOpen} motionEnabled={motionEnabled} />
       <div id="work">
@@ -660,7 +585,6 @@ export default function WorkPage({
         <Feature
           project={community}
           motionEnabled={motionEnabled}
-          index={1}
           messy={false}
           onQuick={() => onQuick("community")}
           onPage={() => onPage("community")}
@@ -677,7 +601,6 @@ export default function WorkPage({
         <Feature
           project={accuflow}
           motionEnabled={motionEnabled}
-          index={2}
           messy={false}
           onQuick={() => onQuick("accuflow")}
           onPage={() => onPage("accuflow")}

@@ -22,7 +22,7 @@ for (const width of [320, 390, 1024, 1200, 1440]) test(`${width}px project files
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await openFiles(page)
-  await expect(page.getByRole('heading', { level: 1, name: 'Open the project files.' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Selected work' })).toBeVisible()
   const index = page.getByRole('navigation', { name: 'Explore selected projects', exact: true })
   await expect(index.locator('a')).toHaveCount(3)
   await expect(index.locator('button,[tabindex]')).toHaveCount(0)

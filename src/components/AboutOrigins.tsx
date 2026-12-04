@@ -117,14 +117,13 @@ export default function AboutOrigins({ motionEnabled = false, onProject }: {
   return (
     <section ref={root} className="about-origins" aria-labelledby={`${id}-title`} data-origins-motion="static">
       <header className="about-origins-heading">
-        <p>School &amp; community / How I got involved</p>
-        <h2 id={`${id}-title`}>The work began<br />with people.</h2>
+        <h2 id={`${id}-title`}>How I got involved</h2>
       </header>
       <div className="about-origins-stories">
-        {origins.map((origin, index) => (
+        {origins.map((origin) => (
           <article key={origin.id} className={`about-origin about-origin-${origin.id}`} data-about-origin={origin.id} aria-labelledby={`${id}-${origin.id}`}>
             <div className="about-origin-copy">
-              <p className="about-origin-place"><span aria-hidden="true">0{index + 1}</span>{origin.place}</p>
+              <p className="about-origin-place">{origin.place}</p>
               <h3 id={`${id}-${origin.id}`}>{origin.title.map(line => <span key={line}>{line}</span>)}</h3>
               <p className="about-origin-beginning">{origin.beginning}</p>
               <p className="about-origin-contribution">{origin.contribution}</p>

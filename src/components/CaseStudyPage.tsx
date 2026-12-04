@@ -3,7 +3,6 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowRight,
-  FileImage,
   Layers,
   List,
   Play,
@@ -20,6 +19,8 @@ import "./case-study.css";
 import "./case-evidence.css";
 import { hasApprovedNativePlayback } from "../media-readiness";
 import Signature from "./Signature";
+import CirsLayoutPrint from "./CirsLayoutPrint";
+import BatchDispatchStudy from "./BatchDispatchStudy";
 import CirsAdmissionsTour from "./CirsAdmissionsTour";
 import CaseFilmCollection from "./CaseFilmCollection";
 import CaseLaunchFilm from "./CaseLaunchFilm";
@@ -72,26 +73,6 @@ function rememberEvidencePreferences(selection: Partial<CaseEvidencePreferences>
   return { ...evidenceMemory };
 }
 
-export function AccuFlowVisual() {
-  return (
-    <div
-      className="accuflow-product-visual"
-      role="img"
-      aria-label="AccuFlow product and interaction prototype"
-    >
-      <span className="accuflow-frame-label">Product & interaction design</span>
-      <div className="accuflow-frame-content">
-        <span className="accuflow-wordmark">AccuFlow</span>
-        <strong>An interaction prototype.</strong>
-        <span>Explore the project through the prototype link below.</span>
-      </div>
-      <span className="accuflow-frame-caption">
-        AccuFlow / Website prototype
-      </span>
-    </div>
-  );
-}
-
 export default function CaseStudyPage({
   project,
   motionEnabled = false,
@@ -109,7 +90,6 @@ export default function CaseStudyPage({
   const progressRef = useRef<HTMLProgressElement>(null);
   const progressLabelRef = useRef<HTMLSpanElement>(null);
   const isAccuFlow = project.id === "accuflow";
-  const index = projects.findIndex((item) => item.id === project.id);
   const sequence = projects.filter((item) =>
     ["cirs", "community", "accuflow"].includes(item.id),
   );
@@ -422,7 +402,6 @@ export default function CaseStudyPage({
       <a className="case-skip" href="#case-body">
         Skip to case study
       </a>
-      <div className="case-atmosphere" aria-hidden="true" />
       <header className="case-topbar">
         <span className="case-topbar-progress" aria-hidden="true" />
         <button className="case-back" onClick={onBack}>
@@ -441,121 +420,57 @@ export default function CaseStudyPage({
         </span>
       </header>
       <main id="case-top">
-        <section className="case-hero">
-          <div className="case-eyebrow">
-            Selected project{" "}
-            <span className="case-eyebrow-index">
-              {String(index + 1).padStart(2, "0")} /{" "}
-              {String(projects.length).padStart(2, "0")}
-            </span>
-          </div>
-          <div className="case-hero-grid">
-            <div>
-              <h1>
-                {project.title}
-                <span className="case-title-dot">.</span>
-              </h1>
-              <p className="case-subtitle">{project.subtitle}</p>
+        <div className={`case-cover case-cover-${project.id}`}>
+          <section className="case-hero" aria-labelledby="case-project-title">
+            <p className="case-cover-status">{stateLabel[project.id]}</p>
+            <h1 id="case-project-title">{project.title}</h1>
+            <p className="case-cover-summary">{project.description}</p>
+            <div className="case-cover-links">
+              <a className="case-read-link" href="#case-body">Read the case study <ArrowDown size={15} aria-hidden="true" /></a>
+              {project.link && <div className="case-passport-strip">
+                <a href={project.link} target="_blank" rel="noopener noreferrer">
+                  {isAccuFlow ? "Open prototype" : project.id === "community" ? "Open review preview" : "Visit school website"}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </a>
+              </div>}
             </div>
-            <div className="case-hero-note">
-              <span className="case-status">
-                {stateLabel[project.id] ?? "Details to be confirmed"}
-              </span>
-              <p>{project.description}</p>
-              <a className="case-read-link" href="#case-body">
-                Follow the story <ArrowDown size={14} />
-              </a>
-            </div>
-          </div>
-          <div className="case-passport-strip">
-            <div>
-              <span>Discipline</span>
-              <strong>{project.category}</strong>
-            </div>
-            <div>
-              <span>Focus</span>
-              <strong>{project.tags.join(" / ")}</strong>
-            </div>
-            <div>
-              <span>Project status</span>
-              <strong>
-                {project.link ? (
-                  <a
-                    href={project.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {isAccuFlow ? "Open the prototype" : "Visit the website"}{" "}
-                    <ArrowRight size={12} />
-                  </a>
-                ) : (
-                  stateLabel[project.id]
-                )}
-              </strong>
-            </div>
-          </div>
-        </section>
-        <section className="case-media" aria-label="Project media">
-          {project.id === "creative" ? (
-            <CaseFilmCollection onStudio={onStudio} />
-          ) : assets?.previewUrl && !mediaFailed ? (
-            <figure>
-              <picture data-reader-media>
-                {assets.mobilePreviewUrl && (
-                  <source
-                    media="(max-width: 767px)"
-                    srcSet={assets.mobilePreviewUrl}
+          </section>
+          <section className="case-media" aria-label="Project media">
+            {project.id === "creative" ? (
+              <CaseFilmCollection onStudio={onStudio} />
+            ) : project.id === "cirs" ? (
+              <CirsLayoutPrint />
+            ) : project.id === "airkart" ? (
+              <BatchDispatchStudy rate={4} batch={2} motionEnabled={motionEnabled} />
+            ) : assets?.previewUrl && !mediaFailed ? (
+              <figure>
+                <picture data-reader-media>
+                  {assets.mobilePreviewUrl && (
+                    <source
+                      media="(max-width: 767px)"
+                      srcSet={assets.mobilePreviewUrl}
+                      width={390}
+                      height={isAccuFlow ? 844 : 620}
+                    />
+                  )}
+                  <img
+                    src={assets.previewUrl}
+                    width={1440}
+                    height={isAccuFlow ? 1000 : 500}
+                    alt={project.id === "community"
+                      ? "Vallalar website review preview, About page"
+                      : "AccuFlow website prototype, opening guide interface"}
+                    fetchPriority="high"
+                    onError={() => setMediaFailed(true)}
                   />
-                )}
-                <img
-                  src={assets.previewUrl}
-                  alt={
-                    project.id === "cirs"
-                      ? "CIRS homepage — screenshot of the public school website"
-                      : project.id === "community"
-                        ? "Vallalar website review preview — About page"
-                        : project.id === "accuflow"
-                          ? "AccuFlow website prototype — guide interface"
-                          : `${project.title} — project visual`
-                  }
-                  fetchPriority="high"
-                  onError={() => setMediaFailed(true)}
-                />
-              </picture>
-              <figcaption>
-                {project.id === "cirs" ? (
-                  <>
-                    Screenshot captured from the public CIRS website.{" "}
-                    <a
-                      href="https://cirschool.org"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      View the live site <ArrowRight size={13} />
-                    </a>
-                  </>
-                ) : (
-                  <>
-                    {assets.previewCaption ??
-                      `Project website · ${project.title}`}
-                  </>
-                )}
-              </figcaption>
-            </figure>
-          ) : isAccuFlow ? (
-            <AccuFlowVisual />
-          ) : (
-            <div className="case-media-pending">
-              <FileImage size={28} strokeWidth={1} />
-              <span className="case-media-title">The work, in focus.</span>
-              <strong>Verified project visuals pending.</strong>
-              <p>{project.mediaStatus}</p>
-              <span className="case-media-index">
-                {project.title} / Original media to be added
-              </span>
-            </div>
-          )}
-        </section>
+                </picture>
+                <figcaption>{assets.previewCaption ?? project.title}</figcaption>
+              </figure>
+            ) : (
+              <p className="case-source-missing" role="status">The project capture could not load. The case study continues below.</p>
+            )}
+          </section>
+        </div>
         <div id="case-body" className="case-body" tabIndex={-1}>
           <aside className="case-sidebar">
             <span className="case-micro">
@@ -611,16 +526,11 @@ export default function CaseStudyPage({
                 </a>
               )}
             </nav>
-            <span className="case-sidebar-bottom">
-              Ananda Priyan
-              <br />The work, in context.
-            </span>
           </aside>
           <div className="case-story-column">
             {hasLongerCut && <div className="case-cut-controls">
               <div>
                 <span className="case-micro">Reading length</span>
-                <p>Read the essentials, or follow each part.</p>
               </div>
               <div
                 className="case-cut-toggle"
@@ -771,16 +681,8 @@ export default function CaseStudyPage({
                 rel="noopener noreferrer"
               >
                 <div>
-                  <span className="case-micro">
-                    {isAccuFlow
-                      ? "The website prototype"
-                      : "The project website"}
-                  </span>
-                  <strong>
-                    {isAccuFlow
-                      ? "Explore the interface."
-                      : "See it in the world."}
-                  </strong>
+                  <strong>{isAccuFlow ? "Open the AccuFlow prototype" :
+                    project.id === "community" ? "View the Vallalar website preview" : "Visit the school website"}</strong>
                 </div>
                 <span>
                   {new URL(project.link).hostname}
@@ -811,7 +713,7 @@ export default function CaseStudyPage({
             <h2>{nextProject.title}</h2>
             <p>{nextProject.subtitle}</p>
             <span className="case-next-action">
-              Open the story <ArrowRight size={18} aria-hidden="true" />
+              Read case study <ArrowRight size={18} aria-hidden="true" />
             </span>
           </div>
           {projectAssets[nextProject.id].previewUrl && (
@@ -828,29 +730,16 @@ export default function CaseStudyPage({
           {hasContact ? (
             <>
               <span className="case-micro">
-                Every project starts a conversation
+                Get in touch
               </span>
-              <h2>
-                What could we
-                <br />
-                build <em>together?</em>
-              </h2>
               <button onClick={onContact}>
-                Let’s connect <ArrowRight size={18} />
+                Contact Ananda <ArrowRight size={18} />
               </button>
             </>
           ) : (
-            <>
-              <span className="case-micro">Follow another thread</span>
-              <h2>
-                There’s more
-                <br />
-                to <em>explore.</em>
-              </h2>
-              <button onClick={onBack}>
-                Return to portfolio <ArrowRight size={18} />
-              </button>
-            </>
+            <button onClick={onBack}>
+              Return to portfolio <ArrowRight size={18} />
+            </button>
           )}
         </section>
       </main>

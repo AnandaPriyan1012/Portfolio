@@ -1,5 +1,5 @@
 /* Native reading and a coherent warm material system around genuine work. */
-main[data-presentation="quiet"] *,
+main[data-presentation="quiet"] :not([data-scroll-art]),
 main[data-presentation="quiet"] *::before,
 main[data-presentation="quiet"] *::after {
   animation: none !important;

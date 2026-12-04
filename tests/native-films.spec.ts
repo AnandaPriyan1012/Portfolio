@@ -102,7 +102,7 @@ test('native films remain request-free until Watch, with one canonical Vantara a
     await expect(page.locator('dialog, iframe, #studio video:not(.studio-atmosphere-film)')).toHaveCount(0)
   }
   await choose(page, films[0])
-  await expect(page.locator('.screening-film-note')).toContainText('Masquerade trailer · 2:46.')
+  await expect(page.locator('.screening-title-card p')).toContainText('Masquerade trailer · 2:46.')
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   expect(traffic.media, 'Selecting approved local posters must not request an MP4').toEqual([])
 })
@@ -249,7 +249,7 @@ test('unapproved native sources with null credits cannot expose Watch or request
     await expect(page.getByRole('button', { name: `Play selected film: ${film.title}`, exact: true })).toHaveCount(0)
     await expect(page.locator('iframe, dialog video')).toHaveCount(0)
   }
-  await expect(page.locator('.screening-ready-films .reel-frame')).toHaveCount(2)
+  await expect(page.locator('.screening-programme-watch')).toHaveCount(2)
   expect(traffic.media).toEqual([])
 })
 
@@ -265,6 +265,6 @@ test('approval cannot unlock a deferred video or missing poster', async ({ page,
     await expect(page.getByRole('button', { name: `Play selected film: ${film.title}`, exact: true })).toHaveCount(0)
     await expect(page.locator('iframe, dialog video')).toHaveCount(0)
   }
-  await expect(page.locator('.screening-ready-films .reel-frame')).toHaveCount(3)
+  await expect(page.locator('.screening-programme-watch')).toHaveCount(3)
   expect(traffic.media).toEqual([])
 })

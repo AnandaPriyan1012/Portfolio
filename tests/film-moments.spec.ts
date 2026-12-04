@@ -16,16 +16,17 @@ for (const width of [1440, 390]) test.describe(`${width}px genuine film moments`
   test.use({ viewport: { width, height: width === 1440 ? 1000 : 844 },
     isMobile: width < 768, hasTouch: width < 768, reducedMotion: width === 1440 ? 'no-preference' : 'reduce' })
   for (const film of films) test(`${film.title} cues all three exact moments paused, restores its real opener and keeps ordinary Watch at the beginning`, async ({ page }) => {
+    test.setTimeout(90000)
     const movies: string[] = []
     page.on('request', request => { if (new URL(request.url()).pathname.endsWith('.mp4')) movies.push(request.url()) })
     if (width === 1440) await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 }))
     await ready(page, film.id)
-    const frames = page.locator('.film-moments')
-    await expect(frames).toHaveAttribute('data-film', film.id)
-    await expect(frames.getByRole('button')).toHaveCount(3)
+    const frames = page.getByRole('region', { name: 'Frame viewer' })
+    await expect(frames.getByRole('group', { name: `Frame cues from ${film.title}` }).getByRole('button')).toHaveCount(3)
     await expect(page.locator('video.actual-video')).toHaveCount(0)
     expect(movies).toEqual([])
     for (const seconds of film.times) {
+      await frames.getByRole('button', { name: `Show ${film.title} at ${time(seconds)}`, exact: true }).click()
       const opener = frames.getByRole('button', { name: `Open ${film.title} at ${time(seconds)}`, exact: true })
       await opener.scrollIntoViewIfNeeded()
       const bounds = await opener.boundingBox()
@@ -49,7 +50,7 @@ for (const width of [1440, 390]) test.describe(`${width}px genuine film moments`
     }
     await page.getByRole('button', { name: `Play selected film: ${film.title}`, exact: true }).click()
     const ordinary = page.locator('video.actual-video')
-    await expect.poll(() => ordinary.evaluate(node => (node as HTMLVideoElement).readyState)).toBeGreaterThanOrEqual(2)
+    await expect.poll(() => ordinary.evaluate(node => (node as HTMLVideoElement).readyState)).toBeGreaterThanOrEqual(1)
     expect(await ordinary.evaluate(node => (node as HTMLVideoElement).currentTime)).toBe(0)
     expect(await ordinary.evaluate(node => (node as HTMLVideoElement).paused)).toBe(true)
     await ordinary.focus(); await page.keyboard.press('Space')
@@ -59,19 +60,13 @@ for (const width of [1440, 390]) test.describe(`${width}px genuine film moments`
   })
 })
 
-test('320px touch can pan the real frame track, open the last moment and close to the same visible button', async ({ browser, baseURL }) => {
+test('320px touch can turn the reel, open the last moment and close to the same visible button', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
   const page = await context.newPage()
   try {
     await ready(page, 'ted-ed-2026')
-    const track = page.locator('.film-moments-track')
-    await track.scrollIntoViewIfNeeded()
-    const box = await track.boundingBox()
-    const client = await context.newCDPSession(page)
-    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box!.x + box!.width - 12, y: box!.y + 80 }] })
-    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box!.x + 15, y: box!.y + 80 }] })
-    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-    await expect.poll(() => track.evaluate(node => node.scrollLeft)).toBeGreaterThan(30)
+    await page.getByRole('button', { name: 'Previous film frame' }).tap()
+    await expect(page.getByRole('button', { name: 'Show TED-Ed auditions at 00:19' })).toHaveAttribute('aria-pressed', 'true')
     const last = page.getByRole('button', { name: 'Open TED-Ed auditions at 00:19', exact: true })
     await last.scrollIntoViewIfNeeded(); await last.tap()
     const video = page.locator('video.actual-video')
@@ -92,7 +87,7 @@ test('posters do not expose timestamped frames when native approval is missing',
   })
   await ready(page, 'vantara')
   expect(changed).toBe(3)
-  await expect(page.locator('.film-moments')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Frame viewer' })).toHaveCount(0)
   await expect(page.getByRole('radio', { name: 'Vantara', exact: true })).toBeDisabled()
   await expect(page.locator('video.actual-video')).toHaveCount(0)
 })

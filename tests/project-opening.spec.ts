@@ -137,11 +137,15 @@ async function projectedCorners(page: Page) {
   }, planes)
 }
 async function nativeReadingScroll(page: Page) {
-  await page.mouse.move(1000, 450)
+  // Same-URL reloads may restore the previous case's departure position.
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+  // Read from the editorial margin so this wheel test isolates scrolling from the desk's pointer tilt.
+  await page.mouse.move(120, 320)
   await page.mouse.wheel(0, 160)
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(60)
 }
 async function nativePhoneReadingScroll(context: BrowserContext, page: Page) {
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   const session = await context.newCDPSession(page)
   const point = (y: number) => ({ x: 170, y, id: 1, radiusX: 5, radiusY: 5, force: 1 })
   await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point(650)] })
@@ -183,7 +187,7 @@ test('genuine scene sources remain truthful, aligned after resizing and idle wit
   const ambient: string[] = []
   page.on('request', request => { if (/\.mp4(?:[?#]|$)|atelier-room|amber-architecture|glass-corridor|screening-room-loop|ap-pixelify/.test(request.url())) ambient.push(request.url()) })
   await ready(page, true)
-  await expect(page.getByRole('heading', { level: 1, name: /Built for my school\.\s*Cut for the screen\./ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /Websites\s*&\s*films\./ })).toBeVisible()
   await expect(page.locator('.site-header[data-desk] .navigation-caption')).toHaveText('Ananda Priyan')
   await expect(page.locator('.site-header nav,.site-header .menu-button,.site-footer nav,.site-footer .wordmark')).toHaveCount(0)
   await expect(page.locator('.desk-opening')).not.toContainText('Ananda Priyan')
@@ -201,7 +205,7 @@ test('genuine scene sources remain truthful, aligned after resizing and idle wit
   ])
   await expect(page.locator('.desk-vallalar')).toContainText('Voluntary work · Review preview')
   await expect(page.locator('.desk-accuflow')).toContainText('Website & guide prototype')
-  await expect(page.locator('.desk-source-note')).toContainText('Original desk artwork')
+  await expect(page.locator('.desk-source-note')).toContainText('The desk is an illustration')
   await expect(page.locator('.desk-opening')).not.toContainText(/available for work|open to work|accepting projects|process hotspot|Gaurav/i)
   const fonts = await page.evaluate(() => ({ heading: getComputedStyle(document.querySelector('#desk-title')!).fontFamily, body: getComputedStyle(document.querySelector('.scene-callout-copy')!).fontFamily, loaded: [...document.fonts].filter(font => font.status === 'loaded').map(font => font.family) }))
   expect(fonts.heading).toContain('Fraunces Variable')
@@ -365,14 +369,14 @@ test('native wheel scrolling preserves the artwork, uniform projections and all 
   await testInfo.attach('native-scroll-invariants', { body: JSON.stringify({ before, after }), contentType: 'application/json' })
 })
 
-test('the desk flows into its project evidence without pinning, scroll jumps or moving captures', async ({ page }, testInfo) => {
+test('the desk flows into its project evidence without pinning, scroll jumps or shifting the spread layout', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await ready(page)
   const proof = page.locator('.home-work-proof[data-desk-handoff="continuous"]')
   await expect(proof).toHaveCount(1)
-  await expect(proof.locator('.home-proof-intro .desk-source-note')).toContainText('genuine project captures')
+  await expect(proof.locator('.home-proof-intro .desk-source-note')).toContainText('Its screens show the project websites')
   const measure = () => page.evaluate(() => {
-    const desk = document.querySelector('.desk-opening')!, proof = document.querySelector('.home-work-proof')!, capture = proof.querySelector('.home-proof-cirs .home-proof-source')!
+    const desk = document.querySelector('.desk-opening')!, proof = document.querySelector('.home-work-proof')!, capture = proof.querySelector('.home-proof-cirs-stage')!
     const r = capture.getBoundingClientRect()
     return {
       deskBottom: desk.getBoundingClientRect().bottom + scrollY,
@@ -441,28 +445,31 @@ test('native keyboard focus and actual polygon hits agree with the five physical
   await testInfo.attach('native-object-hit-and-focus', { body: JSON.stringify(samples), contentType: 'application/json' })
 })
 
-test('desktop light follows the pointer while the screen reflections finish after one pass', async ({ page, context }, testInfo) => {
+test('desktop tilt and light follow the pointer, with the captures returning to their original positions on exit', async ({ page, context }, testInfo) => {
   await capable(context)
   await ready(page, true)
-  const before = await projectedCorners(page)
-  const reflections = await page.locator('.scene-visual').evaluate(node => node.getAnimations({ subtree: true }).filter(animation => animation.effect instanceof KeyframeEffect && (animation.effect.target as Element)?.matches('.scene-display-reflection')).map(animation => ({ duration: animation.effect!.getTiming().duration, iterations: animation.effect!.getTiming().iterations, playState: animation.playState })))
-  expect(reflections).toHaveLength(2)
-  for (const reflection of reflections) {
-    expect(reflection.iterations).toBe(1)
-    expect(Number(reflection.duration)).toBeGreaterThan(0)
-    expect(Number(reflection.duration)).toBeLessThanOrEqual(6000)
-  }
-  await page.mouse.move(600, 400)
-  await expect(page.locator('.scene-shell')).toHaveAttribute('data-light', 'on')
-  const first = await page.locator('.scene-shell').evaluate(node => [node.style.getPropertyValue('--light-x'), node.style.getPropertyValue('--light-y')])
-  await page.mouse.move(1000, 500)
-  const second = await page.locator('.scene-shell').evaluate(node => [node.style.getPropertyValue('--light-x'), node.style.getPropertyValue('--light-y')])
-  expect(second).not.toEqual(first)
-  expect((await projectedCorners(page)).map(plane => plane.transform)).toEqual(before.map(plane => plane.transform))
+  const initialCorners = await projectedCorners(page)
+  const stage = page.locator('.desk-stage'), plane = stage.locator('.desk-plane')
+  const readTransform = () => plane.evaluate(node => getComputedStyle(node).transform)
+  const readLight = () => stage.evaluate(node => [node.style.getPropertyValue('--light-x'), node.style.getPropertyValue('--light-y')])
+  const rect = (await stage.boundingBox())!
+  await page.mouse.move(rect.x + rect.width * .2, rect.y + rect.height * .3)
+  await expect(stage).toHaveAttribute('data-light', 'on')
+  await expect.poll(readTransform).not.toBe('none')
+  const firstLight = await readLight()
+  const firstTilt = await readTransform()
+  await page.mouse.move(rect.x + rect.width * .75, rect.y + rect.height * .6)
+  await expect.poll(readLight).not.toEqual(firstLight)
+  await expect.poll(readTransform).not.toBe(firstTilt)
+  const secondLight = await readLight()
+  const secondTilt = await readTransform()
+  expect((await projectedCorners(page)).map(result => result.transform)).toEqual(initialCorners.map(result => result.transform))
   await page.mouse.move(10, 10)
-  await expect(page.locator('.scene-shell')).not.toHaveAttribute('data-light', 'on')
-  await expect.poll(() => page.locator('.scene-visual').evaluate(node => node.getAnimations({ subtree: true }).filter(animation => animation.effect instanceof KeyframeEffect && (animation.effect.target as Element)?.matches('.scene-display-reflection') && animation.playState === 'running').length), { timeout: 7500 }).toBe(0)
-  await testInfo.attach('finite-desk-effects', { body: JSON.stringify({ reflections, lightPositions: [first, second], corners: before }), contentType: 'application/json' })
+  await expect(stage).not.toHaveAttribute('data-light', 'on')
+  await expect.poll(readTransform).toBe('none')
+  await expect.poll(async () => Math.max(...(await projectedCorners(page)).map(result => result.error))).toBeLessThan(.3)
+  expect(await stage.evaluate(node => node.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running' || animation.pending).length)).toBe(0)
+  await testInfo.attach('finite-desk-effects', { body: JSON.stringify({ firstLight, secondLight, firstTilt, secondTilt, initialCorners }), contentType: 'application/json' })
 })
 
 test('project discovery selects native links and records only destinations actually explored', async ({ page }) => {
@@ -584,7 +591,7 @@ test('film and contact objects retain native modifiers, actual destinations and 
     expect(departure.top).toBeGreaterThan(40)
     await expect(page).toHaveURL(new RegExp(`${object.path}$`))
     await openingFinished(page, 'dismiss')
-    if (object.path === '/studio') await expect(page.getByRole('heading', { level: 1 })).toHaveText(/The screening\s+room\./)
+    if (object.path === '/studio') await expect(page.getByRole('heading', { level: 1 })).toHaveText('Films')
     else await expect(page.locator('#contact h2')).toBeInViewport()
     await expect(page.locator('#studio video,#studio iframe')).toHaveCount(0)
     await page.goBack()
@@ -635,7 +642,8 @@ test('controlled capture and artwork failures preserve honest native scene navig
     await expect(page.locator('.scene-surfaces')).toHaveCount(0)
     const layout = await geometry(page)
     expect(layout.mapPosition).toBe('static')
-    expect(layout.visual.height).toBeGreaterThanOrEqual(200)
+    await expect(page.getByRole('status').filter({ hasText: 'The desk artwork could not load' })).toBeVisible()
+    expect(layout.visual.height).toBeGreaterThanOrEqual(44)
     expect(layout.visual.height, 'Failed artwork leaves a compact message before the usable links').toBeLessThanOrEqual(260)
     expect(layout.objects.map(object => object.href)).toEqual(destinations)
     expect(await page.locator('.desk-vallalar .scene-callout').evaluate(node => getComputedStyle(node).transform)).toBe('none')
@@ -649,10 +657,11 @@ test('controlled capture and artwork failures preserve honest native scene navig
 
 test('quiet preferences preserve motion-free native scene navigation', async ({ browser, baseURL }, testInfo) => {
   const modes = []
-  for (const mode of ['reduced', 'forced', 'off', 'save-data'] as const) {
+  for (const mode of ['reduced', 'forced', 'off', 'save-data', 'low-power'] as const) {
     const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 1000 }, reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference', forcedColors: mode === 'forced' ? 'active' : 'none' })
     if (mode === 'off') await context.addInitScript(() => localStorage.setItem('ap-motion', 'off'))
     if (mode === 'save-data') await context.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))
+    if (mode === 'low-power') await context.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 }))
     const page = await context.newPage()
     await ready(page)
     await expect(page.locator('.scene-object')).toHaveCount(5)
@@ -665,12 +674,14 @@ test('quiet preferences preserve motion-free native scene navigation', async ({ 
     expect(await page.locator('.desk-cirs .scene-callout').evaluate(node => parseFloat(getComputedStyle(node).outlineWidth))).toBeGreaterThanOrEqual(2)
     const before = await projectedCorners(page)
     await page.mouse.move(800, 350)
-    await expect(page.locator('.scene-shell')).not.toHaveAttribute('data-light', 'on')
-    const quiet = await page.locator('.scene-visual').evaluate(node => ({
+    await expect(page.locator('.desk-stage')).not.toHaveAttribute('data-light', 'on')
+    const quiet = await page.locator('.desk-stage').evaluate(node => ({
+      planeTransform: getComputedStyle(node.querySelector('.desk-plane')!).transform,
       reflectionAnimations: [...node.querySelectorAll('.scene-display-reflection')].map(element => getComputedStyle(element).animationName),
       activeAnimations: node.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running' || animation.pending).length,
       transitions: [...document.querySelectorAll('.scene-callout,.scene-callout > svg,.scene-laptop-display,.scene-tablet-display,.scene-object-action,.scene-hit,.desk-discovery-button,.desk-discovery-dial svg')].map(element => ({ target: element.getAttribute('class'), duration: getComputedStyle(element).transitionDuration })),
     }))
+    expect(quiet.planeTransform).toBe('none')
     expect(quiet.reflectionAnimations).toEqual(['none', 'none'])
     expect(quiet.activeAnimations).toBe(0)
     expect(quiet.transitions.every(transition => transition.duration.split(',').every(value => parseFloat(value) === 0)), `${mode}: ${JSON.stringify(quiet)}`).toBe(true)

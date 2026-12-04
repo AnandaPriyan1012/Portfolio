@@ -5,7 +5,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
-import { aboutLanes, creativeMedia, projectAssets } from "../content";
+import { aboutLanes, creativeMedia, projectAssets, siteContent } from "../content";
 import { hasApprovedNativePlayback } from "../media-readiness";
 import { isApprovedDriveEmbed } from "./DriveFilmPlayer";
 import InteractiveSignature from "./InteractiveSignature";
@@ -225,17 +225,22 @@ export default function AboutIdentity({
     <div className="about-identity page-width">
       <header className="about-identity-intro">
         <div className="about-identity-name">
-          <p className="section-label">About / Ananda Priyan</p>
-          <h1>Ananda Priyan.</h1>
-          <p>I build for school and community, make films, and swim.</p>
+          <h1>Ananda Priyan</h1>
+          <p className="profile-introduction">I worked on my school’s website at CIRS. At Vallalar Sathya Dharmasalai, I helped prepare and distribute meals before I began telling the centre’s story online.</p>
+          <p className="profile-interests">I also make films and swim freestyle and breaststroke.</p>
+          <div className="profile-byline">
+            <div className="about-identity-signature">
+              <InteractiveSignature enabled={motionEnabled && !forcedColors} />
+            </div>
+            {siteContent.contact.email && <a href={`mailto:${siteContent.contact.email}`}>Email me</a>}
+          </div>
         </div>
-        <div className="about-identity-signature">
-          <InteractiveSignature enabled={motionEnabled && !forcedColors} />
-        </div>
+        {cck?.posterUrl && <figure className="profile-film">
+          <img src={cck.posterUrl} srcSet={cck.thumbnailSrcSet} sizes="(max-width: 760px) 90vw, 52vw"
+            alt="A close-up of someone writing in a notebook in the CCK trailer." width={640} height={360} decoding="async" />
+          <figcaption><span>Still from the CCK trailer</span>{link("/studio#cck-trailer", "View film")}</figcaption>
+        </figure>}
       </header>
-
-      <AboutOrigins motionEnabled={motionEnabled}
-        onProject={onNavigate ? (id, anchor) => onNavigate(`/projects/${id}`, anchor) : undefined} />
 
       <section id="about" className="about-identity-interests" ref={scene} aria-labelledby="about-interests-heading" data-transition="static" data-lane={active.id}>
         <h2 id="about-interests-heading">Code, film &amp; freestyle.</h2>
@@ -246,7 +251,7 @@ export default function AboutIdentity({
               type="button" role="tab" id={`lane-${lane.id}`} aria-selected={active.id === lane.id}
               aria-controls="lane-panel" tabIndex={active.id === lane.id ? 0 : -1}
               onClick={() => onSelect(lane.id)} onKeyDown={(event) => keys(event, index)}>
-              <span aria-hidden="true">0{index + 1}</span>{lane.label}
+              {lane.label}
             </button>
           ))}
         </div>
@@ -309,6 +314,9 @@ export default function AboutIdentity({
           {aboutLanes.map((lane) => <div key={lane.id}><h4>{lane.label}</h4><p>{lane.description}</p></div>)}
         </details>
       </section>
+
+      <AboutOrigins motionEnabled={motionEnabled}
+        onProject={onNavigate ? (id, anchor) => onNavigate(`/projects/${id}`, anchor) : undefined} />
     </div>
   );
 }

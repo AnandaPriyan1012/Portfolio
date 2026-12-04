@@ -732,7 +732,7 @@ export default function App() {
         <GlassCursor enabled={preferences.motion} />
         <CaseStudyPage
           project={currentProject}
-          motionEnabled={false}
+          motionEnabled={preferences.motion}
           restoreSavedPosition={restoreCasePosition.current}
           onBack={home}
           onContact={() => {
@@ -786,9 +786,9 @@ export default function App() {
               className="experiments-section page-width"
             >
               <header className="archive-heading">
-                <p className="section-label">The working notebook</p>
+                <p className="section-label">Experiments</p>
                 <h2>
-                  Smaller ideas. <em>Room to grow.</em>
+                  Student concepts
                 </h2>
               </header>
               <details className="archive-experiment" id="airkart">
@@ -850,14 +850,7 @@ export default function App() {
               }}
             >
               <div>
-                <span className="section-label">
-                  Next room / Creative Studio
-                </span>
-                <h2>
-                  From websites
-                  <br />
-                  <em>to the screen.</em>
-                </h2>
+                <h2>Film programme</h2>
                 <span className="next-room-action">
                   Enter Studio <Plus size={17} aria-hidden="true" />
                 </span>
@@ -899,12 +892,7 @@ export default function App() {
             <div className="page-width">
               <section className="recognition-section" id="recognition">
                 <div>
-                  <p className="section-label">Recognition & responsibility</p>
-                  <h2>
-                    School, sport
-                    <br />
-                    <em>&amp; study.</em>
-                  </h2>
+                  <h2>Recognition</h2>
                 </div>
                 <div className="achievement-list">
                   {achievements.map((item) => (
@@ -946,15 +934,7 @@ export default function App() {
             <section id="contact" className="contact-section">
               <div className="page-width contact-identity-layout">
                 <div className="contact-identity-copy">
-                  <p className="section-label">Contact</p>
-                  <h2>
-                    Your next project.
-                    <br />
-                    <em>Let’s talk.</em>
-                  </h2>
-                  <p className="contact-invitation">
-                    Websites, stories, or an idea worth exploring.
-                  </p>
+                  <h2>Contact Ananda</h2>
                   {contactReady ? (
                     copy.contact.email ? (
                       <a

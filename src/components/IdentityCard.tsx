@@ -178,7 +178,7 @@ export default function IdentityCard({
                 onClick={turnCard}
               />
               <div className="identity-card-topline">
-                <span>A personal introduction</span>
+                <span>Personal card</span>
                 <span
                   className="identity-card-gilded-rule"
                   aria-hidden="true"
@@ -214,16 +214,14 @@ export default function IdentityCard({
                 onClick={turnCard}
               />
               <div className="identity-card-topline">
-                <span>Ananda Priyan / Contact</span>
+                <span>Contact</span>
                 <span
                   className="identity-card-gilded-rule"
                   aria-hidden="true"
                 />
               </div>
               <p className="identity-card-invitation">
-                A conversation
-                <br />
-                <em>starts here.</em>
+                Ananda Priyan
               </p>
               <a href={`mailto:${email}`} className="identity-card-email">
                 {email}

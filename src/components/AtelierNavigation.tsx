@@ -13,16 +13,10 @@ type Props = {
 
 const chapters = [
   { id: "work", label: "Work", href: "/work" },
+  { id: "studio", label: "Films", href: "/studio" },
   { id: "about", label: "About", href: "/about" },
   { id: "contact", label: "Contact", href: "/about#contact" },
 ];
-
-const pageCaptions = {
-  home: "Selected portfolio",
-  work: "Selected projects",
-  studio: "Screening room",
-  about: "About & contact",
-};
 
 /** A quiet glass chapter index; the mobile menu remains an ordinary disclosure. */
 export default function AtelierNavigation({
@@ -60,8 +54,9 @@ export default function AtelierNavigation({
         <Signature />
       </a>
       <span className="navigation-caption" aria-hidden="true">
-        Ananda Priyan{!objectsAsNavigation && <span>{pageCaptions[currentPage]}</span>}
+        Ananda Priyan
       </span>
+      {objectsAsNavigation && <a className="header-selected" href="#home-work-proof-title">Selected work <span aria-hidden="true">↓</span></a>}
       {!objectsAsNavigation && <button
         className="menu-button"
         aria-label={menuOpen ? "Close menu" : "Open menu"}

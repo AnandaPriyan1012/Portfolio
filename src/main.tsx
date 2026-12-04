@@ -23,6 +23,7 @@ import "./components/identity-card.css";
 import "./typography.css";
 import "./components/about-identity.css";
 import "./proof-led.css";
+import "./portfolio-frame.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
