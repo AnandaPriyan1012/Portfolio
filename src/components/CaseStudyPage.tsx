@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowLeft,
@@ -397,7 +397,6 @@ export default function CaseStudyPage({
       className={`case-page${isAccuFlow ? " case-accuflow" : ""}`}
       data-project={project.id}
       data-reader-motion={motionEnabled ? "on" : "off"}
-      style={{ "--case-accent": project.accent } as CSSProperties}
     >
       <a className="case-skip" href="#case-body">
         Skip to case study

@@ -1,0 +1,208 @@
+/* The original captures keep their source colors. Ink, porcelain and wine belong
+   to the mounts, chapter surfaces and controls around those captures. */
+@media (forced-colors: none) {
+  :root :is(.work-page, .case-page[data-project]) {
+    --folio-page: var(--p-night);
+    --folio-panel: var(--p-graphite);
+    --folio-text: var(--p-sheet);
+    --folio-subtle: var(--p-muted);
+    --folio-accent: var(--p-rose);
+    --folio-rule: color-mix(in srgb, var(--p-silver) 29%, transparent);
+  }
+  :root[data-theme="light"] :is(.work-page, .case-page[data-project]) {
+    --folio-page: var(--p-sheet);
+    --folio-panel: color-mix(in srgb, var(--p-silver) 34%, var(--p-sheet));
+    --folio-text: var(--p-ink);
+    --folio-subtle: var(--p-caption);
+    --folio-accent: var(--p-cherry);
+    --folio-rule: color-mix(in srgb, var(--p-caption) 35%, transparent);
+  }
+
+  :root main[data-page="work"] .work-page,
+  :root main[data-page="work"] .work-page #work,
+  :root main[data-page="work"] .story-projects .work-feature {
+    color: var(--folio-text);
+    background: var(--folio-page);
+  }
+  :root main[data-page="work"] .work-page .work-files-opening {
+    --index-ink: var(--folio-text);
+    --index-muted: var(--folio-subtle);
+    --plate: var(--p-sheet);
+    --plate-ink: var(--p-ink);
+    --plate-rule: var(--p-silver);
+  }
+  .work-page .work-files-heading { border-color: var(--folio-rule); }
+  .work-page .work-file-artifact-cirs { background: var(--p-sheet); }
+  .work-page .work-file-artifact-community {
+    --plate-ink: var(--p-sheet);
+    background: var(--p-wine);
+  }
+  .work-page .work-file-artifact-accuflow { background: var(--p-silver); }
+  .work-page .work-file-artifact figcaption { color: var(--p-caption); }
+  .work-page .work-file-artifact-community figcaption { color: var(--p-sheet); }
+  .work-page .work-file-capture,
+  .work-page :is(.work-file-unavailable, .work-media-unavailable) { color: var(--p-sheet); background: var(--p-night); }
+  .work-page .work-file-name svg { color: var(--folio-accent); }
+
+  :root[data-theme] .work-page .work-chapter-rail {
+    background: var(--folio-panel); border-color: var(--folio-rule); color: var(--folio-text); box-shadow: none;
+  }
+  :root[data-theme] .work-page .work-chapter-rail a { color: var(--folio-subtle); }
+  :root[data-theme] .work-page .work-chapter-rail a[aria-current="location"] {
+    background: var(--p-wine); color: var(--p-sheet);
+  }
+  :root[data-theme] .work-page .work-chapter-number { color: var(--folio-accent); }
+  :root[data-theme] .work-page .work-chapter-rail a[aria-current="location"] .work-chapter-number { color: var(--p-rose); }
+  :root[data-theme] .work-page .work-chapter-rail a::after { background: var(--p-rose); }
+
+  :root[data-theme] main[data-page="work"] .work-page .story-projects .feature-community {
+    background: var(--p-wine);
+    --folio-page: var(--p-wine);
+    --folio-panel: var(--p-deep-wine);
+    --folio-text: var(--p-sheet);
+    --folio-subtle: var(--p-silver);
+    --folio-accent: var(--p-rose);
+    --folio-rule: color-mix(in srgb, var(--p-sheet) 28%, transparent);
+  }
+  :root main[data-page="work"] .work-page :is(.work-feature, #cirs) :is(h2, h3, .material-title, .project-brief dt, .interface-study-label) { color: var(--folio-text); }
+  :root main[data-page="work"] .work-page :is(.work-feature, #cirs) :is(.material-title em, .interface-study-label > span:last-child, .section-label) { color: var(--folio-accent); }
+  :root main[data-page="work"] .work-page :is(.work-feature, #cirs) :is(.project-brief dd, .project-media-caption, .community-role, .service-step p, .feature-footer, .accuflow-stage-info p) { color: var(--folio-subtle); }
+  :root main[data-page="work"] .work-page :is(.project-brief > div, .feature-footer, .interface-study-label, .project-process-notes) { border-color: var(--folio-rule); }
+  :root main[data-page="work"] .work-page :is(.work-feature, #cirs) :is(.story-links a, .story-links button, .project-process-notes > summary) {
+    background: transparent; color: var(--folio-text); border-color: var(--folio-rule);
+  }
+  :root main[data-page="work"] .work-page :is(.story-links a, .story-links button):is(:hover, :focus-visible) { color: var(--folio-accent); border-color: var(--folio-accent); }
+  .work-page .community-story-thread { background: var(--folio-rule); }
+  .work-page .community-story-thread::after, .work-page .community-scroll-meter > i { background: var(--folio-accent); }
+  .work-page .community-narrative .service-step .community-story-node {
+    color: var(--folio-accent); border-color: var(--folio-rule); background: var(--folio-panel); box-shadow: none;
+  }
+  :root[data-theme] .work-page :is(.work-evidence-drawer, .work-process-drawer) {
+    --evidence-accent: var(--folio-accent);
+    background: var(--folio-panel); color: var(--folio-text); border-color: var(--folio-rule);
+  }
+  :root[data-theme] .work-page :is(.work-evidence-drawer, .work-process-drawer) > summary strong { color: var(--folio-text); }
+  :root[data-theme] .work-page :is(.work-evidence-description, .work-process-drawer > summary .section-label) { color: var(--folio-subtle); }
+  :root[data-theme] .work-page :is(.work-evidence-action, .work-process-drawer > summary .work-process-drawer-action) { color: var(--folio-accent); }
+
+  /* One shared reader palette controls all five cases. The mounts distinguish
+     school, community and software without tinting any of the evidence. */
+  :root[data-theme] .case-page[data-project] {
+    --case-paper: var(--folio-page);
+    --case-ink: var(--folio-text);
+    --case-muted: var(--folio-subtle);
+    --case-accent: var(--folio-accent);
+    --case-rule: var(--folio-rule);
+    --case-light: 211 210 216;
+    background: var(--case-paper);
+  }
+  :root[data-theme="light"] .case-page[data-project] { --case-light: 99 86 94; }
+  :root[data-theme] .case-page .case-topbar { background: var(--folio-page); }
+  .case-page .case-cover {
+    --cover-paper: var(--p-sheet);
+    --cover-ink: var(--p-ink);
+    --cover-muted: var(--p-caption);
+  }
+  .case-page .case-cover-community { --cover-paper: var(--p-wine); --cover-ink: var(--p-sheet); --cover-muted: var(--p-silver); }
+  .case-page .case-cover-accuflow { --cover-paper: var(--p-silver); }
+  .case-page .case-cover .case-cover-status { color: var(--p-cherry); }
+  .case-page .case-cover-community .case-cover-status { color: var(--p-rose); }
+  .case-cover .layout-print-face {
+    background: white; border-color: var(--p-silver);
+    box-shadow: 1px 2px #c9c6cd, 2px 3px #e6e4ea, 3px 4px #a4a1a8, 0 13px 25px #231e252b;
+  }
+  .case-cover .layout-print-phone { background: var(--p-silver); }
+  .case-page .case-cover .case-media > figure > picture {
+    background: transparent; border-color: color-mix(in srgb, var(--cover-ink) 22%, transparent); box-shadow: 0 8px 20px #231e251a;
+  }
+  .case-page .case-cover-creative .case-film-collection,
+  .case-page .case-cover-airkart .case-media {
+    --case-ink: var(--p-sheet); --case-muted: var(--p-muted); --case-accent: var(--p-rose);
+    background: var(--p-night); color: var(--p-sheet);
+  }
+  .case-page .case-film-collection :is(.case-film-collection-link, .case-film-collection-open) { color: var(--p-rose); border-color: var(--p-rose); }
+  .case-page :is(.case-next-preview, .case-image-surface) { background: var(--folio-panel); border-color: var(--folio-rule); }
+  .case-page .case-cut-toggle > button[aria-pressed="true"],
+  .case-page .case-closing > button { background: var(--p-wine); color: var(--p-sheet); border-color: var(--p-cherry); }
+  .case-launch-film .case-launch-video { color: var(--p-sheet); }
+  .case-page .case-skip { background: var(--p-wine); color: var(--p-sheet); }
+
+  /* Work and the long-form cases render the same comparison and study controls. */
+  :root[data-theme] :is(.work-page, .case-page) :is(.interface-atlas, .community-language-study, .cirs-concept-study) {
+    --atlas-light: 211 210 216; --atlas-ink: var(--folio-text); --atlas-muted: var(--folio-subtle);
+    --study-amber: var(--folio-accent); --study-ink: var(--folio-text); --study-muted: var(--folio-subtle);
+    color: var(--folio-text); background: var(--folio-panel); border-color: var(--folio-rule);
+  }
+  :root[data-theme="light"] :is(.work-page, .case-page) .interface-atlas { --atlas-light: 99 86 94; }
+  :root[data-theme] :is(.work-page, .case-page) :is(.community-language-eyebrow, .community-language-header p, .community-language-note p, .community-language-capture figcaption, .interface-atlas-capture figcaption) { color: var(--folio-subtle); }
+  :root[data-theme] :is(.work-page, .case-page) :is(.community-language-header em, .community-language-note a, .interface-atlas-notes a) { color: var(--folio-accent); }
+  :root[data-theme] :is(.work-page, .case-page) :is(.community-language-tabs, .interface-atlas-tabs, .cirs-concept-viewbar) { color: var(--folio-text); background: var(--folio-panel); border-color: var(--folio-rule); }
+  :root[data-theme] :is(.work-page, .case-page) :is(.community-language-tabs, .interface-atlas-tabs, .cirs-concept-viewbar) button { color: var(--folio-text); border-color: transparent; background: transparent; }
+  :root[data-theme] :is(.work-page, .case-page) :is(.community-language-tabs, .interface-atlas-tabs, .cirs-concept-viewbar) button:is([aria-selected="true"], [aria-pressed="true"]) { color: var(--p-sheet); border-color: var(--p-cherry); background: var(--p-wine); }
+  :root[data-theme] :is(.work-page, .case-page) .community-language-tabs button small { color: inherit; }
+  :is(.work-page, .case-page) :is(.community-language-capture, .interface-atlas-capture) picture { background: var(--p-silver); border-color: var(--folio-rule); }
+  :root[data-theme] :is(.work-page, .case-page) .cirs-tour-controls { color: var(--p-sheet); border-color: var(--p-muted); background: var(--p-graphite); }
+  :root[data-theme] :is(.work-page, .case-page) .cirs-tour .cirs-tour-controls :is(button, .cirs-tour-label) { color: var(--p-sheet); border-color: var(--p-muted); }
+  :root[data-theme] :is(.work-page, .case-page) .cirs-tour .cirs-tour-controls button[aria-pressed="true"] { background: var(--p-rose); color: var(--p-ink); border-color: var(--p-rose); }
+  :root[data-theme] .work-page #cirs .cirs-tour .cirs-interface-map button { color: var(--folio-text); border-color: var(--folio-rule); background: var(--folio-panel); }
+  :root[data-theme] .work-page #cirs .cirs-tour .cirs-interface-map button[aria-pressed="true"] { background: var(--p-wine); border-color: var(--p-rose); color: var(--p-sheet); }
+  :root[data-theme] .work-page #cirs .cirs-interface-map button :is(span, strong, small) { color: inherit; }
+  :is(.work-page, .case-page) .cirs-tour-frame { color: var(--p-rose); border-color: currentColor; outline-color: var(--p-ink); box-shadow: 0 0 0 3px #f4afbc40; }
+
+  .work-page .accuflow-assembly.accu-route-deck,
+  .case-page .batch-dispatch-study {
+    color: var(--p-sheet); background: var(--p-graphite); border-color: var(--p-caption);
+  }
+  .work-page .accu-route-deck :is(.accu-route-kicker, .accu-route-source, .capture-inspection-open, .accu-route-footer a),
+  .case-page .batch-dispatch-study :is(.batch-study-kicker, .batch-shared-symbol, .batch-study-clock strong, .batch-cost-explanation strong) { color: var(--p-rose); }
+  .work-page .accu-route-deck :is(.accu-route-readout, .accu-route-caption, .accu-route-footer p, .accu-route-footer nav > span),
+  .case-page .batch-dispatch-study :is(.batch-study-qualification, .batch-study-notice, .batch-study-clock span, .batch-study-clock small, .batch-cost-explanation, dt, .batch-shared-journey p > span) { color: var(--p-muted); }
+  .work-page .accu-route-deck :is(h3, .accu-route-key, .accu-route-key strong, .accu-route-count),
+  .case-page .batch-dispatch-study :is(h5, .batch-order-name, dd, .batch-shared-journey strong) { color: var(--p-sheet); }
+  .work-page .accuflow-assembly.accu-route-deck .feature-media.accu-route-screen,
+  .case-page .batch-dispatch-study :is(.batch-order, .batch-shared-journey) { background: var(--p-night); border-color: var(--p-caption); box-shadow: none; }
+  .case-page .batch-dispatch-study .batch-order[data-arrived="true"],
+  .case-page .batch-shared-journey[data-dispatched="true"] { border-color: var(--p-rose); }
+  .case-page .batch-dispatch-study .batch-order[data-arrived="true"] i,
+  .case-page .batch-dispatch-study .batch-packet[data-arrived="true"] { background: var(--p-rose); border-color: var(--p-rose); }
+  .case-page .batch-study-controls button { background: transparent; border-color: var(--p-muted); color: var(--p-sheet); }
+  .case-page .batch-study-controls button:is(:hover, :focus-visible) { background: var(--p-wine); border-color: var(--p-rose); }
+
+  .case-page .case-sidebar nav > a > span { opacity: 1; color: var(--case-muted); }
+  .case-page .case-sidebar nav > a[aria-current] > span { color: var(--case-accent); }
+  :root[data-theme] .work-page #cirs :is(.admissions-detail figcaption, .cirs-tour .cirs-tour-note),
+  :root[data-theme] .work-page .work-feature :is(.project-window-label span, .service-step li) { color: var(--folio-subtle); }
+  :root[data-theme] .work-page .work-feature .feature-footer a { color: var(--folio-text); border-color: var(--folio-rule); }
+  :root[data-theme] .work-page .work-process-drawer > summary > span strong { color: var(--folio-text); }
+  :root[data-theme] .work-page .cirs-concept-stage figure { color: var(--p-sheet); background: var(--p-night); }
+  :root[data-theme] .work-page .cirs-concept-stage figure figcaption { color: var(--p-silver); }
+  .work-page .cirs-concept-controls input { accent-color: var(--folio-accent); }
+  .work-page .cirs-concept-seam { background: var(--p-rose); box-shadow: 0 0 16px #f4afbc44; }
+  .work-page .cirs-concept-seam svg { color: var(--p-rose); border-color: var(--p-rose); background: var(--p-night); }
+
+  .work-page .accu-route-deck {
+    --folio-text: var(--p-sheet); --folio-subtle: var(--p-muted); --folio-accent: var(--p-rose);
+    --folio-rule: color-mix(in srgb, var(--p-silver) 35%, transparent);
+  }
+  .work-page .accu-route-deck :is(.accu-route-count span, .accu-route-readout p) { color: var(--p-muted); }
+  .work-page .accu-route-deck .accu-route-readout p span,
+  .case-page .batch-dispatch-study .batch-order-name > span { color: var(--p-rose); }
+  .work-page .accu-route-deck .flow-interface-map { color: var(--p-sheet); background: var(--p-night); border-color: var(--p-caption); }
+  .work-page .accu-route-deck .flow-interface-map li { border-color: var(--p-caption); }
+  .work-page .accu-route-deck .flow-interface-map button { color: var(--p-sheet); background: var(--p-graphite); }
+  .work-page .accu-route-deck .flow-interface-map button[aria-pressed="true"] { color: var(--p-sheet); background: var(--p-wine); }
+  .work-page .accu-route-deck .flow-interface-map button[aria-pressed="true"] .accu-route-led { background: var(--p-rose); border-color: var(--p-rose); }
+  :root[data-theme] :is(.work-page, .case-page) .capture-navigation { color: var(--folio-text); border-color: var(--folio-rule); }
+  :root[data-theme] :is(.work-page, .case-page) .capture-navigation-current > span { color: var(--folio-accent); }
+  :root[data-theme] :is(.work-page, .case-page) .capture-navigation-current > strong { color: var(--folio-subtle); }
+  :root[data-theme] :is(.work-page, .case-page) .capture-navigation button {
+    color: var(--p-sheet); background: var(--p-wine); border-color: var(--p-cherry);
+  }
+  :root[data-theme] :is(.work-page, .case-page) .capture-navigation button strong { color: inherit; }
+  :root[data-theme] :is(.work-page, .case-page) .capture-navigation button:disabled {
+    opacity: 1; color: var(--p-silver); background: var(--p-graphite); border-color: var(--p-caption);
+  }
+
+  :root[data-theme] :is(.work-page, .case-page) :is(a, button, input, summary):focus-visible { outline-color: var(--folio-accent); }
+  :root[data-theme] .case-cover :is(a, button):focus-visible { outline-color: var(--cover-ink); }
+}

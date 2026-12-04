@@ -1,10 +1,11 @@
 .ap-os {
-  --os-paper: #17130f;
-  --os-panel: #24201a;
-  --os-ink: #e8daca;
-  --os-muted: #b9aa96;
-  --os-rule: #e8daca2a;
-  --os-accent: #c6a27a;
+  --os-paper: var(--bg);
+  --os-panel: var(--surface);
+  --os-ink: var(--text);
+  --os-muted: var(--muted);
+  --os-rule: var(--line);
+  --os-accent: var(--accent);
+  --os-hover: color-mix(in srgb, var(--os-accent) 12%, transparent);
   position: fixed;
   inset: 0;
   z-index: 2000;
@@ -12,10 +13,7 @@
   overflow: hidden;
   background: var(--os-paper);
   color: var(--os-ink);
-  font:
-    15px/1.6 "DM Sans Variable",
-    "DM Sans",
-    sans-serif;
+  font: 15px/1.6 var(--font-body);
 }
 .ap-os button {
   font: inherit;
@@ -87,7 +85,7 @@
   font: 400 clamp(60px, 8vw, 115px) / 1.06
     var(--font-display, "Fraunces", Georgia, serif);
   letter-spacing: -3px;
-  color: #40352a;
+  color: color-mix(in srgb, var(--os-ink) 24%, var(--os-paper));
 }
 .os-wallpaper > span > em {
   font-weight: 400;
@@ -95,7 +93,7 @@
 .os-wallpaper > p {
   margin-top: 23px;
   font-size: 15px;
-  color: #8a7762;
+  color: var(--os-muted);
 }
 .os-desktop-icons {
   position: absolute;
@@ -108,7 +106,7 @@
   gap: 15px;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #8a7762 transparent;
+  scrollbar-color: var(--os-muted) transparent;
   z-index: 1;
 }
 .os-desktop-app {
@@ -126,7 +124,7 @@
   line-height: 1.35 !important;
 }
 .os-desktop-app:hover {
-  background: #e8daca06;
+  background: var(--os-hover);
   border-color: var(--os-rule);
   color: var(--os-ink) !important;
 }
@@ -146,7 +144,7 @@
   min-height: 260px;
   display: flex;
   flex-direction: column;
-  border: 1px solid #8a7762;
+  border: 1px solid color-mix(in srgb, var(--os-muted) 62%, var(--os-panel));
   background: var(--os-panel);
   box-shadow: 0 12px 40px #0005;
   overflow: hidden;
@@ -169,7 +167,12 @@
   justify-content: space-between;
   border-bottom: 1px solid var(--os-rule);
   padding-left: 19px;
-  background: #30291f;
+  --os-ink: var(--p-sheet);
+  --os-muted: var(--p-silver);
+  --os-accent: var(--p-rose);
+  --os-rule: color-mix(in srgb, var(--p-silver) 28%, transparent);
+  --os-hover: var(--p-cherry);
+  background: var(--p-wine);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -202,18 +205,18 @@
   color: var(--os-muted);
 }
 .os-window-controls > button:hover {
-  background: #e8daca0e;
+  background: var(--os-hover);
   color: var(--os-ink);
 }
 .os-window-controls > button:last-child:hover {
-  color: #e0b8a2;
+  color: var(--p-sheet);
 }
 .os-window-content {
   overflow: auto;
   padding: 27px 30px 30px;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #8a7762 transparent;
+  scrollbar-color: var(--os-muted) transparent;
 }
 .os-passport-heading {
   display: flex;
@@ -245,7 +248,7 @@
   height: 190px;
   overflow: hidden;
   margin-bottom: 30px;
-  background: #30291f;
+  background: var(--os-paper);
 }
 .os-passport-visual > img {
   width: 100%;
@@ -271,12 +274,14 @@
   margin-top: 13px;
 }
 .os-media-accuflow {
-  background: #293730;
-  color: #cbd7cd;
+  background: var(--p-graphite);
+  color: var(--p-silver);
+  --os-muted: var(--p-muted);
 }
 .os-media-community {
-  background: #3b2e20;
-  color: #ddc4a1;
+  background: var(--p-deep-wine);
+  color: var(--p-sheet);
+  --os-muted: var(--p-rose);
 }
 .os-passport-facts {
   display: flex;
@@ -311,8 +316,8 @@
   gap: 15px;
   margin-top: 28px;
   padding: 15px 18px;
-  background: #e8daca;
-  color: #24201a !important;
+  background: var(--os-ink);
+  color: var(--os-paper) !important;
   font-size: 14px !important;
 }
 .os-passport-cta:hover {
@@ -348,7 +353,7 @@
   justify-content: space-between;
   gap: 30px;
   border-top: 1px solid var(--os-rule);
-  background: #1d1812;
+  background: var(--os-panel);
   z-index: 100;
 }
 .os-taskbar-caption {
@@ -542,7 +547,7 @@
     width: 100%;
     overflow-x: auto;
     scrollbar-width: thin;
-    scrollbar-color: #8a7762 transparent;
+    scrollbar-color: var(--os-muted) transparent;
     justify-content: flex-start;
     gap: 12px;
     padding-bottom: 3px;
@@ -559,11 +564,11 @@
   }
   .os-wallpaper > span {
     font-size: 65px;
-    color: #3d3024;
+    color: color-mix(in srgb, var(--os-ink) 24%, var(--os-paper));
   }
   .os-wallpaper > p {
     max-width: 230px;
-    color: #8a7762;
+    color: var(--os-muted);
     font-size: 14px;
   }
   .os-empty {
@@ -625,4 +630,13 @@
   .os-dock {
     grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
   }
+}
+
+@media (forced-colors: active) {
+  .ap-os { --os-paper: Canvas; --os-panel: Canvas; --os-ink: CanvasText; --os-muted: CanvasText; --os-accent: Highlight; --os-rule: ButtonText; }
+  .ap-os .os-window-titlebar { --os-ink: CanvasText; --os-muted: ButtonText; --os-accent: Highlight; --os-rule: ButtonText; background: Canvas; }
+  .os-window, .os-dock > button.os-dock-active { border-color: ButtonText; }
+  .os-dock > button.os-dock-active { text-decoration: underline; }
+  .os-passport-cta { border: 1px solid ButtonText; }
+  .ap-os :is(button,a):focus-visible { outline-color: Highlight; }
 }

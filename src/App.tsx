@@ -153,6 +153,8 @@ function usePreferences() {
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    const pageColor = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+    if (pageColor) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", pageColor);
     document.documentElement.dataset.motion = motion && !reduced ? "on" : "off";
     try {
       localStorage.setItem("ap-atelier-theme", theme);

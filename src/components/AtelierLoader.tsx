@@ -230,15 +230,15 @@ export default function AtelierLoader() {
                   </g>
                 </mask>
                 <linearGradient id={foilId} x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#f9eed1" />
-                  <stop offset=".38" stopColor="#b79a63" />
-                  <stop offset=".58" stopColor="#f4e2b5" />
-                  <stop offset="1" stopColor="#a88a59" />
+                  <stop offset="0" stopColor="#fbf8fa" />
+                  <stop offset=".38" stopColor="#969399" />
+                  <stop offset=".58" stopColor="#e9e7ed" />
+                  <stop offset="1" stopColor="#aca0a9" />
                 </linearGradient>
                 <linearGradient id={lightId}>
-                  <stop offset="0" stopColor="#fff6da" stopOpacity="0" />
-                  <stop offset=".5" stopColor="#fff9e8" stopOpacity=".9" />
-                  <stop offset="1" stopColor="#fff6da" stopOpacity="0" />
+                  <stop offset="0" stopColor="#f6f2f5" stopOpacity="0" />
+                  <stop offset=".5" stopColor="#fff9fc" stopOpacity=".9" />
+                  <stop offset="1" stopColor="#f6f2f5" stopOpacity="0" />
                 </linearGradient>
               </defs>
               <g mask={`url(#${shapeId})`}>
