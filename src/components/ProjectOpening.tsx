@@ -1,98 +1,91 @@
-import { useCallback, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
-import { ArrowUpRight, Orbit, Play } from "lucide-react";
-import { projectAssets } from "../content";
-import FeatureArt from "./feature-artwork";
-import FeatureImageEffects from "./FeatureImageEffects";
-import FeatureSculpture from "./FeatureSculpture";
+import { useCallback, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { ArrowDown, ArrowUpRight, Pause, Rotate3d } from "lucide-react";
+import CastForm from "./CastForm";
 import "./project-opening.css";
 
-const features = [
-  {
-    id: "vantara", title: "Vantara", category: "Film", caption: "Masquerade trailer · 2:46",
-    action: "View film", href: "/studio#vantara", thumbnail: "/media/film-thumbnails/vantara-masquerade-poster-320.webp",
-  },
-  {
-    id: "cirs", title: "CIRS", category: "School website", caption: "The official school website",
-    action: "Explore website", href: "/projects/cirs", thumbnail: projectAssets.cirs.mobilePreviewUrl!,
-  },
-  {
-    id: "community", title: "Vallalar", category: "Volunteer work", caption: "Volunteer web and media work · Since 2023",
-    action: "Explore project", href: "/projects/community", thumbnail: "/media/vallalar-language-ta-mobile.webp",
-  },
+const finishes = [
+  { id: "palladium", name: "Palladium" },
+  { id: "champagne", name: "Champagne" },
+  { id: "graphite", name: "Graphite" },
 ] as const;
 
-type Feature = (typeof features)[number];
-type Props = {
-  initialOrigin?: string | null;
-  onNavigate: (path: Feature["href"], origin: string) => void;
-};
+type Finish = (typeof finishes)[number]["id"];
+type Props = { onFilms: (origin: HTMLAnchorElement) => void };
 
-export default function ProjectOpening({ initialOrigin, onNavigate }: Props) {
-  const [selected, select] = useState(() => Math.max(0, features.findIndex(feature => initialOrigin === "feature-" + feature.id)));
-  const [particleView, setParticleView] = useState(false);
-  const [particlesAvailable, setParticlesAvailable] = useState(true);
-  const disableParticles = useCallback(() => {
-    setParticlesAvailable(false);
-    setParticleView(false);
+export default function ProjectOpening({ onFilms }: Props) {
+  const [finish, setFinish] = useState<Finish>("palladium");
+  const [turning, setTurning] = useState(false);
+  const [canTurn, setCanTurn] = useState(false);
+  const registerTurntable = useCallback((available: boolean) => {
+    setCanTurn(available);
+    if (!available) setTurning(false);
   }, []);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const feature = features[selected];
-  const token = "feature-" + feature.id;
+  const material = finishes.find(item => item.id === finish)!;
 
-  function open(event: MouseEvent<HTMLAnchorElement>) {
+  function followFilm(event: MouseEvent<HTMLAnchorElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    onNavigate(feature.href, token);
+    onFilms(event.currentTarget);
   }
 
-  function move(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    let next;
+  function chooseAdjacent(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let next: number;
     switch (event.key) {
-      case "ArrowRight": next = (index + 1) % features.length; break;
-      case "ArrowLeft": next = (index + features.length - 1) % features.length; break;
+      case "ArrowRight": next = (index + 1) % finishes.length; break;
+      case "ArrowLeft": next = (index + finishes.length - 1) % finishes.length; break;
       case "Home": next = 0; break;
-      case "End": next = features.length - 1; break;
+      case "End": next = finishes.length - 1; break;
       default: return;
     }
     event.preventDefault();
-    select(next);
+    setFinish(finishes[next].id);
     event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
   }
 
   return (
-    <section className="feature-opening" data-feature-hero="" data-feature={feature.id} aria-labelledby="feature-title">
-      <div className="feature-stage" id="feature-stage" ref={stageRef}>
-        <div key={feature.id} className="feature-art" data-scroll-art="">
-          <FeatureArt featureId={feature.id} />
-          <FeatureImageEffects feature={feature.id} stageRef={stageRef} active={!particleView} />
+    <section className="cast-opening" aria-labelledby="cast-title" data-finish={finish}>
+      <div className="cast-layout">
+        <div className="cast-identity">
+          <p className="cast-discipline" data-gallery-enter="type">Web development <span aria-hidden="true">/</span> Film editing</p>
+          <h1 id="cast-title" className="cast-hero-title" data-gallery-enter="type">
+            <span>Ananda</span>{" "}<em>Priyan</em>
+          </h1>
         </div>
-        <FeatureSculpture feature={feature.id} particleView={particleView}
-          stageRef={stageRef} onUnavailable={disableParticles} />
-        <div className="feature-billing">
-          <p className="feature-caption">{feature.caption}</p>
-          <h1 id="feature-title">{feature.title}</h1>
-          <div className="feature-actions">
-            <a className="feature-link" data-feature-link="" data-home-origin={token} href={feature.href} onClick={open}>
-              <span className="feature-link-icon" aria-hidden="true">
-                {feature.id === "vantara" ? <Play size={17} fill="currentColor" /> : <ArrowUpRight size={22} />}
-              </span>
-              {feature.action}
+
+        <div className="cast-visual" aria-hidden="true">
+          <CastForm finish={finish} turning={turning} onCanTurn={registerTurntable} />
+        </div>
+
+        <div className="cast-description">
+          <p>I work on the CIRS school website, volunteer with Vallalar and edit student films.</p>
+          <div className="cast-destinations">
+            <a className="cast-work-link" href="#home-work-proof-title">Selected work <ArrowDown size={17} aria-hidden="true" /></a>
+            <a className="cast-film-link" href="/studio" data-home-origin="gallery-films" onClick={followFilm}>
+              Watch films <ArrowUpRight size={16} aria-hidden="true" />
             </a>
-            {particlesAvailable && <button type="button" className="feature-mode" data-particle-toggle=""
-              aria-pressed={particleView} onClick={() => setParticleView(value => !value)}>
-              <Orbit size={18} aria-hidden="true" /> Particle view
-            </button>}
           </div>
         </div>
-      </div>
-      <div className="feature-picker" role="group" aria-label="Featured projects">
-        {features.map((item, index) => (
-          <button key={item.id} type="button" aria-pressed={selected === index} aria-label={item.title}
-            aria-controls="feature-stage" onKeyDown={event => move(event, index)} onClick={() => select(index)}>
-            <img className="feature-thumbnail" src={item.thumbnail} alt="" width={76} height={48} />
-            <span className="feature-pick-text"><strong>{item.title}</strong><span>{item.category}</span></span>
-          </button>
-        ))}
+
+        <div className="cast-finishes">
+          {canTurn && <button className="cast-turn" type="button" aria-label="Rotate sculpture" aria-pressed={turning}
+            title={turning ? "Pause rotation" : "Rotate sculpture"} onClick={() => setTurning(value => !value)}>
+            {turning ? <Pause size={18} aria-hidden="true" /> : <Rotate3d size={20} aria-hidden="true" />}
+            <span>{turning ? "Pause" : "Rotate"}</span>
+          </button>}
+          <div className="cast-material-name">
+            <span>Surface finish</span>
+            <span aria-hidden="true">{material.name}</span>
+          </div>
+          <div className="cast-swatches" role="group" aria-label="Sculpture finish">
+            {finishes.map((item, index) => (
+              <button key={item.id} type="button" aria-label={item.name} title={item.name}
+                aria-pressed={finish === item.id} data-swatch={item.id}
+                onClick={() => setFinish(item.id)} onKeyDown={event => chooseAdjacent(event, index)}>
+                <span aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

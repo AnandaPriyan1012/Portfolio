@@ -110,6 +110,13 @@ export default function CaseStudyPage({
       : launchFilm
         ? { id: "launch", label: "The website launch film" }
         : null;
+  const companion = project.id === "cirs" ? {
+    image: "/media/film-thumbnails/cirs-website-launch-poster-320.webp", width: 320, height: 180, label: "Website launch film · 0:38",
+  } : project.id === "community" ? {
+    image: "/media/vallalar-language-ta-mobile.webp", width: 390, height: 620, label: "English and Tamil editions",
+  } : isAccuFlow ? {
+    image: "/media/atlas-accuflow-product-mobile.webp", width: 390, height: 844, label: "Explore the four interface views",
+  } : null;
   const hasContact =
     !!siteContent.contact.email || siteContent.contact.socials.length > 0;
   const chapterTitles =
@@ -394,7 +401,7 @@ export default function CaseStudyPage({
   return (
     <div
       ref={pageRef}
-      className={`case-page${isAccuFlow ? " case-accuflow" : ""}`}
+      className={`case-page gallery-case${isAccuFlow ? " case-accuflow" : ""}`}
       data-project={project.id}
       data-reader-motion={motionEnabled ? "on" : "off"}
     >
@@ -421,52 +428,64 @@ export default function CaseStudyPage({
       <main id="case-top">
         <div className={`case-cover case-cover-${project.id}`}>
           <section className="case-hero" aria-labelledby="case-project-title">
-            <p className="case-cover-status">{stateLabel[project.id]}</p>
-            <h1 id="case-project-title">{project.title}</h1>
-            <p className="case-cover-summary">{project.description}</p>
-            <div className="case-cover-links">
-              <a className="case-read-link" href="#case-body">Read the case study <ArrowDown size={15} aria-hidden="true" /></a>
-              {project.link && <div className="case-passport-strip">
-                <a href={project.link} target="_blank" rel="noopener noreferrer">
-                  {isAccuFlow ? "Open prototype" : project.id === "community" ? "Open review preview" : "Visit school website"}
-                  <ArrowRight size={15} aria-hidden="true" />
-                </a>
-              </div>}
+            <div className="gallery-case-masthead" data-gallery-enter="type">
+              <p className="case-cover-status">{stateLabel[project.id]}</p>
+              <h1 id="case-project-title">{project.title}</h1>
+            </div>
+            <div className="gallery-case-deck">
+              <p className="case-cover-summary">{project.description}</p>
+              <div className="case-cover-links">
+                <a className="case-read-link" href="#case-body">Read the case study <ArrowDown size={15} aria-hidden="true" /></a>
+                {project.link && <div className="case-passport-strip">
+                  <a href={project.link} target="_blank" rel="noopener noreferrer">
+                    {isAccuFlow ? "Open prototype" : project.id === "community" ? "Open review preview" : "Visit school website"}
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </a>
+                </div>}
+              </div>
             </div>
           </section>
           <section className="case-media" aria-label="Project media">
-            {project.id === "creative" ? (
-              <CaseFilmCollection onStudio={onStudio} />
-            ) : project.id === "cirs" ? (
-              <CirsLayoutPrint />
-            ) : project.id === "airkart" ? (
-              <BatchDispatchStudy rate={4} batch={2} motionEnabled={motionEnabled} />
-            ) : assets?.previewUrl && !mediaFailed ? (
-              <figure>
-                <picture data-reader-media>
-                  {assets.mobilePreviewUrl && (
-                    <source
-                      media="(max-width: 767px)"
-                      srcSet={assets.mobilePreviewUrl}
-                      width={390}
-                      height={isAccuFlow ? 844 : 620}
+            <div className="gallery-main-plate" data-gallery-enter="plate">
+              {project.id === "creative" ? (
+                <CaseFilmCollection onStudio={onStudio} />
+              ) : project.id === "cirs" ? (
+                <CirsLayoutPrint />
+              ) : project.id === "airkart" ? (
+                <BatchDispatchStudy rate={4} batch={2} motionEnabled={motionEnabled} />
+              ) : assets?.previewUrl && !mediaFailed ? (
+                <figure>
+                  <picture data-reader-media>
+                    {assets.mobilePreviewUrl && (
+                      <source
+                        media="(max-width: 767px)"
+                        srcSet={assets.mobilePreviewUrl}
+                        width={390}
+                        height={isAccuFlow ? 844 : 620}
+                      />
+                    )}
+                    <img
+                      src={assets.previewUrl}
+                      width={1440}
+                      height={isAccuFlow ? 1000 : 500}
+                      alt={project.id === "community"
+                        ? "Vallalar website review preview, About page"
+                        : "AccuFlow website prototype, opening guide interface"}
+                      fetchPriority="high"
+                      onError={() => setMediaFailed(true)}
                     />
-                  )}
-                  <img
-                    src={assets.previewUrl}
-                    width={1440}
-                    height={isAccuFlow ? 1000 : 500}
-                    alt={project.id === "community"
-                      ? "Vallalar website review preview, About page"
-                      : "AccuFlow website prototype, opening guide interface"}
-                    fetchPriority="high"
-                    onError={() => setMediaFailed(true)}
-                  />
-                </picture>
-                <figcaption>{assets.previewCaption ?? project.title}</figcaption>
-              </figure>
-            ) : (
-              <p className="case-source-missing" role="status">The project capture could not load. The case study continues below.</p>
+                  </picture>
+                  <figcaption>{assets.previewCaption ?? project.title}</figcaption>
+                </figure>
+              ) : (
+                <p className="case-source-missing" role="status">The project capture could not load. The case study continues below.</p>
+              )}
+            </div>
+            {companion && evidenceChapter && (
+              <a className="gallery-companion" href={`#${anchor(evidenceChapter.id)}`}>
+                <img src={companion.image} alt="" width={companion.width} height={companion.height} decoding="async" />
+                <span>{companion.label}<ArrowDown size={18} aria-hidden="true" /></span>
+              </a>
             )}
           </section>
         </div>

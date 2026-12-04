@@ -222,24 +222,30 @@ export default function AboutIdentity({
   }
 
   return (
-    <div className="about-identity page-width">
+    <div className="about-identity personal-folio page-width">
       <header className="about-identity-intro">
-        <div className="about-identity-name">
-          <h1>Ananda Priyan</h1>
+        <div className="about-identity-name" data-gallery-enter="type">
+          <h1><span>Ananda</span> <span>Priyan</span></h1>
           <p className="profile-introduction">I worked on my school’s website at CIRS. At Vallalar Sathya Dharmasalai, I helped prepare and distribute meals before I began telling the centre’s story online.</p>
           <p className="profile-interests">I also make films and swim freestyle and breaststroke.</p>
           <div className="profile-byline">
-            <div className="about-identity-signature">
-              <InteractiveSignature enabled={motionEnabled && !forcedColors} />
-            </div>
             {siteContent.contact.email && <a href={`mailto:${siteContent.contact.email}`}>Email me</a>}
           </div>
         </div>
-        {cck?.posterUrl && <figure className="profile-film">
-          <img src={cck.posterUrl} srcSet={cck.thumbnailSrcSet} sizes="(max-width: 760px) 90vw, 52vw"
-            alt="A close-up of someone writing in a notebook in the CCK trailer." width={640} height={360} decoding="async" />
-          <figcaption><span>Still from the CCK trailer</span>{link("/studio#cck-trailer", "View film")}</figcaption>
-        </figure>}
+        <div className="folio-object-stage" data-gallery-enter="plate">
+          <div className="folio-object">
+            <div className="folio-cover">
+              <div className="about-identity-signature">
+                <InteractiveSignature enabled={motionEnabled && !forcedColors} />
+              </div>
+            </div>
+            {cck?.posterUrl && <figure className="profile-film">
+              <img src={cck.posterUrl} srcSet={cck.thumbnailSrcSet} sizes="(max-width: 760px) 67vw, 32vw"
+                alt="A close-up of someone writing in a notebook in the CCK trailer." width={640} height={360} decoding="async" />
+              <figcaption><span>CCK trailer</span>{link("/studio#cck-trailer", "View film")}</figcaption>
+            </figure>}
+          </div>
+        </div>
       </header>
 
       <section id="about" className="about-identity-interests" ref={scene} aria-labelledby="about-interests-heading" data-transition="static" data-lane={active.id}>
@@ -300,7 +306,7 @@ export default function AboutIdentity({
                 <span>{active.id === "storyteller" ? "Actual film stills" : "Actual site capture"}</span>
               </div>
               <div className="about-identity-aperture">
-                {source.src && !failedSources.includes(source.id) ? <img key={source.id} src={source.src} width={source.width} height={source.height} alt={source.alt} decoding="async"
+                {source.src && !failedSources.includes(source.id) ? <img data-scroll-art="" key={source.id} src={source.src} width={source.width} height={source.height} alt={source.alt} decoding="async"
                   onError={() => setFailedSources((current) => [...current, source.id])} /> : <p className="about-identity-image-fallback">This capture could not load. Explore the project for context.</p>}
                 <svg className="about-identity-trace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M .5,.5 H 99.5 V 99.5 H .5 Z" /></svg>
               </div>

@@ -1,4 +1,4 @@
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import Signature from "./Signature";
 
 type Props = {
@@ -27,7 +27,7 @@ export default function AtelierNavigation({
   onHome,
 }: Props) {
   return (
-    <header className="site-header atelier-navigation">
+    <header className="site-header atelier-navigation gallery-header" data-current-page={currentPage}>
       <a
         className="wordmark"
         href="/"
@@ -51,9 +51,7 @@ export default function AtelierNavigation({
       >
         <Signature />
       </a>
-      <span className="navigation-caption" aria-hidden="true">
-        Ananda Priyan
-      </span>
+      {currentPage !== "home" && <span className="navigation-caption" aria-hidden="true">Ananda Priyan</span>}
       <button
         className="menu-button"
         aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -88,7 +86,7 @@ export default function AtelierNavigation({
               onNavigate(chapter.id);
             }}
           >
-            {chapter.label}
+            {chapter.label}{chapter.id === "contact" && <ArrowUpRight className="gallery-contact-icon" size={15} aria-hidden="true" />}
           </a>
         ))}
       </nav>

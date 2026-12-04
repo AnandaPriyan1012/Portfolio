@@ -1,0 +1,162 @@
+/* Roman and italic Latin subsets from the Instrument Serif project, distributed
+   under the SIL Open Font License in /fonts/instrument-serif-OFL.txt. */
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-italic.woff2") format("woff2");
+}
+:root {
+  --font-display: "Instrument Serif", Georgia, serif;
+  --p-night: #101110;
+  --p-graphite: #262822;
+  --p-deep-wine: #252923;
+  --p-wine: #383f34;
+  --p-cherry: #4d5947;
+  --p-rose: #d2c6a8;
+  --p-sheet: #e9e6dc;
+  --p-silver: #d0d2c9;
+  --p-ink: #1b1d19;
+  --p-muted: #c2c3b8;
+  --p-caption: #53584e;
+  --bg: #101110;
+  --surface: #21231f;
+  --raised: #30332d;
+  --text: #eae8dc;
+  --muted: #c1c3b7;
+  --subtle: #b1b4a7;
+  --accent: #dbd0b6;
+  --blue: var(--accent);
+  --blue-strong: #f1e6c9;
+  --line: #b2b5a54a;
+  --glass-border: var(--line);
+  --glass-fill: #262923e8;
+}
+:root[data-theme="light"] {
+  --bg: #e9e6dc;
+  --surface: #eeece3;
+  --raised: #d8dbd0;
+  --text: #191c18;
+  --muted: #4b5047;
+  --subtle: #51574b;
+  --line: #5e66564f;
+  --accent: #46503c;
+  --blue: var(--accent);
+  --blue-strong: #242f20;
+  --glass-border: var(--line);
+  --glass-fill: #efeee6e8;
+}
+::selection { background: #aab39c; color: #111710; }
+.site-header.atelier-navigation.gallery-header,
+:root[data-theme="light"] .site-header.atelier-navigation.gallery-header[data-current-page="home"] {
+  --header-fg: #e6e6da;
+  --header-panel: #101110;
+  --header-rule: #4a4c42;
+  display: flex;
+  justify-content: flex-start;
+  max-width: none;
+  padding-inline: clamp(18px, 5.8vw, 120px);
+  color: var(--header-fg);
+  background: var(--header-panel);
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--header-rule) 69%, transparent);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+:root[data-theme="light"] .site-header.atelier-navigation.gallery-header:not([data-current-page="home"]) {
+  --header-fg: #20221c;
+  --header-panel: #eeeae0;
+  --header-rule: #93988b;
+  background: var(--header-panel);
+}
+.gallery-header.site-header .wordmark {
+  width: 58px;
+  min-width: 58px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  color: var(--header-fg);
+}
+.site-header.atelier-navigation.gallery-header .navigation-caption {
+  margin: 0;
+  font: 400 24px/1 var(--font-display);
+  color: var(--header-fg);
+}
+.gallery-header .wordmark .signature-graphic::after { background: var(--header-fg); }
+:root[data-theme="light"] .gallery-header[data-current-page="home"] .ap-signature { filter: none; }
+.gallery-header.site-header .menu-button { margin-left: auto; padding: 0; justify-content: flex-end; border: 0; }
+.site-header.atelier-navigation.gallery-header :is(.menu-button,.main-nav > a) {
+  color: var(--header-fg);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -.012em;
+  text-transform: none;
+}
+@media (min-width:768px) {
+  .site-header.atelier-navigation.gallery-header .main-nav {
+    display: flex; align-items: center; justify-content: end; flex: 0 0 auto;
+    margin-left: auto; gap: clamp(20px,3.3vw,68px); padding: 0; background: transparent; border: 0;
+  }
+  .site-header.atelier-navigation.gallery-header .main-nav > a {
+    position: relative; display: inline-flex; min-width: 44px; min-height: 44px; padding: 0;
+    background: transparent; border: 0; box-shadow: none; text-decoration: none;
+  }
+  .site-header.atelier-navigation.gallery-header .main-nav > a:last-child {
+    gap: 10px; padding-inline: 18px; min-height: 44px;
+    border: 1px solid var(--header-rule); border-radius: 28px;
+  }
+  .site-header.atelier-navigation.gallery-header .main-nav > a:last-child::after { display: none; }
+  .site-header.atelier-navigation.gallery-header .main-nav > a[aria-current="location"] { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+  .site-header.atelier-navigation.gallery-header .main-nav > a:hover { color: var(--header-fg); text-decoration: underline; text-underline-offset: 6px; }
+}
+@media (max-width:767px) {
+  .site-header.atelier-navigation.gallery-header .main-nav {
+    top: 100%; left: 0; right: 0; margin: 0;
+    padding: 10px max(22px,6vw) 16px;
+    color: var(--header-fg); background: var(--header-panel); border: 0; border-bottom: 1px solid var(--header-rule);
+    border-radius: 0; box-shadow: 0 20px 30px #0003; backdrop-filter: none;
+  }
+  .site-header.atelier-navigation.gallery-header .main-nav > a {
+    justify-content: flex-start; padding: 12px 0; min-height: 48px; border: 0; border-bottom: 1px solid var(--header-rule); border-radius: 0;
+  }
+  .site-header.atelier-navigation.gallery-header .main-nav > a:last-child { border-bottom: 0; }
+  .site-header.atelier-navigation.gallery-header .navigation-caption { font-size: 20px; }
+}
+.gallery-colophon {
+  padding: clamp(36px,6vw,105px) clamp(22px,6vw,130px);
+  background: #1b1e19;
+  color: #e8e8db;
+}
+.gallery-colophon a {
+  display: inline-flex; align-items: baseline; gap: .42em; min-height: 52px;
+  font: 400 clamp(47px,7.6vw,136px)/1.03 var(--font-display);
+  color: inherit; letter-spacing: -.024em; word-spacing: .035em; text-decoration: none;
+}
+.gallery-colophon a svg { width: .68em; height: .68em; stroke-width: 1.1; }
+.site-footer.page-width.gallery-footer {
+  width: 100%; max-width: none; padding: 22px clamp(22px,6vw,130px);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 15px 30px; background: var(--bg); color: var(--text); border-block: 1px solid var(--line);
+}
+.gallery-footer .footer-wordmark { font: 400 29px/1.15 var(--font-display); }
+.gallery-footer p { margin: .3em 0; color: var(--muted); }
+.gallery-footer .footer-settings { flex-wrap: wrap; margin: 0; }
+.gallery-colophon a:focus-visible { outline: 2px solid #ede9d8; outline-offset: 6px; }
+@media (max-width:600px) {
+  .site-footer.page-width.gallery-footer { align-items: start; flex-direction: column; }
+  .gallery-footer .footer-settings { justify-content: start; }
+}
+@media (forced-colors: active) {
+  .gallery-header.gallery-header, .gallery-colophon { --header-fg: CanvasText; --header-panel: Canvas; --header-rule: CanvasText; }
+  .gallery-colophon a { color: LinkText; }
+  .gallery-header.gallery-header a:focus-visible, .gallery-colophon a:focus-visible { outline-color: Highlight; }
+}

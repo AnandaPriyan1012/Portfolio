@@ -23,10 +23,9 @@ test.beforeEach(async ({ page, request }) => {
   })
 })
 async function loaded(page: Page) {
+  await page.getByRole('heading', { level: 1 }).first().waitFor()
   await page.locator('.state-opening').waitFor({ state: 'detached' })
   await page.evaluate(() => document.fonts.ready)
-  expect(await page.evaluate(() => [...document.fonts].filter(font => font.status === 'loaded').map(font => font.family)))
-    .toEqual(expect.arrayContaining(['Syne Variable', 'Instrument Sans Variable']))
 }
 async function work(page: Page) { await page.goto('/work'); await loaded(page) }
 async function wheelTo(page: Page, wanted: number) {

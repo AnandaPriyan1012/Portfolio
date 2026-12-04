@@ -116,7 +116,7 @@ export default function AboutOrigins({ motionEnabled = false, onProject }: {
 
   return (
     <section ref={root} className="about-origins" aria-labelledby={`${id}-title`} data-origins-motion="static">
-      <header className="about-origins-heading">
+      <header className="about-origins-heading" data-gallery-enter="type">
         <h2 id={`${id}-title`}>How I got involved</h2>
       </header>
       <div className="about-origins-stories">
@@ -131,7 +131,7 @@ export default function AboutOrigins({ motionEnabled = false, onProject }: {
                 {origin.action}<ArrowRight size={18} aria-hidden="true" />
               </a>
             </div>
-            <figure className="about-origin-proof">
+            <figure className="about-origin-proof" data-gallery-enter="plate">
               <div className="about-origin-glass">
                 <span className="about-origin-light" aria-hidden="true" />
                 <div className="about-origin-source">{origin.capture}</div>

@@ -1,288 +1,305 @@
 .home-work-proof {
-  --proof-paper: color-mix(in srgb, var(--p-sheet) 67%, var(--p-silver));
-  --proof-ink: var(--p-ink);
-  --proof-secondary: var(--p-caption);
-  --proof-rule: color-mix(in srgb, var(--p-silver) 55%, var(--p-caption));
-  --proof-accent: var(--p-cherry);
-  --proof-width: min(89%, 1320px);
-  --proof-gap: clamp(24px, 4vw, 64px);
-  color: var(--proof-ink);
+  --proof-paper: #e7e4da;
+  --proof-ink: #171816;
+  --proof-secondary: #51554d;
+  --proof-rule: #afb2a7;
+  --proof-width: min(91%, 1480px);
+  --proof-lane: clamp(28px, 5.2vw, 88px);
+  --proof-pad: clamp(64px, 7.5vw, 128px);
   background: var(--proof-paper);
+  color: var(--proof-ink);
   font-family: var(--font-body);
 }
-.home-proof-intro,
-.home-proof-cirs,
-.home-proof-community-inner,
-.home-proof-accuflow,
-.home-proof-film-inner {
+.home-work-proof :is(h2, h3, p, figure, figcaption) { margin: 0; }
+.home-work-proof :is(h2, h3, p, figcaption, span, a) { overflow-wrap: anywhere; }
+.home-work-proof :is(h2, h3) {
+  font-family: var(--font-display);
+  font-weight: 370;
+  letter-spacing: -.025em;
+  word-spacing: .04em;
+  color: inherit;
+  line-height: 1.01;
+  text-wrap: pretty;
+}
+.home-proof-intro, .home-proof-cirs, .home-proof-community-inner, .home-proof-flow-inner, .home-proof-film-inner {
   width: var(--proof-width);
   margin-inline: auto;
 }
-.home-work-proof :is(h2,h3,p,figure,figcaption) { margin: 0; }
-.home-work-proof :is(h2,h3) {
-  color: inherit;
-  font-family: var(--font-display);
-  font-weight: 410;
-  letter-spacing: -.043em;
-  text-wrap: balance;
-  line-height: 1.01;
+.home-work-proof .home-proof-intro,
+.home-proof-films header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 32px;
 }
-.home-work-proof :is(h2,h3,p,figcaption,span,a) { overflow-wrap: anywhere; }
 .home-work-proof .home-proof-intro {
-  padding-block: clamp(44px,6.5vw,104px) clamp(23px,3vw,50px);
   border-bottom: 1px solid var(--proof-rule);
+  padding-block: clamp(52px, 6.7vw, 108px) clamp(17px, 2vw, 34px);
 }
-.home-proof-intro h2 { font-size: clamp(44px,7vw,108px); }
-.home-proof-project { min-width: 0; }
-.home-work-proof .home-proof-type {
-  color: var(--proof-accent);
-  font: 560 .8125rem/1.5 var(--font-body);
-}
-.home-proof-project-heading h3,
-.home-proof-films h3 {
-  font-size: clamp(36px,4vw,65px);
-}
-.home-work-proof .home-proof-project-heading,
-.home-work-proof .home-proof-account,
-.home-work-proof figure {
-  min-width: 0;
-}
-.home-work-proof .home-proof-account {
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  gap: 1em;
-}
-.home-proof-account p {
-  max-width: 55ch;
-  color: var(--proof-secondary);
-  font: 420 clamp(16px,1.1vw,18px)/1.65 var(--font-body);
-}
-.home-proof-account .home-proof-lede {
-  font: 420 clamp(25px,2.2vw,38px)/1.16 var(--font-display);
-  letter-spacing: -.025em;
-  color: var(--proof-ink);
-  text-wrap: pretty;
-}
+.home-proof-intro h2 { font-size: clamp(3.3rem, 8.3vw, 8.6rem); }
 .home-work-proof .home-proof-link {
   display: inline-flex;
+  min-height: 44px;
   width: fit-content;
   max-width: 100%;
-  min-height: 44px;
-  gap: 1.15em;
   align-items: center;
-  color: inherit;
+  justify-content: space-between;
+  gap: 1em;
   border-bottom: 1px solid currentColor;
-  font: 550 .9375rem/1.4 var(--font-body);
+  color: inherit;
+  font: 540 .92rem/1.4 var(--font-body);
   text-decoration: none;
 }
-.home-work-proof a:hover .home-proof-film-name,
-.home-work-proof .home-proof-link:hover { color: var(--proof-accent); }
-.home-work-proof a svg { flex: none; color: var(--proof-accent); }
-.home-work-proof a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-.home-proof-source,
-.home-proof-source img { width: 100%; height: auto; display: block; }
+.home-work-proof a svg { flex: none; }
+.home-work-proof a:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
+.home-work-proof .home-proof-type {
+  margin-bottom: 1.1em;
+  color: var(--proof-secondary);
+  font: 600 .76rem/1.5 var(--font-body);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.home-proof-project h3 { font-size: clamp(2.85rem, 5.05vw, 5.35rem); }
+.home-proof-project-heading, .home-proof-account, .home-work-proof figure { min-width: 0; }
+.home-proof-account {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+.home-proof-account p {
+  max-width: 49ch;
+  color: var(--proof-secondary);
+  font: 440 clamp(1rem, 1.13vw, 1.15rem)/1.6 var(--font-body);
+  text-wrap: pretty;
+}
+.home-proof-account .home-proof-link { margin-top: .25rem; }
+.home-proof-account .home-proof-lede {
+  max-width: 18ch;
+  color: var(--proof-ink);
+  font: 385 clamp(1.4rem, 2vw, 2.15rem)/1.16 var(--font-display);
+  letter-spacing: -.023em;
+}
+.home-proof-source, .home-proof-source img { display: block; width: 100%; height: auto; }
 .home-proof-source img { object-fit: contain; }
-.home-work-proof figcaption {
+.home-work-proof figcaption, .home-proof-film-meta {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: .4rem 1rem;
   flex-wrap: wrap;
-  padding-top: 11px;
+  gap: .25em .85em;
   color: var(--proof-secondary);
-  font: 440 .8125rem/1.45 var(--font-body);
+  font: 500 .78rem/1.5 var(--font-body);
 }
+.home-work-proof figcaption { padding-top: .7rem; }
 .home-proof-unavailable {
-  min-height: 100px;
+  display: block;
   padding: 18px;
-  color: var(--proof-secondary);
-  font: 450 1rem/1.5 var(--font-body);
+  min-height: 80px;
+  background: var(--proof-paper);
+  color: var(--proof-ink);
+  font: 450 .94rem/1.5 var(--font-body);
 }
+
+/* One catalogue plate with the two real Admissions layouts at different scales. */
 .home-proof-cirs {
   display: grid;
-  grid-template-columns: minmax(0,1.85fr) minmax(0,.85fr);
-  gap: clamp(20px,2.4vw,42px) var(--proof-gap);
-  align-items: center;
-  padding-block: clamp(25px,3vw,50px) clamp(42px,6vw,96px);
+  grid-template-columns: minmax(0, .62fr) minmax(0, 1.38fr);
+  grid-template-areas: 'heading image' 'account image';
+  gap: clamp(18px, 2vw, 34px) var(--proof-lane);
+  padding-block: var(--proof-pad);
 }
-.home-proof-cirs .home-proof-project-heading {
-  grid-column: 1/-1;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1.5rem;
-}
+.home-proof-cirs .home-proof-project-heading { grid-area: heading; align-self: end; }
+.home-proof-cirs .home-proof-account { grid-area: account; }
+.home-proof-artifact { grid-area: image; align-self: center; }
 .home-proof-cirs-stage {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0,3.7fr) minmax(0,1fr);
-  gap: clamp(8px,1.1vw,15px);
+  grid-template-columns: repeat(16, minmax(0, 1fr));
   align-items: end;
-  padding: clamp(14px,2.2vw,34px);
-  background: var(--p-silver);
+  padding: clamp(28px, 4.3vw, 68px) clamp(16px, 3.4vw, 58px) clamp(30px, 3.8vw, 68px);
+  isolation: isolate;
+  background: radial-gradient(ellipse at 82% 0%, #778274, transparent 62%), #48554d;
 }
-.home-proof-cirs-wide,
-.home-proof-cirs-phone {
-  box-shadow: 0 5px 14px #271a262a;
-  transform-origin: 50% 90%;
+.home-proof-cirs-stage::before {
+  content: '';
+  position: absolute;
+  inset: 63% 0 0;
+  z-index: -1;
+  border-top: 1px solid #bcc7b84a;
+  background: linear-gradient(170deg, #788478, #4b594f 84%);
 }
+.home-proof-cirs-wide, .home-proof-cirs-phone {
+  grid-row: 1;
+  position: relative;
+  padding: clamp(1px, .24vw, 4px);
+  background: linear-gradient(130deg, #bbc3b9, #424c44 24%, #a5aaa0 76%, #e6e7df);
+  box-shadow: 0 1px 1px #1017107a, 0 9px 17px -7px #0f1511ab, 0 24px 26px -15px #10201990;
+  transform-origin: bottom center;
+}
+.home-proof-cirs-wide { grid-column: 1/15; margin-bottom: 3.6%; }
+.home-proof-cirs-phone { grid-column: 13/-1; padding: clamp(2px, .32vw, 5px); }
+.home-proof-cirs-phone, .home-proof-cirs-phone img { border-radius: clamp(5px, .75vw, 12px); }
+
+/* Staggered English and Tamil impressions share a surface, like two print proofs. */
 .home-proof-community {
-  --proof-secondary: color-mix(in srgb, var(--p-caption) 68%, var(--p-ink));
-  background: var(--p-silver);
+  --proof-ink: #202820;
+  --proof-secondary: #3c4a3d;
+  background: #c9cfc0;
   color: var(--proof-ink);
 }
 .home-proof-community-inner {
   display: grid;
-  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
-  align-items: start;
-  gap: clamp(24px,3.3vw,56px) var(--proof-gap);
-  padding-block: clamp(40px,6vw,100px);
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, .84fr);
+  grid-template-areas: 'proof heading' 'proof account';
+  gap: clamp(20px, 2vw, 36px) var(--proof-lane);
+  padding-block: var(--proof-pad);
 }
-.home-proof-community h3 { margin-top: .35em; max-width: 15ch; }
+.home-proof-community .home-proof-project-heading { grid-area: heading; align-self: end; }
+.home-proof-community .home-proof-account { grid-area: account; }
 .home-proof-language-spread {
-  grid-column: 1/-1;
+  grid-area: proof;
   display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: clamp(12px,2vw,32px);
-  align-items: start;
-}
-.home-proof-language-spread .home-proof-source {
-  background: var(--p-sheet);
-  min-height: 100%;
-  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  align-self: center;
   align-content: center;
-  aspect-ratio: 1440/500;
+  row-gap: clamp(10px, 1.4vw, 23px);
 }
+.home-proof-language-spread figure:first-child { grid-column: 1/10; }
+.home-proof-language-spread figure:last-child { grid-column: 2/-1; }
+.home-proof-language-spread .home-proof-source {
+  position: relative;
+  box-shadow: 0 1px 0 #97a08e, 1px 3px 0 -1px #e8e8d9, 2px 5px 0 -1px #aeb5a5,
+    1px 12px 18px -14px #2f3d299c;
+}
+.home-proof-language-spread figcaption { justify-content: flex-start; column-gap: .7em; }
+.home-proof-language-spread figcaption > :last-child { margin-left: auto; }
+
+/* Product and guide are separate original screens on one dark working surface. */
 .home-proof-accuflow {
-  display: grid;
-  grid-template-columns: minmax(0,.8fr) minmax(0,1.3fr);
-  align-items: start;
-  gap: clamp(24px,3vw,48px) var(--proof-gap);
-  padding-block: clamp(42px,6vw,100px);
+  --proof-paper: #20231f;
+  --proof-ink: #f1f0e6;
+  --proof-secondary: #c1c6b8;
+  background: var(--proof-paper);
+  color: var(--proof-ink);
 }
-.home-proof-accuflow h3 { margin-top: .22em; }
+.home-proof-flow-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.14fr) minmax(0, .86fr);
+  gap: clamp(25px, 3.2vw, 52px) var(--proof-lane);
+  align-items: end;
+  padding-block: var(--proof-pad);
+}
+.home-proof-flow-inner h3 { font-size: clamp(3.8rem, 7.7vw, 8.1rem); }
 .home-proof-flow-spread {
   grid-column: 1/-1;
   display: grid;
-  grid-template-columns: minmax(0,1.4fr) minmax(0,1fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   align-items: end;
-  gap: clamp(16px,2vw,32px);
+  gap: clamp(14px, 3.2vw, 52px);
 }
+.home-proof-flow-spread .home-proof-source { outline: 1px solid #e6e9cc31; }
+.home-proof-flow-spread figure:last-child figcaption { justify-content: flex-start; }
+.home-proof-flow-spread figcaption span { margin-left: auto; }
+
+/* These are real stills from each source film. The perforated edges bind all three frames. */
 .home-proof-films {
-  --proof-ink: var(--p-sheet);
-  --proof-secondary: var(--p-muted);
-  --proof-accent: var(--p-rose);
+  --proof-paper: #131513;
+  --proof-ink: #e9e7dc;
+  --proof-secondary: #b5b8ae;
   color: var(--proof-ink);
-  background: var(--p-graphite);
+  background: var(--proof-paper);
+  border-top: 1px solid #656b6066;
 }
-.home-proof-film-inner { padding-block: clamp(38px,5vw,84px) clamp(50px,7vw,114px); }
-.home-proof-films header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: .6rem 2rem;
-  padding-bottom: clamp(20px,2.5vw,40px);
-}
+.home-proof-film-inner { padding-block: var(--proof-pad); }
+.home-proof-films header { margin-bottom: clamp(24px, 2.8vw, 46px); }
+.home-proof-films h3 { font-size: clamp(3rem, 6vw, 6.8rem); }
 .home-proof-film-strip {
   display: grid;
-  grid-template-columns: minmax(0,1.7fr) minmax(0,1fr);
-  gap: clamp(19px,2.8vw,44px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
 }
-.home-proof-film {
-  display: grid;
-  grid-template-columns: minmax(0,1.25fr) minmax(0,1fr);
-  gap: 16px;
-  align-items: center;
-  color: inherit;
-  text-decoration: none;
-}
-.home-proof-film:first-child {
-  grid-row: span 2;
+.home-proof-film { display: block; min-width: 0; color: inherit; text-decoration: none; }
+.home-proof-film-frame {
+  position: relative;
   display: block;
+  padding: 13px 3px;
+  background: #080a08;
 }
-.home-proof-film:first-child .home-proof-film-copy { margin-top: 15px; }
-.home-proof-film-copy { display: grid; align-content: center; gap: .4rem; }
+.home-proof-film-frame::before, .home-proof-film-frame::after {
+  content: '';
+  position: absolute;
+  inset: 4px 5px auto;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, #63665c 0 7px, transparent 7px 22px);
+}
+.home-proof-film-frame::after { top: auto; bottom: 4px; }
+.home-proof-film-frame .home-proof-source { overflow: hidden; }
+.home-proof-film-copy { display: grid; gap: .4rem; padding: clamp(14px, 1.4vw, 24px) clamp(12px, 1.6vw, 26px) 0 0; }
 .home-proof-film-name {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: .5rem;
-  font: 440 clamp(17px,1.55vw,25px)/1.16 var(--font-display);
-  letter-spacing: -.018em;
+  gap: .5em;
+  font: 400 clamp(1.45rem, 2.1vw, 2.4rem)/1.13 var(--font-display);
+  letter-spacing: -.035em;
 }
-.home-proof-film:first-child .home-proof-film-name { font-size: clamp(28px,2.7vw,44px); }
-.home-proof-film-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .1rem 1.5rem;
-  color: var(--proof-secondary);
-  font: 430 .8125rem/1.5 var(--font-body);
-}
-:root[data-theme="light"] .home-work-proof { --proof-paper: var(--p-sheet); }
-:root[data-theme="light"] .home-proof-community { background: color-mix(in srgb, var(--p-silver) 76%, var(--p-sheet)); }
-/* The two actual Admissions layouts settle onto the same baseline as the spread enters view. */
-@supports (animation-timeline: view()) {
-  @media (min-width: 901px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-    :root:not([data-motion="off"]) .home-proof-cirs-stage { view-timeline-name: --admissions-spread; }
-    :root:not([data-motion="off"]) main:not([data-motion-fallback="device"]) .home-proof-cirs-stage > [data-scroll-art] {
-      animation: proof-edition-settle linear both;
-      animation-timeline: --admissions-spread;
-      animation-range: entry 0% cover 50%;
-    }
-    :root:not([data-motion="off"]) .home-proof-cirs-phone {
-      --proof-travel: 32px;
-      --proof-tilt: -10deg;
-    }
+.home-proof-film-meta { justify-content: flex-start; }
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :root:not([data-motion="off"]) .home-work-proof a svg,
+  :root:not([data-motion="off"]) .home-proof-film-frame img {
+    transition: transform .55s cubic-bezier(.2,.7,.2,1);
   }
+  :root:not([data-motion="off"]) .home-work-proof a:is(:hover,:focus-visible) svg { transform: translateX(3px); }
+  :root:not([data-motion="off"]) .home-proof-film:is(:hover,:focus-visible) img { transform: scale(1.035); }
 }
-@keyframes proof-edition-settle {
-  from { transform: perspective(900px) translateY(var(--proof-travel,-15px)) rotateX(var(--proof-tilt,7deg)); }
-  to { transform: perspective(900px) translateY(0) rotateX(0); }
+@media (max-width: 890px) {
+  .home-work-proof { --proof-width: 90%; --proof-lane: 26px; }
+  .home-proof-cirs { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+  .home-proof-community-inner { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); }
 }
-@media (max-width: 900px) {
-  .home-proof-cirs { grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); }
-  .home-proof-film-strip { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); }
-  .home-proof-film:not(:first-child) { grid-template-columns: 1fr; gap: 10px; }
-}
-@media (max-width: 640px) {
-  .home-work-proof { --proof-width: 89%; --proof-gap: 20px; }
-  .home-work-proof .home-proof-intro { padding-block: 36px 20px; }
-  .home-proof-cirs,
-  .home-proof-community-inner,
-  .home-proof-accuflow { grid-template-columns: minmax(0,1fr); }
-  .home-proof-cirs .home-proof-project-heading { display: grid; gap: 7px; }
-  .home-proof-cirs-stage { padding: 10px; grid-template-columns: minmax(0,1fr); }
-  .home-proof-cirs-phone { display: none; }
-  .home-proof-account .home-proof-lede { font-size: clamp(24px,6vw,32px); }
-  .home-proof-project-heading h3,.home-proof-films h3 { font-size: clamp(32px,8vw,44px); }
-  .home-proof-language-spread { align-items: stretch; }
-  .home-proof-language-spread .home-proof-source { min-height: 0; aspect-ratio: 390/420; }
-  .home-proof-community .home-proof-account { grid-row: 3; }
-  .home-proof-community-inner,.home-proof-accuflow { gap: 22px; }
-  .home-proof-language-spread figcaption { display: grid; gap: 3px; }
-  .home-proof-flow-spread { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
-  .home-proof-flow-spread figcaption { display: grid; gap: 3px; }
-  .home-proof-film-strip { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px 14px; }
-  .home-proof-film:first-child { grid-row: auto; grid-column: 1/-1; }
-  .home-proof-film:not(:first-child) { display: flex; flex-direction: column; align-items: stretch; }
-  .home-proof-film:not(:first-child) .home-proof-film-name svg { display: none; }
+@media (max-width: 680px) {
+  .home-work-proof { --proof-pad: clamp(42px, 10vw, 65px); }
+  .home-work-proof .home-proof-intro { padding-block: 42px 20px; }
+  .home-proof-intro h2 { font-size: clamp(2.8rem, 10.3vw, 4.3rem); }
+  .home-proof-project h3 { max-width: 15ch; font-size: clamp(2.55rem, 9.2vw, 4.4rem); }
+  .home-work-proof .home-proof-type { margin-bottom: .45rem; }
+  .home-proof-cirs, .home-proof-community-inner, .home-proof-flow-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .home-proof-cirs { grid-template-areas: 'heading' 'image' 'account'; }
+  .home-proof-community-inner { grid-template-areas: 'heading' 'proof' 'account'; }
+  .home-proof-cirs-stage { padding: 24px 14px 27px; }
+  .home-proof-cirs-wide { grid-column: 1/15; }
+  .home-proof-cirs-phone { grid-column: 13/-1; }
+  .home-proof-language-spread { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+  .home-proof-language-spread figure:first-child, .home-proof-language-spread figure:last-child { grid-column: auto; }
+  .home-proof-language-spread figure:last-child { margin-top: 19%; }
+  .home-proof-language-spread figcaption { display: grid; gap: .12rem; }
+  .home-proof-language-spread figcaption > :last-child { margin-left: 0; }
+  .home-proof-flow-spread { grid-row: 2; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 10px; }
+  .home-proof-flow-spread figcaption { align-items: flex-start; justify-content: flex-start; }
+  .home-proof-flow-spread figcaption span { margin-left: 0; }
+  .home-proof-film-strip { grid-template-columns: minmax(0, 1fr); gap: 19px; }
+  .home-proof-film { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 14px; align-items: center; }
+  .home-proof-film-name { font-size: clamp(1.25rem, 5vw, 1.65rem); }
+  .home-proof-film-name svg { width: 13px; }
+  .home-proof-film-meta { gap: .12rem .7rem; }
+  .home-proof-film-copy { padding: 0; }
 }
 @media (forced-colors: active) {
-  .home-work-proof,
-  .home-work-proof .home-proof-community,
-  :root[data-theme="light"] .home-work-proof,
-  :root[data-theme="light"] .home-proof-community,
-  .home-work-proof .home-proof-films {
+  .home-work-proof, .home-proof-community, .home-proof-accuflow, .home-proof-films {
     --proof-ink: CanvasText;
     --proof-secondary: CanvasText;
-    --proof-accent: LinkText;
     --proof-paper: Canvas;
     --proof-rule: CanvasText;
-    background: Canvas;
     color: CanvasText;
+    background: Canvas;
   }
-  .home-work-proof a { color: LinkText; }
+  .home-work-proof .home-proof-link, .home-proof-film { color: LinkText; }
   .home-work-proof a:focus-visible { outline-color: Highlight; }
-  .home-proof-cirs-stage { background: Canvas; }
+  .home-proof-cirs-stage, .home-proof-cirs-stage::before, .home-proof-film-frame { background: Canvas; }
+  .home-proof-source { outline: 1px solid CanvasText; }
 }

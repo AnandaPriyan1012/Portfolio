@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { X, Plus, Sun, Moon } from "lucide-react";
+import { ArrowUpRight, X, Plus, Sun, Moon } from "lucide-react";
 import {
   siteContent as copy,
   projects,
@@ -776,14 +776,7 @@ export default function App() {
       <main id="main" ref={mainRef} data-page={mainPage} data-presentation="quiet">
         {mainPage === "home" && (
           <>
-            <ProjectOpening
-              initialOrigin={activeHistory.current.focus?.homeOrigin}
-              onNavigate={(path, origin) => {
-                const project = projects.find((item) => path === `/projects/${item.id}`);
-                if (project) page(project.id, undefined, origin);
-                else navigate(path, { departureFocus: historyFocus(homeOriginLink(origin)) });
-              }}
-            />
+            <ProjectOpening onFilms={anchor => navigate("/studio", { departureFocus: historyFocus(anchor) })} />
             <HomeWorkProof onProject={(id, origin) => page(id, undefined, origin)} onNavigate={navigate} />
           </>
         )}
@@ -981,7 +974,16 @@ export default function App() {
           </>
         )}
       </main>
-      <footer className={`site-footer page-width${mainPage === "home" ? " desk-footer" : ""}`}>
+      {mainPage === "home" && (
+        <aside className="gallery-colophon">
+          <a href="/about#contact" onClick={event => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            navigate("/about#contact");
+          }}>Get in touch <ArrowUpRight aria-hidden="true" /></a>
+        </aside>
+      )}
+      <footer className="site-footer page-width gallery-footer">
         <div>
           {mainPage !== "home" && <a
             href="/"

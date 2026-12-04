@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { ArrowRight, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, Play } from "lucide-react";
 import type { creativeMedia } from "../content";
 import { isApprovedDriveEmbed } from "./DriveFilmPlayer";
 import { hasApprovedNativePlayback } from "../media-readiness";
@@ -62,6 +62,26 @@ export default function ScreeningRoom({
   const [scrollProgramme, setScrollProgramme] = useState(false);
   const readyFilms = films.filter(isReady);
   const selected = readyFilms.find((film) => film.id === selectedId) ?? readyFilms[0];
+  const displayedPoster = useRef(selected?.id);
+
+  function exposePoster(image: HTMLImageElement, filmId: string) {
+    // A fresh route already has an entrance. Develop only a newly loaded
+    // selection, so the photograph is never held waiting for the effect.
+    const previous = displayedPoster.current;
+    displayedPoster.current = filmId;
+    if (previous === filmId || document.hidden ||
+        document.documentElement.dataset.galleryMotion !== "ready" ||
+        document.documentElement.dataset.opening === "active" ||
+        !image.animate || !window.CSS || !("registerProperty" in CSS) ||
+        !CSS.supports("mask-image", "radial-gradient(black, transparent)")) return;
+    image.dataset.developing = "true";
+    const exposure = image.animate(
+      [{ "--cinema-dot-radius": "1.6px" }, { "--cinema-dot-radius": "6.3px" }],
+      { duration: 780, easing: "cubic-bezier(.24,.6,.29,1)" },
+    );
+    exposure.id = "programme-halftone";
+    exposure.onfinish = exposure.oncancel = () => { delete image.dataset.developing; };
+  }
 
   useEffect(() => {
     if (!asPage) return;
@@ -95,6 +115,11 @@ export default function ScreeningRoom({
     if (!isReady(film)) return;
     setSelectedId(film.id);
     if (asPage) onSelectFilm?.(film.id);
+  }
+
+  function advanceFilm(direction: number) {
+    const position = readyFilms.findIndex(film => film.id === selected?.id);
+    selectFilm(readyFilms[(position + direction + readyFilms.length) % readyFilms.length]);
   }
 
   useEffect(() => {
@@ -201,19 +226,19 @@ export default function ScreeningRoom({
   return (
     <section
       id="studio"
-      className="studio-section screening-room film-programme"
+      className="studio-section screening-room film-programme gallery-cinema"
       data-scroll-programme={scrollProgramme}
       data-page={asPage ? "studio" : undefined}
       aria-labelledby={`${choiceGroup}-heading`}
     >
       <div className="page-width">
-        <header className="section-heading screening-heading">
+        <header className="section-heading screening-heading" data-gallery-enter="type">
           <Heading id={`${choiceGroup}-heading`}>Films</Heading>
-          <p className="screening-intro">Trailers, a farewell film and scenes from school.</p>
+          <p className="screening-intro">The Masquerade trailer, school films and the launch of the CIRS website.</p>
         </header>
 
         <div className="screening-layout">
-          <div className="screening-projection" ref={projectionRef} id={selected?.id}>
+          <div className="screening-projection" ref={projectionRef} id={selected?.id} data-gallery-enter="plate">
             <div
               className="screening-screen"
               data-has-still={Boolean(selectedPoster)}
@@ -229,6 +254,7 @@ export default function ScreeningRoom({
                   />}
                   <img
                     className="screening-still"
+                    onLoad={event => exposePoster(event.currentTarget, selected.id)}
                     src={selectedPoster}
                     alt={posterDescriptions[selected.id] ?? `Still from ${selected.title}`}
                     width={640}
@@ -239,8 +265,8 @@ export default function ScreeningRoom({
                 </picture>
               )}
               {selected && (
-                <div className="screening-title-card" key={selected.id}>
-                  <p>{selected.caption}</p>
+                <div className="screening-title-card">
+                  <p>{selected.caption.replace(/\.$/, "")}</p>
                   <h3 tabIndex={-1}>{selected.title}</h3>
                   {isReady(selected) && (
                     <button
@@ -249,8 +275,20 @@ export default function ScreeningRoom({
                       onClick={() => onPlay(selected.id)}
                       aria-label={`Play selected film: ${selected.title}`}
                     >
-                      <Play size={14} aria-hidden="true" /> Watch film
+                      <span className="screening-play-symbol" aria-hidden="true"><Play size={17} fill="currentColor" /></span>
+                      Watch film
                     </button>
+                  )}
+                  {readyFilms.length > 1 && (
+                    <div className="screening-transport" role="group" aria-label="Change featured film">
+                      <button type="button" aria-label="Previous film in programme" onClick={() => advanceFilm(-1)}>
+                        <ArrowLeft size={17} aria-hidden="true" />
+                      </button>
+                      <span>{readyFilms.indexOf(selected) + 1} / {readyFilms.length}</span>
+                      <button type="button" aria-label="Next film in programme" onClick={() => advanceFilm(1)}>
+                        <ArrowRight size={17} aria-hidden="true" />
+                      </button>
+                    </div>
                   )}
                 </div>
               )}
@@ -267,8 +305,8 @@ export default function ScreeningRoom({
             className="studio-collection-index screening-programme"
             ref={programmeRef}
           >
-            <div className="screening-programme-header">
-              <span>Programme</span>
+            <div className="screening-programme-header" data-gallery-enter="type">
+              <h2>Programme</h2>
               <span>{readyFilms.length} films to watch</span>
             </div>
             <fieldset>

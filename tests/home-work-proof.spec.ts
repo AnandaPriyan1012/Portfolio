@@ -65,14 +65,14 @@ async function returned(page: Page, selector: string, top: number) {
   return await page.evaluate(() => scrollY)
 }
 
-test('the work below the featured projects explains each purpose with genuine evidence and an image fallback', async ({ page }, testInfo) => {
+test('the work below the sculpture explains each purpose with genuine evidence and an image fallback', async ({ page }, testInfo) => {
   monitor(page)
   const autoplayRequests: string[] = []
   page.on('request', request => { if (/\.mp4(?:[?#]|$)/.test(request.url())) autoplayRequests.push(request.url()) })
   await boot(page)
   await expect(page.locator('.home-proof-project')).toHaveCount(3)
   await expect(page.locator('#home-work-proof-title')).toHaveText('Selected work')
-  expect(await page.evaluate(() => Boolean(document.querySelector('[data-feature-hero]')!.compareDocumentPosition(document.querySelector('.home-work-proof')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true)
+  expect(await page.evaluate(() => Boolean(document.querySelector('.cast-opening')!.compareDocumentPosition(document.querySelector('.home-work-proof')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true)
   for (const project of projectLinks) {
     await expect(page.locator(`[data-home-origin="${project.token}"]`)).toHaveCount(1)
     await expect(page.locator(`[data-home-origin="${project.token}"]`)).toHaveAttribute('href', project.path)
@@ -143,8 +143,6 @@ test('project and film links return to their exact origin in Selected work', asy
   await openingFinished(page)
   await page.goBack()
   results.push({ kind: 'cirs-browser-back', departure: from, returned: await returned(page, first, from.top) })
-  // On return the hero can again link to Vantara. The still in Selected work retains its own origin.
-  await page.getByRole('group', { name: 'Featured projects' }).getByRole('button', { name: 'CIRS', exact: true }).tap()
   for (const film of filmLinks) {
     const selector = `.home-proof-film[href="/studio#${film.id}"]`
     await page.locator(selector).scrollIntoViewIfNeeded()
@@ -172,7 +170,7 @@ test('200 percent text growth keeps the expanded Home story readable and normall
     await boot(page)
     // Explicit user-style text enlargement, not a claim about browser/pinch zoom.
     await page.evaluate(() => {
-      const nodes = [...document.querySelectorAll<HTMLElement>('[data-feature-hero] h1,[data-feature-hero] button,[data-feature-link],.home-work-proof h2,.home-work-proof h3,.home-work-proof p,.home-work-proof dd,.home-work-proof dt,.home-work-proof a,.home-work-proof figcaption,.home-work-proof span')].map(node => ({ node, size: parseFloat(getComputedStyle(node).fontSize) }))
+      const nodes = [...document.querySelectorAll<HTMLElement>('.cast-opening h1,.cast-opening button,.cast-opening a,.home-work-proof h2,.home-work-proof h3,.home-work-proof p,.home-work-proof dd,.home-work-proof dt,.home-work-proof a,.home-work-proof figcaption,.home-work-proof span')].map(node => ({ node, size: parseFloat(getComputedStyle(node).fontSize) }))
       for (const { node, size } of nodes) node.style.fontSize = `${size * 2}px`
     })
     const layout = await page.evaluate(() => ({ viewport: innerWidth, width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, viewportHeight: innerHeight, bodyOverflow: getComputedStyle(document.body).overflowY, rootOverflow: getComputedStyle(document.documentElement).overflowY }))

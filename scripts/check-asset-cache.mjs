@@ -27,7 +27,7 @@ test("hashed asset headers continue to the unchanged filesystem and genuine 404"
   assert.equal(configuration.rewrites, undefined);
 });
 
-test("only this build's reserved hashed JS, CSS and font namespace is eligible", () => {
+test("only this build's reserved hashed JS, CSS, font and WebP namespace is eligible", () => {
   assert.equal(existsSync("public/assets"), false,
     "Reserve /assets for Vite output; mutable public files must not resemble build hashes");
   const assets = readdirSync("dist/assets");
@@ -41,6 +41,7 @@ test("only this build's reserved hashed JS, CSS and font namespace is eligible",
     "/", "/index.html", "/work", "/work/index.html", "/studio", "/about",
     "/projects/cirs", "/404.html", "/missing-page", "/projects/missing",
     "/docs/hero-ui-comparison.html", "/media/teded-auditions-web.mp4",
+    "/assets/cast-form-light.webp", "/media/cast-form-poster.webp",
     "/media/ap-signature.png", "/fonts/pixelify-sans/PixelifySans-variable.ttf",
     "/fonts/pixelify-sans/OFL.txt", "/assets/app.js", "/assets/app.css",
     "/assets/index-AbCd1234.html", "/assets/index-AbCd1234.js.map",

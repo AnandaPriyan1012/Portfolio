@@ -230,7 +230,7 @@ function CirsStory({
   return (
     <section id="cirs" className="cirs-details page-width">
       <div className="chapter-reflection" aria-hidden="true" />
-      <div className="cirs-detail-copy">
+      <div className="cirs-detail-copy" data-gallery-enter="type">
         <p className="section-label">CIRS Website</p>
         <h2>Finding the way into Admissions</h2>
         <ProjectBrief project="cirs" />
@@ -263,7 +263,7 @@ function CirsStory({
           </a>
         </div>
       </div>
-      <div className="cirs-interface-study">
+      <div className="cirs-interface-study" data-gallery-enter="plate">
         <div className="interface-study-label">
           <span>Admissions / interface study</span>
           <span>Live website</span>
@@ -374,7 +374,7 @@ function Feature({
       <div className="chapter-reflection" aria-hidden="true" />
       <div className="chapter-glass-depth" aria-hidden="true" />
       <div className="chapter-shell page-width">
-        <div className="feature-heading">
+        <div className="feature-heading" data-gallery-enter="type">
           <div>
             <p className="section-label">
               {project.id === "community"
@@ -396,7 +396,7 @@ function Feature({
         {project.id === "community" ? (
           <div className="community-scroll-runway">
             <div className="community-world">
-              <div className="community-image-reservation">
+              <div className="community-image-reservation" data-gallery-enter="plate">
                 <div className="project-window-label">
                   <span>Vallalar / The website</span>
                   <span>Review preview</span>
@@ -496,8 +496,8 @@ function WorkFileCapture({ src, alt, width, height }: { src: string; alt: string
 }
 
 function WorkFileArtifact({ project }: { project: typeof selectedProjects[number]["id"] }) {
-  return <figure className={`work-file-artifact work-file-artifact-${project}`}>
-    <div className="work-file-sources">
+  return <figure className={`work-file-artifact work-file-artifact-${project}`} data-gallery-enter="plate">
+    <div className="catalogue-mount"><div className="work-file-sources">
       {project === "cirs" ? <>
         <WorkFileCapture src="/media/atlas-cirs-admissions-desktop.webp" width={1440} height={1000} alt="Actual CIRS Admissions Guide, showing its portal login, application process and enquiry information." />
       </> : project === "community" ? <>
@@ -506,7 +506,7 @@ function WorkFileArtifact({ project }: { project: typeof selectedProjects[number
       </> : <>
         <WorkFileCapture src="/media/atlas-accuflow-guide-desktop.webp" width={1440} height={1000} alt="Actual initial AccuFlow conversational guide interface, including its original prototype notice." />
       </>}
-    </div>
+    </div></div>
     <figcaption>{project === "cirs" ? "Admissions Guide · cirschool.org" : project === "community" ? "About page · English and Tamil" : "Guide · Opening screen"}</figcaption>
   </figure>;
 }
@@ -516,9 +516,9 @@ function WorkProjectIndex() {
     <nav className="work-project-index work-project-files" aria-label="Explore selected projects">
       {selectedProjects.map((item) => (
         <a key={item.id} className={`work-index-entry work-index-${item.id} work-file-link`} href={`#${item.anchor}`}>
+          <div className="work-file-name"><h2>{item.title}</h2><ArrowRight size={21} aria-hidden="true" /></div>
           <WorkFileArtifact project={item.id} />
           <div className="work-file-account">
-            <div className="work-file-name"><h2>{item.title}</h2><ArrowRight size={21} aria-hidden="true" /></div>
             <p className="work-file-status">{item.note}</p>
             <dl className="work-file-role"><dt>{item.roleLabel}</dt><dd>{item.role}</dd></dl>
           </div>
@@ -539,11 +539,11 @@ export default function WorkPage({
   const accuflow = projects.find((project) => project.id === "accuflow")!;
 
   return (
-    <div className="work-page">
+    <div className="work-page gallery-work">
       <header className="work-page-opening work-files-opening page-width">
-        <div className="work-files-heading">
-          <h1>Selected work</h1>
-          <p>School web design, voluntary community work and an interface prototype.</p>
+        <div className="work-files-heading" data-gallery-enter="type">
+          <h1>Selected <em>work</em></h1>
+          <p>I helped families find their way into school admissions, brought volunteer work online and explored a conversational interface.</p>
         </div>
         <WorkProjectIndex />
       </header>

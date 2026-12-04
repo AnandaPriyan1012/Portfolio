@@ -1,0 +1,34 @@
+/* Under the original opaque AP signature, above the new page and its header. */
+.gallery-handoff {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  opacity: 0;
+  background: #000;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Keep the same deceleration in the programme controls, menu and project notes. */
+@keyframes gallery-surface-in {
+  from { opacity: .6; translate: 0 7px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :root[data-gallery-motion="ready"] .atelier-dialog[open] > .dialog-body {
+    animation: gallery-surface-in 380ms cubic-bezier(.18,.68,.22,1);
+  }
+  :root[data-gallery-motion="ready"] :is(.next-room-action,.underlined-button,.case-next-link) svg {
+    transition: translate 320ms cubic-bezier(.18,.68,.22,1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :root[data-gallery-motion="ready"] :is(.next-room,.underlined-button,.case-next-link):hover
+      :is(.next-room-action svg,.underlined-button svg,.case-next-link svg) { translate: 3px 0; }
+  }
+  @media (max-width: 767px) {
+    :root[data-gallery-motion="ready"] .atelier-navigation .main-nav.is-open {
+      animation: gallery-surface-in 320ms cubic-bezier(.18,.68,.22,1);
+    }
+  }
+}
