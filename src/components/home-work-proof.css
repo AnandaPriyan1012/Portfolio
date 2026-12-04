@@ -29,21 +29,10 @@
 }
 .home-work-proof :is(h2,h3,p,figcaption,span,a) { overflow-wrap: anywhere; }
 .home-work-proof .home-proof-intro {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--proof-gap);
   padding-block: clamp(44px,6.5vw,104px) clamp(23px,3vw,50px);
   border-bottom: 1px solid var(--proof-rule);
 }
 .home-proof-intro h2 { font-size: clamp(44px,7vw,108px); }
-.home-work-proof .desk-source-note {
-  max-width: 28ch;
-  margin: 0;
-  padding: 0;
-  color: var(--proof-secondary);
-  font: 400 .8125rem/1.55 var(--font-body);
-}
 .home-proof-project { min-width: 0; }
 .home-work-proof .home-proof-type {
   color: var(--proof-accent);
@@ -236,7 +225,7 @@
 @supports (animation-timeline: view()) {
   @media (min-width: 901px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     :root:not([data-motion="off"]) .home-proof-cirs-stage { view-timeline-name: --admissions-spread; }
-    :root:not([data-motion="off"]) main:not([data-motion-fallback="device"]):not(:has([data-desk-effects="off"])) .home-proof-cirs-stage > [data-scroll-art] {
+    :root:not([data-motion="off"]) main:not([data-motion-fallback="device"]) .home-proof-cirs-stage > [data-scroll-art] {
       animation: proof-edition-settle linear both;
       animation-timeline: --admissions-spread;
       animation-range: entry 0% cover 50%;
@@ -258,8 +247,7 @@
 }
 @media (max-width: 640px) {
   .home-work-proof { --proof-width: 89%; --proof-gap: 20px; }
-  .home-work-proof .home-proof-intro { display: block; padding-block: 36px 20px; }
-  .home-work-proof .desk-source-note { margin-top: 8px; max-width: none; }
+  .home-work-proof .home-proof-intro { padding-block: 36px 20px; }
   .home-proof-cirs,
   .home-proof-community-inner,
   .home-proof-accuflow { grid-template-columns: minmax(0,1fr); }

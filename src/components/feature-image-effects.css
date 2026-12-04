@@ -1,0 +1,21 @@
+@property --feature-dot-radius {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 2.25px;
+}
+.feature-filter-bank { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+/* Filtering the wide flex item creates a stacking context. The phone always rests above it. */
+.feature-art .feature-proof-phone { z-index: 1; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :root[data-motion="on"] .feature-art img[data-feature-print="revealing"] {
+    mask-image: radial-gradient(circle at center, black calc(var(--feature-dot-radius) - .38px), transparent calc(var(--feature-dot-radius) + .18px));
+    mask-size: 9px 9px;
+    mask-repeat: repeat;
+  }
+  :root[data-motion="on"] .feature-art figure:has(> img[data-feature-print="revealing"]) {
+    background-image: linear-gradient(var(--p-deep-wine), var(--p-deep-wine));
+    background-repeat: no-repeat;
+    background-size: 100% var(--feature-print-height);
+  }
+  :root[data-motion="on"] .feature-art img[data-feature-ripple] { filter: var(--feature-refraction); }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import "./atelier-states.css";
 
 export default function NotFound({ onHome }: { onHome: () => void }) {
@@ -14,16 +14,19 @@ export default function NotFound({ onHome }: { onHome: () => void }) {
     };
   }, []);
 
+  function followHome(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onHome();
+  }
+
   return (
     <main className="notfound-page" id="main">
       <a
         className="notfound-signature"
         href="/"
         aria-label="Ananda Priyan — Home"
-        onClick={(event) => {
-          event.preventDefault();
-          onHome();
-        }}
+        onClick={followHome}
       >
         {logoFailed ? (
           <span className="state-signature-fallback" aria-hidden="true">
@@ -47,15 +50,12 @@ export default function NotFound({ onHome }: { onHome: () => void }) {
           Page not found.
         </h1>
         <p className="notfound-description">
-          You can return to the desk to explore the projects and films.
+          Return home to explore the projects and films.
         </p>
         <a
           href="/"
           className="notfound-home"
-          onClick={(event) => {
-            event.preventDefault();
-            onHome();
-          }}
+          onClick={followHome}
         >
           Home
         </a>

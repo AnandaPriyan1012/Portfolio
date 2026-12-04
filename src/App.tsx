@@ -74,7 +74,7 @@ function normalizedPath() {
   return path;
 }
 
-type HistoryFocus = { href: string; occurrence: number };
+type HistoryFocus = { href: string; occurrence: number; homeOrigin?: string };
 type HistoryPosition = { key: string; url: string; top: number; focus?: HistoryFocus };
 const historyStateKey = "apPortfolioPosition";
 const historyCacheKey = "ap-history-positions-v1";
@@ -98,7 +98,9 @@ function readHistoryPositions(initial: HistoryPosition) {
           !item.url.startsWith("/") || !Number.isFinite(item.top)) return;
       const focus = item.focus && typeof item.focus.href === "string" &&
         Number.isInteger(item.focus.occurrence) && item.focus.occurrence >= 0
-        ? { href: item.focus.href, occurrence: item.focus.occurrence } : undefined;
+        ? { href: item.focus.href, occurrence: item.focus.occurrence,
+            ...(typeof item.focus.homeOrigin === "string" ? { homeOrigin: item.focus.homeOrigin } : {}) }
+        : undefined;
       entries.set(item.key, { key: item.key, url: item.url, top: Math.max(0, item.top), focus });
     });
   } catch { /* Optional session history must not prevent navigation. */ }
@@ -113,12 +115,21 @@ function historyFocus(active: Element | null = document.activeElement): HistoryF
   const peers = [...document.querySelectorAll<HTMLAnchorElement>("main a[href]")]
     .filter((link) => link.getAttribute("href") === href);
   const occurrence = peers.indexOf(active);
-  if (occurrence >= 0) return { href, occurrence };
+  if (occurrence >= 0) {
+    const homeOrigin = active.closest('main[data-page="home"]') && active.dataset.homeOrigin;
+    return { href, occurrence, ...(homeOrigin ? { homeOrigin } : {}) };
+  }
+}
+
+function homeOriginLink(token?: string) {
+  if (!token) return;
+  return [...document.querySelectorAll<HTMLAnchorElement>('main[data-page="home"] a[data-home-origin]')]
+    .find(link => link.dataset.homeOrigin === token);
 }
 
 function restoreHistoryFocus(origin?: HistoryFocus) {
   if (!origin) return;
-  const target = [...document.querySelectorAll<HTMLAnchorElement>("main a[href]")]
+  const target = origin.homeOrigin ? homeOriginLink(origin.homeOrigin) : [...document.querySelectorAll<HTMLAnchorElement>("main a[href]")]
     .filter((link) => link.getAttribute("href") === origin.href)[origin.occurrence];
   const bounds = target?.getBoundingClientRect();
   // Only the exact native origin in the restored viewport can take focus.
@@ -498,7 +509,9 @@ export default function App() {
           saved.focus?.href === "/projects/cirs";
         const workProjectReturn = next === "/work" && route.startsWith("/projects/") &&
           saved.focus?.href === route;
-        if (location.hash && !studioProjectReturn && !workProjectReturn && !caseStudioReturn) {
+        const homeProjectReturn = next === "/" && Boolean(saved.focus?.homeOrigin);
+        const preserveOrigin = studioProjectReturn || workProjectReturn || caseStudioReturn || homeProjectReturn;
+        if (location.hash && !preserveOrigin) {
           historyIntent.current = null;
           if (next.startsWith("/projects/")) {
             // Keep the reader's native section focus and CSS scroll margin.
@@ -516,7 +529,7 @@ export default function App() {
             historyIntent.current = null;
             restoreHistoryFocus(saved.focus);
           }
-        }, { preserveHash: studioProjectReturn || workProjectReturn || caseStudioReturn });
+        }, { preserveHash: preserveOrigin });
       });
     };
     window.addEventListener("popstate", back);
@@ -586,9 +599,8 @@ export default function App() {
         return;
       }
     }
-    if (originToken && main?.dataset.page === "home" && !window.location.hash) {
-      const origin = [...main.querySelectorAll<HTMLAnchorElement>("a[data-home-origin]")]
-        .find((link) => link.dataset.homeOrigin === originToken);
+    if (originToken && main?.dataset.page === "home") {
+      const origin = homeOriginLink(originToken);
       if (origin && origin.getClientRects().length) {
         origin.focus({ preventScroll: true });
         return;
@@ -650,7 +662,7 @@ export default function App() {
     setModal(null);
     setTourOpen(false);
     setOsOpen(false);
-    const position: HistoryPosition = { key: crypto.randomUUID(), url: destination, top: restoreTop };
+    const position: HistoryPosition = { key: crypto.randomUUID(), url: destination, top: restoreTop, focus: originFocus };
     history.pushState({ [historyStateKey]: position }, "", destination);
     activeHistory.current = position;
     historyPositions.current.set(position.key, position);
@@ -660,7 +672,7 @@ export default function App() {
       if (sequence !== navigationSequence.current) return;
       // These returns retain film or chapter fragments while restoring the
       // original reading position. Fresh fragment links still reach their anchor.
-      const preservingSelection = originToken === "tour-launcher" || originToken === "studio-project" || originToken === "work-project";
+      const preservingSelection = originToken === "tour-launcher" || originToken === "studio-project" || originToken === "work-project" || Boolean(originFocus?.homeOrigin);
       const restoringOrigin = Boolean(originToken || originFocus);
       if (window.location.hash && !preservingSelection) {
         // Selecting another lane changes its height and refreshes the layout.
@@ -696,14 +708,15 @@ export default function App() {
       ? focused.getAttribute("href")! : undefined;
     const originHref = route === "/about" ? aboutHref : workHref;
     const studioProject = route === "/studio" && originToken === "studio-project";
-    const nativeOrigin = (["/about", "/work"].includes(route) || studioProject)
-      ? historyFocus(actualOriginAnchor ?? focused) : undefined;
+    const homeOrigin = route === "/" ? homeOriginLink(originToken) : undefined;
+    const nativeOrigin = (homeOrigin || ["/about", "/work"].includes(route) || studioProject)
+      ? historyFocus(actualOriginAnchor ?? homeOrigin ?? focused) : undefined;
     const originFocus = nativeOrigin?.href === `/projects/${id}` ? nativeOrigin : undefined;
     const workProject = route === "/work" && Boolean(originFocus);
-    caseReturn.current = { path: originToken === "tour-launcher" || studioProject || workProject ? `${route}${window.location.hash}` : route,
+    caseReturn.current = { path: homeOrigin || originToken === "tour-launcher" || studioProject || workProject ? `${route}${window.location.hash}` : route,
       top: scrollY, ...(originHref ? { originHref } : {}),
       ...(originFocus ? { originFocus } : {}),
-      ...((route === "/" && (originToken === "selected-preview" || originToken === "cirs-scene" || originToken === "cirs-caption" || originToken === "desk-cirs" || originToken === "desk-community" || originToken === "desk-accuflow" || originToken === "home-proof-cirs" || originToken === "home-proof-community" || originToken === "home-proof-accuflow")) ||
+      ...(homeOrigin ||
         (mainRoutes.includes(route) && originToken === "tour-launcher") || studioProject ? { originToken } : {}),
       ...(workProject ? { originToken: "work-project" } : {}) };
     navigate(`/projects/${id}`, { departureFocus: originFocus });
@@ -759,16 +772,16 @@ export default function App() {
         onMenuToggle={() => setMenuOpen(!menuOpen)}
         onNavigate={navigateSection}
         onHome={() => navigate("/")}
-        objectsAsNavigation={mainPage === "home"}
       />
       <main id="main" ref={mainRef} data-page={mainPage} data-presentation="quiet">
         {mainPage === "home" && (
           <>
             <ProjectOpening
+              initialOrigin={activeHistory.current.focus?.homeOrigin}
               onNavigate={(path, origin) => {
                 const project = projects.find((item) => path === `/projects/${item.id}`);
                 if (project) page(project.id, undefined, origin);
-                else navigate(path);
+                else navigate(path, { departureFocus: historyFocus(homeOriginLink(origin)) });
               }}
             />
             <HomeWorkProof onProject={(id, origin) => page(id, undefined, origin)} onNavigate={navigate} />

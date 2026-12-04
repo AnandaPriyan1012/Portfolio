@@ -147,7 +147,7 @@ test('each main pathname replays on clicks, Back/Forward and reload despite the 
   await expectOpening(page, '/')
   await dismiss(page)
   const navigation = page.getByRole('navigation', { name: 'Main navigation' })
-  await page.locator('.desk-work-link').click()
+  await navigation.getByRole('link', { name: 'Work', exact: true }).click()
   await expectOpening(page, '/work')
   await dismiss(page)
   await page.locator('a[href="/studio"]:visible').first().click()
@@ -379,7 +379,8 @@ test('phone menu changes and Back/Forward show fitting black stages while same-p
       expect(box.height).toBeGreaterThanOrEqual(44)
       await skip(page).tap()
       await expect(opening(page)).toHaveCount(0)
-      await page.locator('.desk-films').tap()
+      await page.getByRole('button', { name: 'Open menu', exact: true }).tap()
+      await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Films', exact: true }).tap()
       await expectOpening(page, '/studio')
       const mark = (await opening(page).locator('.state-opening-mark').boundingBox())!
       expect(mark.x).toBeGreaterThanOrEqual(0)

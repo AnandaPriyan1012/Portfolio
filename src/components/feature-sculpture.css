@@ -1,0 +1,88 @@
+/* Only the photographic area opens. The billing, controls and navigation keep
+   their native hit targets and stay on a steady plane throughout the cut. */
+.feature-sculpture {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  overflow: hidden;
+  --rift-slide: 0%;
+  --rift-rise: 0%;
+  --rift-yaw: 0deg;
+  --rift-turn: 0deg;
+  --rift-opacity: 1;
+}
+.feature-sculpture:is([data-sculpture-state="sculpture"], [data-sculpture-state="transition"]) { visibility: visible; }
+.feature-sculpture-viewport {
+  position: absolute;
+  inset: 0 43% 0 0;
+  isolation: isolate;
+  overflow: hidden;
+  perspective: 1150px;
+  background: radial-gradient(ellipse at 46% 45%, #271e29, #15121a 59%, #111015);
+  /* Ease the right edge into the film still behind the billing. */
+  mask-image: linear-gradient(90deg, black 0%, black 89%, transparent 100%);
+}
+.feature-sculpture-canvas { display: block; width: 100%; height: 100%; }
+.feature-rift-half {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: var(--rift-opacity);
+  backface-visibility: hidden;
+}
+.feature-rift-source {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--rift-source-width, 100vw);
+  isolation: isolate;
+}
+.feature-rift-source[data-feature="cirs"] { --feature-base: #19252c; }
+.feature-rift-source[data-feature="community"] { --feature-base: #341c29; }
+.feature-opening .feature-rift-source .feature-rift-art { inset: 0; z-index: 0; }
+.feature-opening .feature-rift-source .feature-rift-art::after { content: none; }
+.feature-opening .feature-rift-source[data-feature="vantara"] .feature-rift-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 34%, #090b0b0a 45%, #090b0bba 66%, #090b0bf2 100%),
+              linear-gradient(0deg, #090b0b75, transparent 23%);
+}
+.feature-rift-left {
+  clip-path: polygon(0 0, 48% 0, 50% 13%, 46% 27%, 52% 39%, 45% 53%, 51% 65%, 47% 79%, 50% 90%, 48% 100%, 0 100%);
+  transform-origin: 24% 51%;
+  transform: translate3d(calc(-1 * var(--rift-slide)), calc(-1 * var(--rift-rise)), 0)
+             rotateY(var(--rift-yaw)) rotateZ(calc(-1 * var(--rift-turn)));
+}
+.feature-rift-right {
+  clip-path: polygon(48% 0, 100% 0, 100% 100%, 48% 100%, 50% 90%, 47% 79%, 51% 65%, 45% 53%, 52% 39%, 46% 27%, 50% 13%);
+  transform-origin: 76% 48%;
+  transform: translate3d(var(--rift-slide), var(--rift-rise), 0)
+             rotateY(calc(-1 * var(--rift-yaw))) rotateZ(var(--rift-turn));
+}
+.feature-rift-half::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(164deg, #f6e7eac9, #927991 33%, #eee3ed 61%, #7e677d 83%, #ecccd3);
+}
+.feature-rift-left::after {
+  clip-path: polygon(48% 0, 50% 13%, 46% 27%, 52% 39%, 45% 53%, 51% 65%, 47% 79%, 50% 90%, 48% 100%,
+                     47.7% 100%, 49.8% 90%, 46.6% 79%, 50.7% 65%, 44.8% 53%, 51.6% 39%, 45.8% 27%, 49.7% 13%, 47.7% 0);
+}
+.feature-rift-right::after {
+  clip-path: polygon(48% 0, 50% 13%, 46% 27%, 52% 39%, 45% 53%, 51% 65%, 47% 79%, 50% 90%, 48% 100%,
+                     48.4% 100%, 50.2% 90%, 47.3% 79%, 51.2% 65%, 45.4% 53%, 52.3% 39%, 46.4% 27%, 50.2% 13%, 48.3% 0);
+}
+@media (max-width: 1024px) and (orientation: portrait) {
+  .feature-sculpture { bottom: clamp(118px, 19svh, 185px); }
+  .feature-sculpture-viewport { inset: 0; mask-image: none; }
+  .feature-opening .feature-rift-source[data-feature="vantara"] .feature-rift-art::after {
+    background: linear-gradient(0deg,#090b0b86,transparent 25%);
+  }
+}
+@media (forced-colors: active) {
+  .feature-sculpture-viewport { forced-color-adjust: none; mask-image: none; }
+}

@@ -8,7 +8,6 @@ type Props = {
   onNavigate: (id: string) => void;
   currentPage?: "home" | "work" | "studio" | "about";
   onHome?: () => void;
-  objectsAsNavigation?: boolean;
 };
 
 const chapters = [
@@ -26,10 +25,9 @@ export default function AtelierNavigation({
   onNavigate,
   currentPage = "home",
   onHome,
-  objectsAsNavigation = false,
 }: Props) {
   return (
-    <header className="site-header atelier-navigation" data-desk={objectsAsNavigation || undefined}>
+    <header className="site-header atelier-navigation">
       <a
         className="wordmark"
         href="/"
@@ -56,8 +54,7 @@ export default function AtelierNavigation({
       <span className="navigation-caption" aria-hidden="true">
         Ananda Priyan
       </span>
-      {objectsAsNavigation && <a className="header-selected" href="#home-work-proof-title">Selected work <span aria-hidden="true">↓</span></a>}
-      {!objectsAsNavigation && <button
+      <button
         className="menu-button"
         aria-label={menuOpen ? "Close menu" : "Open menu"}
         aria-expanded={menuOpen}
@@ -66,8 +63,8 @@ export default function AtelierNavigation({
       >
         <span>{menuOpen ? "Close" : "Menu"}</span>
         {menuOpen ? <X size={18} /> : <Menu size={18} />}
-      </button>}
-      {!objectsAsNavigation && <nav
+      </button>
+      <nav
         id="site-nav"
         className={menuOpen ? "main-nav is-open" : "main-nav"}
         aria-label="Main navigation"
@@ -94,7 +91,7 @@ export default function AtelierNavigation({
             {chapter.label}
           </a>
         ))}
-      </nav>}
+      </nav>
     </header>
   );
 }

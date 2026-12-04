@@ -60,10 +60,9 @@ export default function HomeWorkProof({ onProject, onNavigate }: HomeWorkProofPr
   }
 
   return (
-    <section className="home-work-proof" aria-labelledby="home-work-proof-title" data-desk-handoff="continuous">
+    <section className="home-work-proof" aria-labelledby="home-work-proof-title">
       <header className="home-proof-intro">
         <h2 id="home-work-proof-title">Selected work</h2>
-        <p className="desk-source-note">The desk is an illustration. Its screens show the project websites.</p>
       </header>
 
       <article className="home-proof-project home-proof-cirs" data-home-proof-project="cirs" aria-labelledby="home-proof-cirs-title">
@@ -141,7 +140,7 @@ export default function HomeWorkProof({ onProject, onNavigate }: HomeWorkProofPr
           </header>
           <div className="home-proof-film-strip">
             {filmFrames.map((film) =>
-              <a className="home-proof-film" href={`/studio#${film.id}`} key={film.id} onClick={(event) => pageLink(event, `/studio#${film.id}`)}>
+              <a className="home-proof-film" href={`/studio#${film.id}`} data-home-origin={`home-proof-film-${film.id}`} key={film.id} onClick={(event) => pageLink(event, `/studio#${film.id}`)}>
                 <SourceImage src={film.src} width={480} height={270} label={film.title} alt={film.alt} />
                 <span className="home-proof-film-copy">
                   <span className="home-proof-film-name">{film.title}<ArrowRight size={17} aria-hidden="true" /></span>
