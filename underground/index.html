@@ -717,6 +717,7 @@ function createLampTemplate() {
 
 // Render physical LEDs on black. The lamp artwork and the AP outline are
 // sampling stencils only; neither is ever composited onto the opening screen.
+const headlightScreenDuration=10400;
 const headlightScreen = (() => {
   const canvas = document.getElementById('openingEyes');
   const ctx = canvas.getContext('2d', {alpha:false});
@@ -841,7 +842,8 @@ const headlightScreen = (() => {
     const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(4000000/(w*h)));
     if(w!==width||h!==height||dpr!==ratio)layout(w,h,dpr);
     const travel=still?(t<.44?0:1):Math.max(0,Math.min(1,(t-.105)/.335));
-    const wink=still?0:ease(.48,.615,t)*(1-ease(.663,.818,t));
+    const elapsed=t*headlightScreenDuration;
+    const wink=still?0:ease(5000,6000,elapsed)*(1-ease(6300,7500,elapsed));
     if(travel===lastTravel&&wink===lastWink)return;
     const rightOnly=lastTravel===1 && travel===1;
     lastTravel=travel; lastWink=wink;
@@ -1144,7 +1146,7 @@ const clamp=(a,min=0,max=1)=>Math.min(max,Math.max(min,a));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
 const ramp=(a,b,t)=>smooth((t-a)/(b-a));
-const duration=10400, desktopAsset=scene.src;
+const desktopAsset=scene.src;
 const eyes=$('openingEyes'),skipEyes=$('eyeSkip');
 const desktop=new Image(),phone=new Image();
 desktop.src=desktopAsset;phone.src=phoneAsset;
@@ -1479,7 +1481,7 @@ function play(){
   }
   function tick(now){
     const elapsed=now-started;
-    const t=clamp(elapsed/duration);
+    const t=clamp(elapsed/headlightScreenDuration);
     if(t>=1){finish();return}
     render(t);frameId=requestAnimationFrame(tick);
   }
