@@ -1348,7 +1348,7 @@ function arrange(){
   render(progress);
 }
 function flare(t){
-  const power=ramp(.82,.94,t)*.086;
+  const power=ramp(.885,.98,t)*.086;
   if(!headlights||power<.001)return;
   ctx.globalCompositeOperation='lighter';
   for(const [x,y] of lamps){
@@ -1373,9 +1373,9 @@ function render(t){
   const focusOnSkip=document.activeElement===skipEyes;
   stage.classList.toggle('eyes-only',t<.91);
   stage.style.setProperty('--controls-opacity',ramp(.91,1,t));
-  eyes.hidden=t>=.95;
+  eyes.hidden=t>=.885;
   if(!eyes.hidden){
-    eyes.style.opacity=1-ramp(.80,.95,t);
+    eyes.style.opacity=1-ramp(.80,.885,t);
     headlightScreen.draw(t,reduced.matches);
   }
   if(focusOnSkip&&t>=.91&&!stage.inert)$('enter3d').focus({preventScroll:true});
@@ -1383,15 +1383,15 @@ function render(t){
   $('progress').value=Math.round(t*1000);
   $('progress').setAttribute('aria-valuetext',Math.round(t*100)+' percent');
   if(t<.78)return; // The opaque 2D shot covers every photographic layer.
-  const exposure=ramp(.78,.94,t);
+  const exposure=ramp(.885,.98,t);
   scene.style.opacity=kit.style.opacity=exposure;
   $('shade').style.opacity=exposure;
   $('lights').style.opacity=1;
   lightCanvas.style.opacity=headlights?exposure:0;
   blackoutCanvas.style.opacity=headlights?0:exposure;
-  title.style.opacity=ramp(.87,.99,t);
+  title.style.opacity=ramp(.91,1,t);
   $('ceiling').style.opacity=cutout.style.opacity=foreground.style.opacity=exposure;
-  title.style.transform='translate(-50%,calc(-50% + '+((1-ramp(.87,1,t))*13)+'px)) scaleY('+stretch+')';
+  title.style.transform='translate(-50%,calc(-50% + '+((1-ramp(.91,1,t))*13)+'px)) scaleY('+stretch+')';
   ctx.clearRect(0,0,W,H);
   flare(t);
 }
