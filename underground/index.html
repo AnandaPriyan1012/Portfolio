@@ -637,202 +637,261 @@ https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concre
 <body>
 <main id="stage" class="eyes-only">
   <canvas id="openingEyes" aria-hidden="true"></canvas>
-  <script>// Draw the viewer's left lamp once. The opposite assembly uses the same optic,
-// mirrored around the car's centreline. Both plates have a transparent surround.
-function createBMWFace() {
-  function plate() {
-    const canvas = document.createElement('canvas');
-    canvas.width = 800;
-    canvas.height = 320;
-    return canvas;
-  }
-  const left = plate();
-  const c = left.getContext('2d');
-  function fill(path, paint) {
-    c.fillStyle = paint;
+  <template id="apMonogram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 100" fill="#fff">
+  <path fill-rule="evenodd" d="M0 100 64 0H101L87 46 101 33 77 100H53L59 79H40L27 100ZM53 58H65L74 25ZM108 0H153L164 14 150 57 133 70H116L106 100H84L112 20 99 31ZM130 21 120 49H131L136 45 143 25 140 21Z"/>
+</svg>
+</template>
+  <script>// Luminance stencil for the dot matrix. The opposite optic uses mirrored samples.
+function createLampTemplate() {
+  const plate = document.createElement('canvas');
+  plate.width = 800;
+  plate.height = 320;
+  const c = plate.getContext('2d');
+  function fill(path, colour) {
+    c.fillStyle = colour;
     c.fill(new Path2D(path));
   }
-  function line(path, paint, width) {
-    c.strokeStyle = paint;
-    c.lineWidth = width;
-    c.stroke(new Path2D(path));
-  }
-  function finish(x, y, otherX, otherY, stops) {
-    const paint = c.createLinearGradient(x, y, otherX, otherY);
+  function gradient(x1, y1, x2, y2, stops) {
+    const paint = c.createLinearGradient(x1, y1, x2, y2);
     for (const [at, colour] of stops) paint.addColorStop(at, colour);
     return paint;
   }
-  const shell = 'M29 83 Q38 61 60 49 Q78 40 102 44 C252 63 505 118 689 155 Q741 165 770 179 Q757 212 706 238 Q676 253 640 259 C437 259 227 239 105 224 Q70 220 58 201 Q37 167 29 83Z';
-  fill(shell,finish(350,50,320,260,[[0,'#141a20'],[.32,'#0d1217'],[.46,'#080b0e'],[.79,'#040608'],[1,'#11171b']]));
+
+  // Smoked outer lens. Large areas are below the LED sampling threshold so
+  // the luminous pipes emerge directly from the dark, as on a parked M4.
+  const caseShape = 'M29 99 Q33 58 77 45 Q101 39 143 47 C313 77 510 118 664 144 Q735 157 774 175 Q752 216 697 239 Q665 251 618 258 L388 247 111 223 Q82 220 64 197 Q41 163 29 99Z';
+  fill(caseShape,gradient(225,50,215,257,[[0,'#171c20'],[.31,'#090c0e'],[.68,'#030507'],[1,'#0d1215']]));
   c.save();
-  c.clip(new Path2D(shell));
-  // The two projector lenses sit behind the white daytime-running-light pipes.
-  function projector(x, y, w, h) {
+  c.clip(new Path2D(caseShape));
+
+  // A cut-off shield and a curved reflection across dark optical glass.
+  // The asymmetric crescents catch a little light without filling either lens.
+  function projector(x, y, scaleX, scaleY) {
     c.save();
     c.translate(x,y);
-    c.rotate(.11);
-    c.scale(w,h);
-    fill('M-1 -.46 Q-.9 -.87 -.57 -.92 Q.16 -.99 .88 -.58 L.98 -.31 .79 .45 .48 .73 -.66 .73 -.95 .4Z',
-      finish(0,-1,0,.85,[[0,'#3f484e'],[.17,'#1e262c'],[.4,'#080a0c'],[.83,'#171c20'],[1,'#414b52']]));
-    fill('M-.82 -.46 Q-.67 -.78 -.40 -.78 L.66 -.62 .81 -.39 .65 .32 .40 .5 -.54 .5 -.78 .24Z','#040609');
-    const glass = c.createRadialGradient(.06,-.15,.12,0,0,.62);
-    glass.addColorStop(0,'#11171b');
-    glass.addColorStop(.63,'#080a0c');
-    glass.addColorStop(.88,'#18252d');
-    glass.addColorStop(1,'#0d1115');
-    c.beginPath();c.ellipse(0,-.08,.51,.55,0,0,2*Math.PI);c.fillStyle=glass;c.fill();
-    fill('M-.55 -.57 Q-.07 -.73 .43 -.5 Q.06 -.55 -.39 -.44Z','#58666e');
-    fill('M.08 .31 Q.38 .18 .46 -.08 Q.48 .23 .28 .36Z','#303f46');
+    c.rotate(.103);
+    c.scale(scaleX,scaleY);
+    fill('M-100 -15 Q-86 -47 -52 -51 L47 -48 Q82 -45 99 -20 L90 5 63 35 37 47 -45 45 Q-74 41 -92 22Z',
+      gradient(-92,-54,70,45,[[0,'#45555e'],[.29,'#161e22'],[.54,'#06090b'],[1,'#29363b']]));
+    fill('M-83 -18 Q-63 -40 -37 -40 L43 -39 72 -24 77 -5 56 21 32 34 -42 31 -66 17Z','#020405');
+    fill('M-85 -16 Q-67 -50 -27 -53 Q16 -55 58 -44 L74 -32 Q26 -43 -11 -37 Q-45 -34 -65 -11Z',
+      gradient(-85,-35,80,-26,[[0,'#465c67'],[.23,'#b5c6cc'],[.54,'#9caeb5'],[.84,'#56666d'],[1,'#273339']]));
+    fill('M-75 -3 Q-82 18 -49 32 Q-69 31 -83 21 L-91 11 -90 1Z','#465b64');
+    fill('M10 28 Q44 21 56 -1 L59 -14 66 -9 Q65 17 39 29 L12 35Z','#5c717b');
+    fill('M-58 -27 Q-42 -44 -16 -44 L-4 -40 Q-37 -35 -53 -24Z','#d2dde0');
     c.restore();
   }
-  projector(211,145,79,48);
-  projector(501,181,82,39);
-  fill('M43 87 L60 67 77 71 54 96 64 135 49 120Z','#344149');
-  fill('M86 69 L159 79 120 86 100 105Z','#1a2228');
-  fill('M109 218 L364 237 363 241 134 229Z','#2b343b');
-  fill('M369 128 L397 112 440 123 402 138 388 168Z','#151d22');
-  fill('M618 242 L744 191 739 201 686 231Z','#1b242a');
+  projector(205,139,1.06,.96);
+  projector(507,178,1.02,.82);
+  fill('M85 55 L171 69 140 79 106 73 74 87Z','#293339');
+  fill('M346 113 L366 111 407 124 393 134 355 127Z','#445159');
+  fill('M672 188 L747 168 761 178 723 200 678 217Z',
+    gradient(670,209,755,173,[[0,'#10191d'],[.62,'#344249'],[1,'#101519']]));
+  fill('M684 196 L746 177 714 198 683 209Z','#71828a');
   c.restore();
 
-  // The two U shapes are separate moulded guides. Tapered ends and angled
-  // facets give each guide a distinct return stroke, even at phone sizes.
-  const outer = 'M80 76 L96 82 78 103 Q76 105 77 110 L101 179 127 194 273 205 317 178 346 139 333 179 286 221 Q280 226 271 225 L119 213 Q113 213 108 209 L81 189 Q77 187 76 181 L57 111 Q55 104 61 97Z';
-  const inner = 'M366 119 L381 125 362 149 Q360 152 361 156 L385 207 407 219 574 226 625 204 668 170 643 207 593 241 Q587 245 579 245 L397 239 Q389 239 381 233 L363 219 Q359 216 357 211 L337 156 Q335 151 340 146Z';
-  const guides = new Path2D(outer + ' ' + inner);
+  // Two open hexagonal light guides surround the separate projector barrels.
+  // The bottom edges follow the slight rise towards the inside of each guide.
+  const outer = 'M54 96 L77 72 126 78 109 87 86 91 77 106 99 162 127 185 259 194 297 170 329 124 340 128 322 183 277 222 Q272 226 264 226 L120 217 Q113 217 107 213 L78 191 Q73 187 71 182 L48 117 Q44 107 54 96Z';
+  const inner = 'M338 138 L361 113 420 125 404 132 376 132 365 147 389 194 416 213 565 217 612 195 655 155 669 158 648 204 592 243 Q585 248 575 248 L406 245 Q398 245 391 240 L365 220 Q360 216 357 209 L334 161 Q329 149 338 138Z';
+  const lightguides = new Path2D(outer+' '+inner);
   c.save();
-  c.shadowColor = 'rgba(171,205,230,.52)';
-  c.shadowBlur = 11;
-  c.fillStyle = '#d6e1e5';
-  c.fill(guides);
+  c.shadowColor='rgba(177,211,228,.62)';
+  c.shadowBlur=9;
+  c.fillStyle='#c7dbdf';
+  c.fill(lightguides);
   c.restore();
-  const phosphor = finish(0,65,-16,251,[[0,'#f4f8f7'],[.24,'#c5d4d9'],[.58,'#edf3f4'],[.82,'#fffefa'],[1,'#dce8eb']]);
-  c.fillStyle=phosphor;c.fill(guides);
-  fill('M78 103 L96 82 82 85 65 104 83 174 96 183Z','#fcffff');
-  fill('M126 194 L273 205 317 178 276 211 127 202Z','#f9ffff');
-  fill('M361 151 L381 125 367 129 346 151 365 202 376 212Z','#f7fcff');
-  fill('M406 219 L574 226 625 204 578 233 408 226Z','#fffefd');
+  c.fillStyle=gradient(40,50,12,258,[[0,'#eff8fa'],[.21,'#f7fdfc'],[.5,'#d1e0e4'],[.74,'#fffefa'],[1,'#d8e6e9']]);
+  c.fill(lightguides);
+  fill('M54 102 L81 77 107 80 75 91 59 109 77 166Z','#fcffff');
+  fill('M127 185 L259 194 297 170 281 191 260 206 131 200Z','#fbffff');
+  fill('M363 117 L403 124 374 126 350 151 362 181 344 151Z','#fcffff');
+  fill('M416 213 L565 217 612 195 587 216 568 229 419 225Z','#fbffff');
 
-  // A thin browside reflection follows the swept-back edge towards the nose.
-  const brow = finish(44,70,765,190,[[0,'#12191d'],[.09,'#c6ced0'],[.3,'#738087'],[.55,'#303b42'],[.78,'#515d63'],[.97,'#48555a'],[1,'#0e1317']]);
-  fill('M37 77 Q55 43 87 42 Q109 42 152 50 C338 83 518 124 695 158 Q744 168 770 179 Q720 170 690 166 C499 128 298 83 147 56 Q92 47 78 48 Q58 50 37 77Z',brow);
-  line('M100 45 Q157 52 221 66 M628 146 Q663 153 692 159','rgba(209,226,230,.42)',1.1);
-  const right = plate();
-  const reflected = right.getContext('2d');
-  reflected.translate(right.width,0);
-  reflected.scale(-1,1);
-  reflected.drawImage(left,0,0);
-  return {left,right};
+  // A silver blade sweeps into the inner corner. It widens enough over
+  // each barrel to remain continuous when sampled by the phone-sized matrix.
+  const brow = gradient(38,56,773,184,[[0,'#4b5e68'],[.09,'#c9d4d7'],[.29,'#8c9ea7'],[.53,'#6a7982'],[.76,'#7e919b'],[.92,'#b0bfc4'],[1,'#34454d']]);
+  fill('M29 93 Q38 57 73 47 Q98 39 140 47 C301 72 493 116 672 146 Q735 157 772 177 L749 181 Q700 168 657 164 C492 138 289 92 141 65 Q100 57 78 61 Q52 65 29 93Z',brow);
+  return plate;
 }
 
-// The opening can paint before the garage photography, fonts or 3D bundle load.
+// Render physical LEDs on black. The lamp artwork and the AP outline are
+// sampling stencils only; neither is ever composited onto the opening screen.
 const headlightScreen = (() => {
-  const screen = document.getElementById('openingEyes');
-  const ctx = screen.getContext('2d', {alpha:false});
-  const {left, right} = createBMWFace();
-  const blend = document.createElement('canvas');
-  blend.width = left.width;
-  blend.height = left.height;
-  const mix = blend.getContext('2d');
-  let dots, width = 0, height = 0, ratio = 1, lastResolve = -1, lastLid = -1;
-  let time = 0, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canvas = document.getElementById('openingEyes');
+  const ctx = canvas.getContext('2d', {alpha:false});
+  const lamp = createLampTemplate();
+  const emblem = document.getElementById('apMonogram').content.querySelector('svg');
+  const logo = document.createElement('canvas');
+  const view = emblem.viewBox.baseVal;
+  logo.width = view.width * 2;
+  logo.height = view.height * 2;
+  const stencil = logo.getContext('2d', {willReadFrequently:true});
+  stencil.scale(2, 2);
+  stencil.fill(new Path2D(emblem.querySelector('path').getAttribute('d')), 'evenodd');
+  const mask = stencil.getImageData(0, 0, logo.width, logo.height).data;
+  let filled = 0;
+  for (let i = 3; i < mask.length; i += 4) filled += mask[i] / 255;
+  const coverage = filled / (logo.width * logo.height);
 
-  function ease(a, b, t) {
-    const u = Math.min(1, Math.max(0, (t - a) / (b - a)));
-    return u * u * (3 - 2 * u);
+  const columns = [29,80,180,340,520,650,720,770];
+  const upper = [61,22,36,64,99,130,141,157];
+  const lower = [159,242,251,267,275,278,250,207];
+  const crease = [84,139,173,195,211,215,203,179];
+  const palette = Array.from({length:256}, (_, i) => {
+    const v = (i % 32) / 31, accent = Math.floor(i/32)/7;
+    return 'rgb('+Math.round(v*(231+24*accent))+' '+Math.round(v*(245-173*accent))+' '+Math.round(v*(255-194*accent))+')';
+  });
+  const lerp = (a,b,t) => a + (b-a)*t;
+  function ease(a,b,t) {
+    const u = Math.min(1, Math.max(0,(t-a)/(b-a)));
+    return u*u*(3-2*u);
   }
+  let width, height, ratio, pairs, lids, rows, pitch, logoRadius;
+  let lastTravel = -1, lastWink = -1, time = 0;
+  let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function dotMatrix(columns) {
-    const rows = Math.round(columns * left.height / left.width);
-    const sample = document.createElement('canvas');
-    sample.width = columns;
-    sample.height = rows;
-    const source = sample.getContext('2d', {willReadFrequently:true});
-    source.drawImage(left, 0, 0, columns, rows);
-    const pixels = source.getImageData(0, 0, columns, rows).data;
-    const grid = document.createElement('canvas');
-    grid.width = left.width;
-    grid.height = left.height;
-    const ink = grid.getContext('2d');
-    const dx = grid.width / columns, dy = grid.height / rows;
-    for (let y = 0; y < rows; y++) for (let x = 0; x < columns; x++) {
-      const i = (y * columns + x) * 4;
-      const luma = pixels[i + 3] / 255 * (.22 * pixels[i] + .7 * pixels[i + 1] + .08 * pixels[i + 2]);
-      if (luma < 14) continue;
-      const value = Math.sqrt(luma / 255);
-      ink.fillStyle = 'rgb(' + Math.round(225 * value) + ' ' + Math.round(241 * value) + ' ' + Math.round(254 * value) + ')';
-      ink.beginPath();
-      ink.arc((x + .5) * dx, (y + .5) * dy, dx * (.13 + .26 * value), 0, 2 * Math.PI);
-      ink.fill();
+  function logoPoints(count) {
+    const span = Math.min(width*.67, height*.60, 620);
+    let cols = Math.max(8, Math.floor(Math.sqrt(count * logo.width / (coverage * logo.height)))-1);
+    let points = [];
+    while (points.length < count) {
+      cols++;
+      const rowCount = Math.round(cols * logo.height / logo.width);
+      const step = span / cols;
+      points = [];
+      for (let y=0; y<rowCount; y++) for (let x=0; x<cols; x++) {
+        const u = (x+.5)/cols, v = (y+.5)/rowCount;
+        const index = Math.floor(v*logo.height)*logo.width + Math.floor(u*logo.width);
+        if (mask[index*4+3] < 127) continue;
+        const slash=u+.18*(v-.5);
+        points.push({x:width*.5 + (u-.5)*span, y:height*.49 + (y+.5-rowCount*.5)*step,
+          accent:slash>.49 && slash<.537, sweep:Math.sin(3.5*(v-.5)+1.7*(u-.5))});
+      }
+      logoRadius = step*.34;
     }
-    return grid;
+    // Select evenly from the slightly denser lattice. Every moving point gets
+    // a distinct source and a distinct destination, including on resize.
+    return Array.from({length:count}, (_,i) => points[Math.floor((i+.5)*points.length/count)]);
   }
 
-  function resolvingLamp(phase) {
-    if (phase === 0) return dots;
-    if (phase === 1) return left;
-    mix.clearRect(0, 0, blend.width, blend.height);
-    mix.drawImage(left, 0, 0);
-    // The inboard light guides resolve first. The soft edge passes across
-    // the same picture that was sampled for the matrix, towards the fender.
-    const edge = left.width * (1.22 - 1.44 * phase);
-    const scan = mix.createLinearGradient(edge - 72, 0, edge + 72, 0);
-    scan.addColorStop(0, 'transparent');
-    scan.addColorStop(1, '#000');
-    mix.globalCompositeOperation = 'destination-in';
-    mix.fillStyle = scan;
-    mix.fillRect(0, 0, blend.width, blend.height);
-    mix.globalCompositeOperation = 'destination-over';
-    mix.globalAlpha = 1 - ease(.8, 1, phase);
-    mix.drawImage(dots, 0, 0);
-    mix.globalAlpha = 1;
-    mix.globalCompositeOperation = 'source-over';
-    return blend;
+  function match(sources, targets, axis) {
+    if (sources.length === 1) {
+      const start = sources[0], end = targets[0];
+      const outer = Math.abs(end.x-width*.5)/width;
+      pairs.push({start,end, delay:.14*outer+.06*start.y/height,
+        bend:height*(.024+.047*outer)*start.sweep});
+      return;
+    }
+    sources.sort((a,b)=>a[axis]-b[axis]);
+    targets.sort((a,b)=>a[axis]-b[axis]);
+    const half = Math.floor(sources.length/2), next = axis==='x'?'y':'x';
+    match(sources.slice(0,half),targets.slice(0,half),next);
+    match(sources.slice(half),targets.slice(half),next);
   }
 
-  function draw(t, reducedMotion) {
-    time = t;
-    still = reducedMotion;
-    const w = screen.clientWidth, h = screen.clientHeight;
-    if (!w || !h) return;
-    const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(4000000 / (w * h)));
-    if (w !== width || h !== height || dpr !== ratio) {
-      width = w; height = h; ratio = dpr;
-      screen.width = Math.round(w * dpr);
-      screen.height = Math.round(h * dpr);
-      dots = dotMatrix(w <= 600 ? 50 : 98);
-      lastResolve = lastLid = -1;
+  function layout(w,h,dpr) {
+    width=w; height=h; ratio=dpr;
+    canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+    const lampWidth=Math.min(w*.485,h*1.48);
+    const lampHeight=Math.min(h*.42,lampWidth*(w<h?.46:.39));
+    const gap=w*.006;
+    const leftX=(w-gap)/2-lampWidth, rightEdge=(w+gap)/2+lampWidth;
+    const top=h*.49-lampHeight*.46;
+    const colCount=Math.max(16,Math.round(lampWidth / Math.max(3.3,Math.min(7.3,w*.0065))));
+    pitch=lampWidth/colCount;
+    rows=Math.max(4,Math.round(lampHeight/pitch));
+    const rowPitch=lampHeight/rows;
+    const sample=document.createElement('canvas');
+    sample.width=colCount; sample.height=rows;
+    const sampler=sample.getContext('2d',{willReadFrequently:true});
+    sampler.drawImage(lamp,0,0,colCount,rows);
+    const pixels=sampler.getImageData(0,0,colCount,rows).data;
+    const targets=[];
+    lids=[];
+    for(let x=0; x<colCount; x++){
+      const u=(x+.5)/colCount, sx=u*lamp.width;
+      let segment=0;
+      while(segment<columns.length-2 && sx>columns[segment+1]) segment++;
+      const f=Math.max(0,Math.min(1,(sx-columns[segment])/(columns[segment+1]-columns[segment])));
+      const ordinate = values => lerp(values[segment],values[segment+1],f)/lamp.height*rows-.5;
+      const lid={x:rightEdge-u*lampWidth,top:ordinate(upper),bottom:ordinate(lower),seam:ordinate(crease),
+        startY:top+rowPitch*.5,step:rowPitch,
+        taper:ease(33,77,sx)*(1-ease(711,763,sx))};
+      if(lid.taper>0)lids.push(lid);
+      for(let y=0; y<rows; y++){
+        const i=4*(y*colCount+x);
+        const v=pixels[i+3]/255*(.22*pixels[i]+.70*pixels[i+1]+.08*pixels[i+2])/255;
+        if(v<.055)continue;
+        const level=Math.min(1,v<.2?v*1.95:.26+.82*Math.pow(v,.64)), py=lid.startY+y*rowPitch;
+        const radius=pitch*(.17+.24*level);
+        targets.push({x:leftX+u*lampWidth,y:py,level,radius},
+          {x:lid.x,y:py,level,radius,lid,row:y});
+      }
     }
-    const resolve = still ? 1 : ease(.025, .205, time);
-    const lid = still ? 0 : ease(.275, .46, time) * (1 - ease(.535, .73, time));
-    if (resolve === lastResolve && lid === lastLid) return;
-    lastResolve = resolve; lastLid = lid;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, w, h);
-    const lampW = Math.min(w * .472, h * 1.3);
-    const lampH = Math.min(h * .52, lampW * (w < h ? .86 : .48));
-    const gap = w * .025;
-    const top = h * .49 - lampH * .47;
-    const lamp = resolvingLamp(resolve);
-    ctx.drawImage(lamp, (w - gap) / 2 - lampW, top, lampW, lampH);
-    ctx.save();
-    ctx.translate((w + gap) / 2, top);
-    if (resolve < 1) {
-      ctx.translate(lampW, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(lamp, 0, 0, lampW, lampH);
-    } else {
-      // Compress towards a sloping eyelid. The closed eye retains a slim
-      // silver crease, while its opposite remains exactly registered.
-      const open = 1 - .97 * lid;
-      ctx.transform(1, -.30 * lampH / lampW * (1 - open), 0, open, 0, .71 * lampH * (1 - open));
-      ctx.globalAlpha = 1 - .34 * lid;
-      ctx.drawImage(right, 0, 0, lampW, lampH);
-    }
-    ctx.restore();
+    pairs=[];
+    match(logoPoints(targets.length),targets,'x');
+    lastTravel=lastWink=-1;
   }
-  draw(0, still);
-  window.addEventListener('resize', () => { if (!screen.hidden) draw(time, still); });
+
+  function draw(t,reducedMotion) {
+    time=t; still=reducedMotion;
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h)return;
+    const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(4000000/(w*h)));
+    if(w!==width||h!==height||dpr!==ratio)layout(w,h,dpr);
+    const travel=still?(t<.44?0:1):Math.max(0,Math.min(1,(t-.105)/.335));
+    const wink=still?0:ease(.48,.615,t)*(1-ease(.663,.818,t));
+    if(travel===lastTravel&&wink===lastWink)return;
+    const rightOnly=lastTravel===1 && travel===1;
+    lastTravel=travel; lastWink=wink;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const clearFrom=rightOnly?Math.floor(w/2):0;
+    ctx.fillStyle='#000'; ctx.fillRect(clearFrom,0,w-clearFrom,h);
+    const batches=new Map();
+    function led(x,y,r,brightness,accent=0) {
+      const value=Math.min(31,Math.round(brightness*31));
+      if(value<1)return;
+      const bucket=value+32*Math.round(7*accent)+(x>w*.5?256:0);
+      let path=batches.get(bucket);
+      if(!path){path=new Path2D();batches.set(bucket,path)}
+      path.moveTo(x+r,y); path.arc(x,y,r,0,Math.PI*2);
+    }
+    for(const {start,end,delay,bend} of pairs) {
+      if(rightOnly && !end.lid)continue;
+      const f=ease(delay,.88+delay,travel);
+      let level=lerp(.98,end.level,f);
+      if(wink && end.lid) {
+        const l=end.lid;
+        const a=lerp(l.top,l.seam,wink),b=lerp(l.bottom,l.seam,wink);
+        level*=ease(-.6,.6,end.row-a)*ease(-.6,.6,b-end.row)*(1-ease(.88,1,wink));
+      }
+      led(lerp(start.x,end.x,f),lerp(start.y,end.y,f)+Math.sin(f*Math.PI)*bend,
+        lerp(logoRadius,end.radius,f),level,start.accent?1-ease(.05,.85,f):0);
+    }
+    if(wink>0) {
+      // Only the intensity of neighbouring LEDs changes. The lid can travel
+      // between rows without sliding the actual grid or flattening the optics.
+      const lit=ease(0,.22,wink);
+      for(const l of lids) {
+        function rim(row,level) {
+          const first=Math.floor(row),frac=row-first;
+          for(let k=0;k<2;k++){
+            const y=first+k;
+            if(y>=0&&y<rows)led(l.x,l.startY+y*l.step,pitch*.31,
+              level*Math.sqrt(k?frac:1-frac)*l.taper);
+          }
+        }
+        rim(lerp(l.top,l.seam,wink),lit*.85);
+        rim(lerp(l.bottom,l.seam,wink),lit*.26*(1-ease(.77,1,wink)));
+      }
+    }
+    for(const index of [...batches.keys()].sort((a,b)=>a-b)){
+      ctx.fillStyle=palette[index%256]; ctx.fill(batches.get(index));
+    }
+  }
+  draw(0,still);
+  window.addEventListener('resize',()=>{if(!canvas.hidden)draw(time,still)});
   return {draw};
 })();
 </script>
@@ -1035,7 +1094,7 @@ const headlightScreen = (() => {
         <div class="row"><h3>AP Underground</h3><span>↗</span></div>
         <p>Portfolio · Art direction & creative coding</p>
       </button>
-      <p>I wanted to see how far I could push AI to build a site that feels like me. You see my dream car’s headlights first, then the garage takes shape around them. Step inside, change the paint and find your angle.</p>
+      <p>I wanted to see how far I could push AI to build a site that feels like me. The dots in my initials drift apart to form the headlights of my dream car. Step inside, change the paint and find your angle.</p>
     </article>
     <article>
       <button class="project" id="cameraProject">
@@ -1085,12 +1144,12 @@ const clamp=(a,min=0,max=1)=>Math.min(max,Math.max(min,a));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
 const ramp=(a,b,t)=>smooth((t-a)/(b-a));
-const duration=7600, desktopAsset=scene.src;
+const duration=10400, desktopAsset=scene.src;
 const eyes=$('openingEyes'),skipEyes=$('eyeSkip');
 const desktop=new Image(),phone=new Image();
 desktop.src=desktopAsset;phone.src=phoneAsset;
 $('garageStill').src=desktopAsset;
-let W,H,dpr,portrait,box,lamps,frameId=0,started=0,progress=0,ready=false;
+let W,H,dpr,portrait,box,lamps,frameId=0,stillTimer=0,started=0,progress=0,ready=false;
 let photoMode=false,zoom=1,panX=0,panY=0,headlights=true;
 let lightCanvas,blackoutCanvas,baseArt,plateBox,activeLampMode;
 const foreground=$('foreground');
@@ -1348,7 +1407,7 @@ function arrange(){
   render(progress);
 }
 function flare(t){
-  const power=ramp(.885,.98,t)*.086;
+  const power=ramp(.925,.99,t)*.086;
   if(!headlights||power<.001)return;
   ctx.globalCompositeOperation='lighter';
   for(const [x,y] of lamps){
@@ -1371,31 +1430,31 @@ function transport(isPlaying){
 function render(t){
   progress=clamp(t);
   const focusOnSkip=document.activeElement===skipEyes;
-  stage.classList.toggle('eyes-only',t<.91);
-  stage.style.setProperty('--controls-opacity',ramp(.91,1,t));
-  eyes.hidden=t>=.885;
+  stage.classList.toggle('eyes-only',t<.94);
+  stage.style.setProperty('--controls-opacity',ramp(.94,1,t));
+  eyes.hidden=t>=.925;
   if(!eyes.hidden){
-    eyes.style.opacity=1-ramp(.80,.885,t);
+    eyes.style.opacity=1-ramp(.86,.925,t);
     headlightScreen.draw(t,reduced.matches);
   }
-  if(focusOnSkip&&t>=.91&&!stage.inert)$('enter3d').focus({preventScroll:true});
+  if(focusOnSkip&&t>=.94&&!stage.inert)$('enter3d').focus({preventScroll:true});
   if(!ready)return;
   $('progress').value=Math.round(t*1000);
   $('progress').setAttribute('aria-valuetext',Math.round(t*100)+' percent');
-  if(t<.78)return; // The opaque 2D shot covers every photographic layer.
-  const exposure=ramp(.885,.98,t);
+  if(t<.86)return; // The opaque 2D shot covers every photographic layer.
+  const exposure=ramp(.925,.99,t);
   scene.style.opacity=kit.style.opacity=exposure;
   $('shade').style.opacity=exposure;
   $('lights').style.opacity=1;
   lightCanvas.style.opacity=headlights?exposure:0;
   blackoutCanvas.style.opacity=headlights?0:exposure;
-  title.style.opacity=ramp(.91,1,t);
+  title.style.opacity=ramp(.94,1,t);
   $('ceiling').style.opacity=cutout.style.opacity=foreground.style.opacity=exposure;
-  title.style.transform='translate(-50%,calc(-50% + '+((1-ramp(.91,1,t))*13)+'px)) scaleY('+stretch+')';
+  title.style.transform='translate(-50%,calc(-50% + '+((1-ramp(.94,1,t))*13)+'px)) scaleY('+stretch+')';
   ctx.clearRect(0,0,W,H);
   flare(t);
 }
-function stop(){cancelAnimationFrame(frameId);frameId=0}
+function stop(){cancelAnimationFrame(frameId);clearTimeout(stillTimer);frameId=stillTimer=0}
 function finish(){
   stop();render(1);transport(false);
   if(ready)window.dispatchEvent(new Event('ap-intro-finished'));
@@ -1411,8 +1470,16 @@ function play(){
   stage.classList.remove('scrubbing');
   if(!headlights)toggleLights();
   transport(true);started=performance.now();render(0);
+  if(reduced.matches){
+    stillTimer=setTimeout(()=>{
+      render(.46);
+      stillTimer=setTimeout(finish,650);
+    },600);
+    return;
+  }
   function tick(now){
-    const t=reduced.matches?(now-started<1000?0:1):clamp((now-started)/duration);
+    const elapsed=now-started;
+    const t=clamp(elapsed/duration);
     if(t>=1){finish();return}
     render(t);frameId=requestAnimationFrame(tick);
   }
