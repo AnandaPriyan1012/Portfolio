@@ -23,6 +23,16 @@ svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-wi
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 #stage,#world,#shade,#particles,#photobar{position:absolute;inset:0;overflow:hidden}
 #stage{height:100dvh;background:#050608;isolation:isolate;user-select:none;touch-action:manipulation}
+#stage.eyes-only{background:#000}
+#openingEyes{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;background:#000}
+#eyeSkip{position:absolute;inset:0;z-index:4;touch-action:manipulation;display:none;width:100%;height:100%}
+.eyes-only #eyeSkip{display:block}
+#eyeSkip span{position:absolute;bottom:var(--my);right:var(--mx);opacity:0}
+#eyeSkip:focus-visible{outline:0}
+#eyeSkip:focus-visible span{opacity:1;outline:2px solid currentColor;outline-offset:5px}
+#stage>header,#stage>.foot{opacity:var(--controls-opacity,1)}
+#stage.eyes-only>header,#stage.eyes-only>.foot{visibility:hidden;opacity:0}
+#stage.scrubbing>.foot{visibility:visible;opacity:1;z-index:5}
 #world,#particles,#title{pointer-events:none}
 #plate{position:absolute;isolation:isolate}
 #stage:not(.shooting) #plate{mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 92%,transparent)}
@@ -625,7 +635,208 @@ https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concre
 -->
 </head>
 <body>
-<main id="stage">
+<main id="stage" class="eyes-only">
+  <canvas id="openingEyes" aria-hidden="true"></canvas>
+  <script>// Draw the viewer's left lamp once. The opposite assembly uses the same optic,
+// mirrored around the car's centreline. Both plates have a transparent surround.
+function createBMWFace() {
+  function plate() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 800;
+    canvas.height = 320;
+    return canvas;
+  }
+  const left = plate();
+  const c = left.getContext('2d');
+  function fill(path, paint) {
+    c.fillStyle = paint;
+    c.fill(new Path2D(path));
+  }
+  function line(path, paint, width) {
+    c.strokeStyle = paint;
+    c.lineWidth = width;
+    c.stroke(new Path2D(path));
+  }
+  function finish(x, y, otherX, otherY, stops) {
+    const paint = c.createLinearGradient(x, y, otherX, otherY);
+    for (const [at, colour] of stops) paint.addColorStop(at, colour);
+    return paint;
+  }
+  const shell = 'M29 83 Q38 61 60 49 Q78 40 102 44 C252 63 505 118 689 155 Q741 165 770 179 Q757 212 706 238 Q676 253 640 259 C437 259 227 239 105 224 Q70 220 58 201 Q37 167 29 83Z';
+  fill(shell,finish(350,50,320,260,[[0,'#141a20'],[.32,'#0d1217'],[.46,'#080b0e'],[.79,'#040608'],[1,'#11171b']]));
+  c.save();
+  c.clip(new Path2D(shell));
+  // The two projector lenses sit behind the white daytime-running-light pipes.
+  function projector(x, y, w, h) {
+    c.save();
+    c.translate(x,y);
+    c.rotate(.11);
+    c.scale(w,h);
+    fill('M-1 -.46 Q-.9 -.87 -.57 -.92 Q.16 -.99 .88 -.58 L.98 -.31 .79 .45 .48 .73 -.66 .73 -.95 .4Z',
+      finish(0,-1,0,.85,[[0,'#3f484e'],[.17,'#1e262c'],[.4,'#080a0c'],[.83,'#171c20'],[1,'#414b52']]));
+    fill('M-.82 -.46 Q-.67 -.78 -.40 -.78 L.66 -.62 .81 -.39 .65 .32 .40 .5 -.54 .5 -.78 .24Z','#040609');
+    const glass = c.createRadialGradient(.06,-.15,.12,0,0,.62);
+    glass.addColorStop(0,'#11171b');
+    glass.addColorStop(.63,'#080a0c');
+    glass.addColorStop(.88,'#18252d');
+    glass.addColorStop(1,'#0d1115');
+    c.beginPath();c.ellipse(0,-.08,.51,.55,0,0,2*Math.PI);c.fillStyle=glass;c.fill();
+    fill('M-.55 -.57 Q-.07 -.73 .43 -.5 Q.06 -.55 -.39 -.44Z','#58666e');
+    fill('M.08 .31 Q.38 .18 .46 -.08 Q.48 .23 .28 .36Z','#303f46');
+    c.restore();
+  }
+  projector(211,145,79,48);
+  projector(501,181,82,39);
+  fill('M43 87 L60 67 77 71 54 96 64 135 49 120Z','#344149');
+  fill('M86 69 L159 79 120 86 100 105Z','#1a2228');
+  fill('M109 218 L364 237 363 241 134 229Z','#2b343b');
+  fill('M369 128 L397 112 440 123 402 138 388 168Z','#151d22');
+  fill('M618 242 L744 191 739 201 686 231Z','#1b242a');
+  c.restore();
+
+  // The two U shapes are separate moulded guides. Tapered ends and angled
+  // facets give each guide a distinct return stroke, even at phone sizes.
+  const outer = 'M80 76 L96 82 78 103 Q76 105 77 110 L101 179 127 194 273 205 317 178 346 139 333 179 286 221 Q280 226 271 225 L119 213 Q113 213 108 209 L81 189 Q77 187 76 181 L57 111 Q55 104 61 97Z';
+  const inner = 'M366 119 L381 125 362 149 Q360 152 361 156 L385 207 407 219 574 226 625 204 668 170 643 207 593 241 Q587 245 579 245 L397 239 Q389 239 381 233 L363 219 Q359 216 357 211 L337 156 Q335 151 340 146Z';
+  const guides = new Path2D(outer + ' ' + inner);
+  c.save();
+  c.shadowColor = 'rgba(171,205,230,.52)';
+  c.shadowBlur = 11;
+  c.fillStyle = '#d6e1e5';
+  c.fill(guides);
+  c.restore();
+  const phosphor = finish(0,65,-16,251,[[0,'#f4f8f7'],[.24,'#c5d4d9'],[.58,'#edf3f4'],[.82,'#fffefa'],[1,'#dce8eb']]);
+  c.fillStyle=phosphor;c.fill(guides);
+  fill('M78 103 L96 82 82 85 65 104 83 174 96 183Z','#fcffff');
+  fill('M126 194 L273 205 317 178 276 211 127 202Z','#f9ffff');
+  fill('M361 151 L381 125 367 129 346 151 365 202 376 212Z','#f7fcff');
+  fill('M406 219 L574 226 625 204 578 233 408 226Z','#fffefd');
+
+  // A thin browside reflection follows the swept-back edge towards the nose.
+  const brow = finish(44,70,765,190,[[0,'#12191d'],[.09,'#c6ced0'],[.3,'#738087'],[.55,'#303b42'],[.78,'#515d63'],[.97,'#48555a'],[1,'#0e1317']]);
+  fill('M37 77 Q55 43 87 42 Q109 42 152 50 C338 83 518 124 695 158 Q744 168 770 179 Q720 170 690 166 C499 128 298 83 147 56 Q92 47 78 48 Q58 50 37 77Z',brow);
+  line('M100 45 Q157 52 221 66 M628 146 Q663 153 692 159','rgba(209,226,230,.42)',1.1);
+  const right = plate();
+  const reflected = right.getContext('2d');
+  reflected.translate(right.width,0);
+  reflected.scale(-1,1);
+  reflected.drawImage(left,0,0);
+  return {left,right};
+}
+
+// The opening can paint before the garage photography, fonts or 3D bundle load.
+const headlightScreen = (() => {
+  const screen = document.getElementById('openingEyes');
+  const ctx = screen.getContext('2d', {alpha:false});
+  const {left, right} = createBMWFace();
+  const blend = document.createElement('canvas');
+  blend.width = left.width;
+  blend.height = left.height;
+  const mix = blend.getContext('2d');
+  let dots, width = 0, height = 0, ratio = 1, lastResolve = -1, lastLid = -1;
+  let time = 0, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function ease(a, b, t) {
+    const u = Math.min(1, Math.max(0, (t - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  }
+
+  function dotMatrix(columns) {
+    const rows = Math.round(columns * left.height / left.width);
+    const sample = document.createElement('canvas');
+    sample.width = columns;
+    sample.height = rows;
+    const source = sample.getContext('2d', {willReadFrequently:true});
+    source.drawImage(left, 0, 0, columns, rows);
+    const pixels = source.getImageData(0, 0, columns, rows).data;
+    const grid = document.createElement('canvas');
+    grid.width = left.width;
+    grid.height = left.height;
+    const ink = grid.getContext('2d');
+    const dx = grid.width / columns, dy = grid.height / rows;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < columns; x++) {
+      const i = (y * columns + x) * 4;
+      const luma = pixels[i + 3] / 255 * (.22 * pixels[i] + .7 * pixels[i + 1] + .08 * pixels[i + 2]);
+      if (luma < 14) continue;
+      const value = Math.sqrt(luma / 255);
+      ink.fillStyle = 'rgb(' + Math.round(225 * value) + ' ' + Math.round(241 * value) + ' ' + Math.round(254 * value) + ')';
+      ink.beginPath();
+      ink.arc((x + .5) * dx, (y + .5) * dy, dx * (.13 + .26 * value), 0, 2 * Math.PI);
+      ink.fill();
+    }
+    return grid;
+  }
+
+  function resolvingLamp(phase) {
+    if (phase === 0) return dots;
+    if (phase === 1) return left;
+    mix.clearRect(0, 0, blend.width, blend.height);
+    mix.drawImage(left, 0, 0);
+    // The inboard light guides resolve first. The soft edge passes across
+    // the same picture that was sampled for the matrix, towards the fender.
+    const edge = left.width * (1.22 - 1.44 * phase);
+    const scan = mix.createLinearGradient(edge - 72, 0, edge + 72, 0);
+    scan.addColorStop(0, 'transparent');
+    scan.addColorStop(1, '#000');
+    mix.globalCompositeOperation = 'destination-in';
+    mix.fillStyle = scan;
+    mix.fillRect(0, 0, blend.width, blend.height);
+    mix.globalCompositeOperation = 'destination-over';
+    mix.globalAlpha = 1 - ease(.8, 1, phase);
+    mix.drawImage(dots, 0, 0);
+    mix.globalAlpha = 1;
+    mix.globalCompositeOperation = 'source-over';
+    return blend;
+  }
+
+  function draw(t, reducedMotion) {
+    time = t;
+    still = reducedMotion;
+    const w = screen.clientWidth, h = screen.clientHeight;
+    if (!w || !h) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(4000000 / (w * h)));
+    if (w !== width || h !== height || dpr !== ratio) {
+      width = w; height = h; ratio = dpr;
+      screen.width = Math.round(w * dpr);
+      screen.height = Math.round(h * dpr);
+      dots = dotMatrix(w <= 600 ? 50 : 98);
+      lastResolve = lastLid = -1;
+    }
+    const resolve = still ? 1 : ease(.025, .205, time);
+    const lid = still ? 0 : ease(.275, .46, time) * (1 - ease(.535, .73, time));
+    if (resolve === lastResolve && lid === lastLid) return;
+    lastResolve = resolve; lastLid = lid;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+    const lampW = Math.min(w * .472, h * 1.3);
+    const lampH = Math.min(h * .52, lampW * (w < h ? .86 : .48));
+    const gap = w * .025;
+    const top = h * .49 - lampH * .47;
+    const lamp = resolvingLamp(resolve);
+    ctx.drawImage(lamp, (w - gap) / 2 - lampW, top, lampW, lampH);
+    ctx.save();
+    ctx.translate((w + gap) / 2, top);
+    if (resolve < 1) {
+      ctx.translate(lampW, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(lamp, 0, 0, lampW, lampH);
+    } else {
+      // Compress towards a sloping eyelid. The closed eye retains a slim
+      // silver crease, while its opposite remains exactly registered.
+      const open = 1 - .97 * lid;
+      ctx.transform(1, -.30 * lampH / lampW * (1 - open), 0, open, 0, .71 * lampH * (1 - open));
+      ctx.globalAlpha = 1 - .34 * lid;
+      ctx.drawImage(right, 0, 0, lampW, lampH);
+    }
+    ctx.restore();
+  }
+  draw(0, still);
+  window.addEventListener('resize', () => { if (!screen.hidden) draw(time, still); });
+  return {draw};
+})();
+</script>
+  <button id="eyeSkip" type="button" aria-label="Skip headlight intro"><span>Skip intro ↗</span></button>
   <div id="world" aria-hidden="true">
     <div id="plate">
       <img id="scene" alt="" src="/assets/garage.webp" draggable="false">
@@ -824,7 +1035,7 @@ https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concre
         <div class="row"><h3>AP Underground</h3><span>↗</span></div>
         <p>Portfolio · Art direction & creative coding</p>
       </button>
-      <p>I wanted to see how far I could push AI to build a site that feels like me. The dots in my initials become the headlights of my dream car. Step inside, change the paint and find your angle.</p>
+      <p>I wanted to see how far I could push AI to build a site that feels like me. You see my dream car’s headlights first, then the garage takes shape around them. Step inside, change the paint and find your angle.</p>
     </article>
     <article>
       <button class="project" id="cameraProject">
@@ -874,11 +1085,12 @@ const clamp=(a,min=0,max=1)=>Math.min(max,Math.max(min,a));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
 const ramp=(a,b,t)=>smooth((t-a)/(b-a));
-const duration=4480, desktopAsset=scene.src;
+const duration=7600, desktopAsset=scene.src;
+const eyes=$('openingEyes'),skipEyes=$('eyeSkip');
 const desktop=new Image(),phone=new Image();
 desktop.src=desktopAsset;phone.src=phoneAsset;
 $('garageStill').src=desktopAsset;
-let W,H,dpr,portrait,box,points=[],lamps,frameId=0,started=0,progress=0,ready=false;
+let W,H,dpr,portrait,box,lamps,frameId=0,started=0,progress=0,ready=false;
 let photoMode=false,zoom=1,panX=0,panY=0,headlights=true;
 let lightCanvas,blackoutCanvas,baseArt,plateBox,activeLampMode;
 const foreground=$('foreground');
@@ -1063,16 +1275,6 @@ function alignForeground(){
   const path=(dressed()?mask.slice(mask.indexOf(" Z M")+3):mask).replace(/[0-9]+/g,n=>(Number(n)*scale).toFixed(2));
   Object.assign(foreground.style,{width:w+'px',height:h+'px',left:x+'px',top:y+'px',clipPath:'path("'+path+'")'});
 }
-const sprites=[];
-function sprite(color){
-  const s=document.createElement('canvas');s.width=s.height=40;
-  const c=s.getContext('2d'),g=c.createRadialGradient(20,20,0,20,20,20);
-  for(const [at,alpha] of [[0,1],[.19,1],[.245,.91],[.29,.28],[.49,.10],[1,0]]){
-    g.addColorStop(at,'rgba('+color+','+alpha+')');
-  }
-  c.fillStyle=g;c.fillRect(0,0,40,40);return s;
-}
-sprites.push(sprite('239,246,255'),sprite('255,60,42'),sprite('138,179,231'));
 // Light mattes follow each photographed LED, including the two different views.
 // The bright pass is independent of exposure so the headlights can come on first.
 const masks=[
@@ -1124,7 +1326,7 @@ function measurePlate(){
   lamps=spots.map(([cx,cy])=>[x+w*cx,y+h*cy]);
 }
 function arrange(){
-  W=stage.clientWidth;H=stage.clientHeight;portrait=W/H<.94;stage.classList.toggle('portrait',portrait);
+  W=stage.clientWidth;H=stage.clientHeight;portrait=W/H<=.94;stage.classList.toggle('portrait',portrait);
   dpr=Math.min(2,devicePixelRatio||1,Math.sqrt(3800000/(W*H)));
   paint.width=Math.round(W*dpr);paint.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
   baseArt=dressed()?studio[+portrait]:portrait?phone:desktop;
@@ -1143,53 +1345,10 @@ function arrange(){
   stretch=clamp(space/(size*(portrait?1.56:.76)),.68,2.25);
   title.style.fontSize=size+'px';
   title.style.top=(limitY-stretch*size*(portrait?.746:.344))+'px';
-  makeDots();
   render(progress);
 }
-// Stable screen-space samples keep the logo sharp on any device pixel ratio.
-function makeDots(){
-  const mw=Math.min(W*.58,H*.54,630),mh=mw*100/164;
-  const columns=clamp(Math.round(mw/4.5),68,119),rows=Math.round(columns*100/164);
-  const sampler=document.createElement('canvas');sampler.width=columns;sampler.height=rows;
-  const c=sampler.getContext('2d',{willReadFrequently:true});
-  c.drawImage(logo,0,0,columns,rows);
-  const mask=c.getImageData(0,0,columns,rows).data;
-  const spacing=mw/columns;points=[];
-  let seed=713;
-  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  for(let j=0;j<rows;j++)for(let i=0;i<columns;i++){
-    if(mask[4*(i+j*columns)+3]<107)continue;
-    const u=(i+.5)/columns,v=(j+.5)/rows,side=(u<.52-.18*(v-.5))?0:1;
-    const color=(u>.49-.18*(v-.5)&&u<.537-.18*(v-.5))||rand()<.009?1:rand()<.074?2:0;
-    const a=rand()*Math.PI*2,depth=.18+.82*rand();
-    points.push({x:(u-.5)*mw,y:(v-.5)*mh,side,color,spacing,
-      rx:Math.cos(a)*depth*W*.64,ry:Math.sin(a)*depth*H*.7,depth,angle:a,
-      arrive:rand()*.108+u*.041,leave:(1-v)*.073+rand()*.063,bright:.68+rand()*.32});
-  }
-}
-function swarm(t){
-  const cx=W*.5,cy=H*.488;
-  ctx.globalCompositeOperation='lighter';
-  for(const p of points){
-    const a=ramp(p.arrive-.064,p.arrive+.132,t);
-    const b=ramp(.404+p.leave,.60+p.leave,t);
-    if(b===1)continue;
-    const l=lamps[p.side],s=p.side?1:-1;
-    const phase=Math.sin(Math.PI*b),free=1-a;
-    const z=1/(1-(.55-p.depth)*(.93*free+.8*phase));
-    const x=cx+z*(lerp(p.x,l[0]-cx,b)+p.rx*free+phase*(s*W*.05+p.rx*.117));
-    const y=cy+z*(lerp(p.y,l[1]-cy,b)+p.ry*free+phase*(p.ry*.12-H*.049));
-    if(x<0||x>W||y<0||y>H)continue;
-    const scale=p.spacing*(1.96+.19*Math.sin(t*21+p.angle))*z;
-    const intensity=p.bright*(.52+.48*a)*(1-ramp(.73,1,b));
-    ctx.globalAlpha=intensity;
-    ctx.drawImage(sprites[p.color],x-scale/2,y-scale/2,scale,scale);
-  }
-  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-}
 function flare(t){
-  const ignition=ramp(.505,.62,t),flash=Math.exp(-Math.pow((t-.646)/.056,2));
-  const power=ignition*(.086+flash*.87+.18*(1-ramp(.65,.93,t)));
+  const power=ramp(.82,.94,t)*.086;
   if(!headlights||power<.001)return;
   ctx.globalCompositeOperation='lighter';
   for(const [x,y] of lamps){
@@ -1210,30 +1369,37 @@ function transport(isPlaying){
   $('playIcon').setAttribute('d',isPlaying?'m5 5 10 7-10 7zM19 5v14':'M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5');
 }
 function render(t){
-  progress=clamp(t);if(!ready)return;
+  progress=clamp(t);
+  const focusOnSkip=document.activeElement===skipEyes;
+  stage.classList.toggle('eyes-only',t<.91);
+  stage.style.setProperty('--controls-opacity',ramp(.91,1,t));
+  eyes.hidden=t>=.95;
+  if(!eyes.hidden){
+    eyes.style.opacity=1-ramp(.80,.95,t);
+    headlightScreen.draw(t,reduced.matches);
+  }
+  if(focusOnSkip&&t>=.91&&!stage.inert)$('enter3d').focus({preventScroll:true});
+  if(!ready)return;
   $('progress').value=Math.round(t*1000);
   $('progress').setAttribute('aria-valuetext',Math.round(t*100)+' percent');
-  if(!photoMode){
-    // A camera push with a fixed optical centre shared by the live light passes.
-    const magnification=1+.13*(1-ramp(.415,1,t));
-    if(zoom!==magnification){zoom=magnification;measurePlate()}
-  }
-  const exposure=ramp(.57,.87,t);
+  if(t<.78)return; // The opaque 2D shot covers every photographic layer.
+  const exposure=ramp(.78,.94,t);
   scene.style.opacity=kit.style.opacity=exposure;
   $('shade').style.opacity=exposure;
   $('lights').style.opacity=1;
-  lightCanvas.style.opacity=headlights?ramp(.52,.598,t):0;
+  lightCanvas.style.opacity=headlights?exposure:0;
   blackoutCanvas.style.opacity=headlights?0:exposure;
-  title.style.opacity=ramp(.748,.962,t);
-  $('ceiling').style.opacity=ramp(.69,.89,t);
-  cutout.style.opacity=foreground.style.opacity=ramp(.695,.776,t);
-  title.style.transform='translate(-50%,calc(-50% + '+((1-ramp(.748,1,t))*13)+'px)) scaleY('+stretch+')';
+  title.style.opacity=ramp(.87,.99,t);
+  $('ceiling').style.opacity=cutout.style.opacity=foreground.style.opacity=exposure;
+  title.style.transform='translate(-50%,calc(-50% + '+((1-ramp(.87,1,t))*13)+'px)) scaleY('+stretch+')';
   ctx.clearRect(0,0,W,H);
-  if(t<.75)swarm(t);
   flare(t);
 }
 function stop(){cancelAnimationFrame(frameId);frameId=0}
-function finish(){stop();render(1);transport(false)}
+function finish(){
+  stop();render(1);transport(false);
+  if(ready)window.dispatchEvent(new Event('ap-intro-finished'));
+}
 function toggleLights(){
   headlights=!headlights;
   for(const btn of [$('beam'),$('sceneLight')])btn.setAttribute('aria-pressed',headlights);
@@ -1242,27 +1408,31 @@ function toggleLights(){
 }
 function play(){
   stop();if(!ready)return;
+  stage.classList.remove('scrubbing');
   if(!headlights)toggleLights();
   transport(true);started=performance.now();render(0);
   function tick(now){
-    const t=clamp((now-started)/duration);
+    const t=reduced.matches?(now-started<1000?0:1):clamp((now-started)/duration);
     if(t>=1){finish();return}
     render(t);frameId=requestAnimationFrame(tick);
   }
   frameId=requestAnimationFrame(tick);
 }
 $('brand').onclick=play;
+skipEyes.onclick=finish;
 $('play').onclick=()=>progress<1?finish():play();
-$('progress').oninput=()=>{stop();render(Number($('progress').value)/1000);transport(progress<1)};
+$('progress').oninput=()=>{stop();stage.classList.toggle('scrubbing',document.activeElement===$('progress'));render(Number($('progress').value)/1000);transport(progress<1)};
+$('progress').onblur=()=>stage.classList.remove('scrubbing');
 $('beam').onclick=()=>{finish();toggleLights()};
 reduced.addEventListener('change',()=>{if(reduced.matches)finish()});
 window.addEventListener('resize',()=>{if(ready)arrange()});
 Promise.all([logo.decode(),desktop.decode(),phone.decode(),wardrobeLoad,document.fonts.ready]).then(()=>{
   const skipped=progress===1;
   ready=true;arrange();
-  if(reduced.matches||skipped||document.querySelector('dialog[open]'))finish();
+  if(skipped||document.querySelector('dialog[open]'))finish();
   else play();
 }).catch(()=>{
+  finish();
   stage.classList.add('fallback');
   $('updates').textContent='Showing still image. The animated intro could not load.';
 });
