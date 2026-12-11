@@ -90,7 +90,7 @@
   function film() {
     const {page, body} = leaf(text('.vantara-running-head span') + ' / ' + text('.vantara-running-head time'), text('#vantara-plate-name'), 3, 'vantara');
     body.append(
-      plate('.vantara-opening .vantara-blue', '00:09  /  ' + one('.vantara-opening .vantara-blue').alt, 'ink-wide'),
+      plate('.vantara-opening .vantara-blue', 'Trailer poster  /  ' + one('.vantara-opening .vantara-blue').alt, 'ink-wide'),
       plate('.vantara-amber-print img', text('.vantara-time time') + '  /  ' + text('.vantara-frame-title'), 'ink-film-second')
     );
     return page;
