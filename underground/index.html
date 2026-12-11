@@ -56,6 +56,7 @@
     <picture class="garage-poster"><source media="(max-aspect-ratio:94/100)" data-srcset="garage/original/cover-portrait.webp"><img data-src="garage/original/cover-wide.webp" alt="Ananda Priyan beside the matte-black M4 in his underground garage."></picture>
     <iframe class="garage-cover" data-src="garage/?cinematic&amp;native" title="Ananda Priyan and the M4 leaving the garage" tabindex="-1" aria-hidden="true" inert></iframe>
     <video class="departure-film" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+    <img class="drive-still" alt="" hidden>
     <noscript>
       <style>
         .drive-frame > :is(.garage-cover, .garage-poster), #openingEyes { display: none; }
@@ -74,7 +75,10 @@
       <a class="opening-drive" href="garage/?drive">Explore the garage <span aria-hidden="true">↗</span></a>
       <a class="opening-skip" id="drive-skip" href="#work">Work <span aria-hidden="true">↓</span></a>
     </nav>
-    <button class="departure-sound" type="button" aria-label="Engine sound" aria-pressed="false" hidden>Sound off</button>
+    <div class="opening-options">
+      <a class="motion-choice" href="?opening=full" hidden>Play full opening</a>
+      <button class="departure-sound" type="button" aria-label="Engine sound" aria-pressed="false" hidden>Sound off</button>
+    </div>
   </div>
 </section>
 <div class="page" id="top">

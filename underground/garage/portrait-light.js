@@ -71,7 +71,7 @@
     layer.setAttribute('aria-hidden','true');
     layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;display:none;';
     plate.append(layer);
-    const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+    const reduce=reduced;
     let texture=null,view=null,art=null,dimSource=null,dims=[],fog,matte,red,lastPaint=-Infinity;
 
     function buildAtmosphere(image,portrait) {

@@ -5,11 +5,15 @@
   const eyes = section.querySelector('#openingEyes');
   const stage = section.querySelector('.drive-frame');
   const film = section.querySelector('.departure-film');
+  const still = section.querySelector('.drive-still');
+  const motionChoice = section.querySelector('.motion-choice');
   const tall = matchMedia('(max-aspect-ratio: 94/100)');
   const soundButton = section.querySelector('.departure-sound');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const reducedData = matchMedia('(prefers-reduced-data: reduce)');
   const saveData = () => reducedData.matches || navigator.connection?.saveData;
+  const fullOpening = new URLSearchParams(location.search).get('opening') === 'full';
+  const useStills = () => !fullOpening && (reduced.matches || saveData());
   const coverHash = () => ['#drive', '#garage-cover'].includes(location.hash);
   const directWork = Boolean((location.hash && !coverHash()) || new URLSearchParams(location.search).has('open'));
   const navigation = performance.getEntriesByType('navigation')[0]?.type;
@@ -91,6 +95,16 @@
     delete section.dataset.driving;
     film.style.opacity = '0';
   }
+  function showStill(progress) {
+    if (progress < .12) { still.hidden = true; return; }
+    const exiting = progress >= .59;
+    const name = 'garage/art/' + (exiting ? 'exit-' : 'departure-') + (tall.matches ? 'tall' : 'wide') + '.webp';
+    if (still.getAttribute('src') !== name) {
+      still.alt = exiting ? 'The M4 beyond the raised garage door.' : 'The M4 at the garage shutter.';
+      still.src = name;
+    }
+    still.hidden = false;
+  }
   function paintDrive() {
     driveFrame = 0;
     const box = section.getBoundingClientRect();
@@ -105,7 +119,13 @@
       else if (lastAudioY !== window.scrollY) audio.drive(u);
     }
     lastAudioY = window.scrollY;
-    if (!active || !progress) { showCover(); return; }
+    if (!active || !progress) {
+      showCover();
+      if (!active && visible && poster.querySelector('img[src]')) showStill(progress);
+      else still.hidden = true;
+      return;
+    }
+    still.hidden = true;
     // A deep link can open the issue while the portrait is still unmounted.
     if (!visible || !poster.querySelector('img[src]') || !eyes.hidden) return;
     const dissolve = clamp(progress / .075);
@@ -125,8 +145,13 @@
     }
   }
   function syncTravel() {
-    section.toggleAttribute('data-scroll', !reduced.matches && !saveData());
-    if (!section.hasAttribute('data-scroll') && soundOn) mute();
+    const quiet = useStills();
+    section.toggleAttribute('data-stills', quiet);
+    section.toggleAttribute('data-scroll', !quiet);
+    motionChoice.hidden = !(reduced.matches || saveData());
+    motionChoice.href = fullOpening ? './' : '?opening=full';
+    motionChoice.textContent = fullOpening ? 'Use stills' : 'Play full opening';
+    if (quiet && soundOn) mute();
     soundLabel();
     scheduleDrive();
   }
@@ -155,7 +180,9 @@
       }
       updateLook = false;
     }
-    if (eyes.hidden && !reduced.matches && !saveData() && !portrait.hasAttribute('src')) portrait.src = portrait.dataset.src;
+    if (eyes.hidden && !useStills() && !portrait.hasAttribute('src')) {
+      portrait.src = portrait.dataset.src + (fullOpening ? '&full-motion' : '');
+    }
   }
   portrait.addEventListener('load', () => {
     const liveStage = portrait.contentDocument?.getElementById('stage');
@@ -200,7 +227,7 @@
       if (poster.querySelector('img').hasAttribute('src') && canSeePortrait()) mountPortrait();
       scheduleDrive();
     }
-    if (reduced.matches) showPortrait();
+    if (useStills()) showPortrait();
     else setTimeout(showPortrait, 300);
   }
   let start;
@@ -237,7 +264,7 @@
     finishIntro();
   });
   reduced.addEventListener('change', () => {
-    if (reduced.matches) finishIntro();
+    if (useStills()) finishIntro();
     else if (poster.querySelector('img').hasAttribute('src')) mountPortrait();
     syncTravel();
   });
@@ -255,7 +282,7 @@
   syncTravel();
   section.querySelector('.opening-skip').addEventListener('click', finishIntro);
 
-  if (reduced.matches || directWork || location.hash || window.scrollY > 4 || navigation === 'back_forward' || typeof createHeadlightScreen !== 'function') {
+  if (useStills() || directWork || location.hash || window.scrollY > 4 || navigation === 'back_forward' || typeof createHeadlightScreen !== 'function') {
     finishIntro();
     return;
   }
