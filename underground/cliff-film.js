@@ -1,15 +1,14 @@
 // A camera take rendered from the same waterfront scene as the live drive.
-// The clip plays on the media clock. The page clock only sets its starting
-// point and parks it on the final full-resolution photograph.
+// The clip plays on the media clock. The contact photograph uses the same
+// coastal camera without the car.
 (() => {
   'use strict';
   const media = new URL('garage/art/', document.currentScript.src);
-  const duration = 5.5;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const lowData = matchMedia('(prefers-reduced-data: reduce)');
 
-  window.createCliffFilm = function createCliffFilm(host) {
-    let current, active = false, progress = 0, direction = 0;
+  window.createCliffFilm = function createCliffFilm(host, duration = 7) {
+    let current, active = false, covered = false, progress = 0, direction = 0;
     let requestedStill = motion.matches, explicitlyPlaying = false;
     host.setAttribute('aria-hidden', 'true');
     host.style.pointerEvents = 'none';
@@ -29,8 +28,13 @@
     function present() {
       if (!current || !active) return;
       const {video, image} = current;
-      const hold = current.still || progress >= 1 || current.failed;
-      if (video && hold) video.pause();
+      const hold = current.still || progress >= 1 || current.failed || current.blocked;
+      const stopped = covered || direction === 0 || hold;
+      if (video && stopped) video.pause();
+      if (covered) {
+        host.style.visibility = 'hidden';
+        return;
+      }
       if (hold && image.complete && image.naturalWidth) {
         image.hidden = false;
         if (video) video.hidden = true;
@@ -39,11 +43,9 @@
       }
       if (!video || video.readyState < 2 || current.failed) return;
       const target = progress * duration;
-      const stopped = direction === 0 || current.blocked || hold;
       const tolerance = stopped ? .5/24 : .32;
       if (!video.seeking && Math.abs(video.currentTime - target) > tolerance) video.currentTime = target;
-      if (stopped) video.pause();
-      else play();
+      if (!stopped) play();
       if (!video.seeking) {
         image.hidden = true;
         video.hidden = false;
@@ -119,8 +121,9 @@
       video.src = new URL('cliff-' + name + '.mp4', media).href;
       return state.ready;
     }
-    function show(value, travel = 1) {
+    function show(value, travel = 1, contactCovered = false) {
       active = true;
+      covered = contactCovered;
       if (value === 0 && progress > 0 && current) current.blocked = false;
       progress = Math.max(0, Math.min(1, Number(value) || 0));
       direction = travel;
@@ -141,6 +144,9 @@
       // A healthy video can briefly have metadata only while seeking back to frame zero.
       return Boolean(current?.decoded && !current.failed && !current.blocked);
     }
-    return {prepare, show, hide, canPlayMotion};
+    function playhead() {
+      if (canPlayMotion()) return Math.min(1, current.video.currentTime / duration);
+    }
+    return {prepare, show, hide, canPlayMotion, playhead};
   };
 })();

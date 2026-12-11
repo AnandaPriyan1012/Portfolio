@@ -19,6 +19,18 @@ Modern Buildings by Greg Zaal, Poly Haven (CC0).
 https://polyhaven.com/a/modern_buildings
 
 Closing shot at the coast
+Moon disk by NASA’s Scientific Visualization Studio, visualizer Ernie Wright.
+Adapted from the unlabeled frame for 1 January 2026 at 22:00 UTC.
+https://svs.gsfc.nasa.gov/5587/
+
+Star positions, brightness and colours by NASA’s Scientific Visualization
+Studio, visualizer Ernie Wright. Adapted from the galactic-coordinate
+Deep Star Maps 2020 image based on Hipparcos, Tycho and Gaia observations.
+https://svs.gsfc.nasa.gov/4851/
+
+An original generated cloud plate supplies the silver-edged cloud banks.
+The lunar disk, star map and cloud layers are lit and composited in the garage scene.
+
 Coastal Cliff 01 by Rob Tuytel and Rico Cilliers. The closing shot uses a
 simplified version of their coastal scan and its original colour texture.
 https://polyhaven.com/a/coastal_cliff_01

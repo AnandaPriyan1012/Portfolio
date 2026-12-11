@@ -38,8 +38,10 @@
   const clamp = value => Math.max(0, Math.min(1, value));
   let road, frame = 0, current = -1, stops = [], lastHash = '', staticView = false;
   let medium = '';
-  const flightDuration = 5500;
-  let cliffFilm, filmSetup, filmRequest, filmReady = false, flight, skipArrival = false;
+  const flightDuration = 7000;
+  const contactDissolve = 1400;
+  let cliffFilm, filmSetup, filmRequest, filmStatus, flight, skipArrival = false;
+  let lastDusk = '';
   let seat = null, warming = 0, warmed = false;
   const seatHash = '#cinema-seat';
 
@@ -47,16 +49,34 @@
     const setup = (stage.clientWidth < stage.clientHeight * .87 ? 'tall' : 'wide') + (still ? '-still' : '-film');
     if (setup === filmSetup) return;
     filmSetup = setup;
-    filmReady = false;
-    cliffFilm ??= window.createCliffFilm?.(flightLayer);
-    if (!cliffFilm) return;
+    filmStatus = 'pending';
+    cliffFilm ??= window.createCliffFilm?.(flightLayer, flightDuration / 1000);
+    if (!cliffFilm) { filmStatus = 'unavailable'; return; }
     const request = cliffFilm.prepare(still,explicit);
     filmRequest = request;
-    request.then(ready => {
+    function settle(ready) {
       if (request !== filmRequest) return;
-      filmReady = ready;
+      filmStatus = ready ? 'ready' : 'unavailable';
       schedule();
-    }).catch(() => {});
+    }
+    request.then(settle, () => settle(false));
+  }
+  function dissolveToContact(u) {
+    const t = clamp(1 - (1 - u) * flightDuration / contactDissolve);
+    const mix = t * t * (3 - 2 * t);
+    if (mix === flight.mix) return;
+    flight.mix = mix;
+    arrival.style.setProperty('--contact-mix',mix.toFixed(4));
+  }
+  function shadeCoastApproach(p, u = 0) {
+    // The last stretch of the street reaches blue hour before the film's moonlight takes over.
+    const road = clamp((p - .83) / (arrivalProgress - .83));
+    const take = clamp((u - .15) / .225);
+    const shade = (road * road * (3 - 2 * road) * (1 - take * take * (3 - 2 * take))).toFixed(3);
+    if (shade === lastDusk) return;
+    lastDusk = shade;
+    stage.toggleAttribute('data-dusk',Number(shade) > 0);
+    stage.style.setProperty('--coast-dusk',shade);
   }
   function endFlight() {
     if (!flight) return;
@@ -64,6 +84,7 @@
     skipArrival = false;
     cliffFilm?.hide();
     delete arrival.dataset.shot;
+    arrival.style.removeProperty('--contact-mix');
     flightButton.hidden = true;
   }
   function paintFlight(now, still) {
@@ -84,20 +105,31 @@
     let photoOnly = false;
     if (flight.filmed) {
       prepareFlight(quiet || (skipArrival && flight.u===1),flight.requestedMotion);
-      if (!filmReady) {
-        // The existing waterfront frame and its contact link stay usable on a slow connection.
+      if (filmStatus === 'pending') {
         arrival.dataset.shot = 'waiting';
         flight.last = 0;
-        flightButton.hidden = !flight.requestedMotion;
-        if (flight.requestedMotion) flightButton.textContent = 'Skip cinematic';
+        dissolveToContact(flight.u);
+        shadeCoastApproach(1,flight.u);
+        flightButton.hidden = false;
+        flightButton.textContent = flight.u === 1 ? 'Play the jump' : 'Skip cinematic';
         return;
       }
-      photoOnly = !quiet && !skipArrival && cliffFilm.canPlayMotion?.() === false;
+      photoOnly = !quiet && !skipArrival && (filmStatus === 'unavailable' || !cliffFilm.canPlayMotion());
       if (photoOnly) flight.u = 1;
     }
     const held = document.hidden || directory.open;
-    if (!held && flight.last) flight.u = clamp(flight.u + Math.max(0,now-flight.last)/flightDuration);
+    if (!held && flight.last && flight.u < 1) {
+      let next = clamp(flight.u + Math.max(0,now-flight.last)/flightDuration);
+      const playhead = flight.filmed ? cliffFilm?.playhead() : undefined;
+      if (Number.isFinite(playhead)) {
+        // Let the next captured frame lead the dissolve, even when a phone has to buffer.
+        next = Math.min(next, Math.max(flight.u, playhead + 1000 / (24 * flightDuration)));
+      }
+      flight.u = next;
+    }
     flight.last = held ? 0 : now;
+    dissolveToContact(flight.u);
+    shadeCoastApproach(1,flight.u);
     if (!flight.filmed) {
       road.position(1,0,flight.u);
       if (!window.APDriveRoad.show(road.pose(),places)) {
@@ -110,7 +142,7 @@
         return;
       }
     } else {
-      cliffFilm.show(flight.u, flight.u < 1 && !held ? 1 : 0);
+      cliffFilm?.show(flight.u, flight.u < 1 && !held ? 1 : 0, flight.u === 1);
     }
     const phase = flight.u === 1 ? 'held' : 'playing';
     const label = phase === 'playing' ? 'Skip cinematic' : quiet || skipArrival ? 'Play the jump' : 'Replay the jump';
@@ -122,7 +154,7 @@
   flightButton.addEventListener('click', () => {
     if (!flight) return;
     const replaying = flight.u >= 1;
-    skipArrival = !replaying && flight.filmed && !filmReady;
+    skipArrival = !replaying && flight.filmed && filmStatus === 'pending';
     flight.requestedMotion = replaying;
     flight.u = replaying ? 0 : 1;
     flight.last = 0;
@@ -310,6 +342,7 @@
     const arrived = p >= arrivalProgress;
     if (flight && arrived && fade > 0 && !stage.hasAttribute('data-loading')) { paintFlight(now,quietFlight); return; }
     if (!arrived) endFlight();
+    shadeCoastApproach(p);
     stage.style.visibility = fade > 0 ? 'visible' : 'hidden';
     stage.style.opacity = fade > 0 ? '1' : '0';
     stage.style.setProperty('--route-ui',String(fade * fade * (3 - 2 * fade)));
@@ -476,7 +509,7 @@
     if (seat) seat.time=0;
     if (flight) {
       flight.last=0;
-      if (document.hidden && filmReady && flight.filmed) cliffFilm.show(flight.u,0);
+      if (document.hidden && filmStatus === 'ready' && flight.filmed) cliffFilm.show(flight.u,0,flight.u === 1);
     }
     schedule();
   });
