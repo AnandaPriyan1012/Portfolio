@@ -39,7 +39,7 @@
 .vantara-blue { height: 78%; object-fit: cover; object-position: 48% 50%; }
 .vantara-opening::after {
   content: '';
-  background: linear-gradient(180deg, #0d0d1159, transparent 13%, transparent 48%, #100c1745 65%, #100c17 78%);
+  background: linear-gradient(180deg, #0d0d11a8, transparent 23%, transparent 43%, #100c1770 65%, #100c17 78%);
 }
 
 .vantara-running-head {
