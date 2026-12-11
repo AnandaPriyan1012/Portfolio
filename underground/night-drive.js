@@ -158,8 +158,11 @@
     const label = phase === 'playing' ? 'Skip cinematic' : photoOnly || quiet || skipArrival ? 'Play the jump' : 'Replay the jump';
     if (arrival.dataset.shot !== phase) arrival.dataset.shot = phase;
     if (flightButton.textContent !== label) flightButton.textContent = label;
-    flightButton.hidden = false;
-    if (flight.u < 1 && !held) schedule();
+    if (flightButton.hidden) flightButton.hidden = false;
+    if (flight.u < 1 && !held) {
+      if (flight.filmed) cliffFilm.nextFrame(schedule);
+      else schedule();
+    }
   }
   flightButton.addEventListener('click', () => {
     if (!flight) return;

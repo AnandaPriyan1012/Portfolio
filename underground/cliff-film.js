@@ -45,6 +45,7 @@
   window.createCliffFilm = function createCliffFilm(host, duration = 7) {
     let current, active = false, covered = false, progress = 0, direction = 0;
     let requestedStill = motion.matches, explicitlyPlaying = false;
+    let pendingFrame;
     host.setAttribute('aria-hidden', 'true');
     host.style.pointerEvents = 'none';
     host.style.visibility = 'hidden';
@@ -66,20 +67,55 @@
         if (error.name !== 'AbortError') state.blocked = true;
       }).finally(() => { state.starting = false; });
     }
+    function cancelFrame() {
+      if (!pendingFrame) return;
+      const {video, token, timer} = pendingFrame;
+      clearTimeout(timer);
+      if (token !== undefined) video.cancelVideoFrameCallback(token);
+      pendingFrame = null;
+    }
+    function wakeFrame() {
+      const wake = pendingFrame?.wake;
+      cancelFrame();
+      wake?.();
+    }
+    function nextFrame(wake) {
+      const video = current?.video;
+      if (!video || !active || covered || pendingFrame) return;
+      if (video.ended) { wake(); return; }
+      const next = pendingFrame = {video, wake};
+      if (video.requestVideoFrameCallback) next.token = video.requestVideoFrameCallback(wakeFrame);
+      // A stalled decoder may have no frame to deliver. Recheck playback and
+      // the contact controls until frames resume, including on older players.
+      next.timer = setTimeout(wakeFrame,next.token === undefined ? 1000/24 : 180);
+    }
+    function surface(name) {
+      if (current.surface === name) return;
+      current.surface = name;
+      const visible = name !== 'covered';
+      if (visible) {
+        current.image.hidden = name !== 'still';
+        if (current.video) current.video.hidden = name !== 'film';
+      }
+      host.style.visibility = visible ? 'visible' : 'hidden';
+    }
     function present() {
       if (!current || !active) return;
       const {video, image} = current;
       const hold = current.still || progress >= 1 || current.failed || current.blocked;
       const stopped = covered || direction === 0 || hold;
-      if (video && stopped) video.pause();
+      if (stopped) {
+        cancelFrame();
+        if (video && !video.paused) video.pause();
+      }
       if (covered) {
-        host.style.visibility = 'hidden';
+        surface('covered');
+        // The opaque contact photograph covers the rewind for the next replay.
+        if (video && current.decoded && !video.seeking && video.currentTime > .02) video.currentTime = 0;
         return;
       }
       if (hold && image.complete && image.naturalWidth) {
-        image.hidden = false;
-        if (video) video.hidden = true;
-        host.style.visibility = 'visible';
+        surface('still');
         return;
       }
       if (!video || video.readyState < 2 || current.failed) return;
@@ -87,11 +123,7 @@
       const tolerance = stopped ? .5/24 : .32;
       if (!video.seeking && Math.abs(video.currentTime - target) > tolerance) video.currentTime = target;
       if (!stopped) play();
-      if (!video.seeking) {
-        image.hidden = true;
-        video.hidden = false;
-        host.style.visibility = 'visible';
-      }
+      if (!video.seeking) surface('film');
     }
     function prepare(still = motion.matches, explicit = false, retry = false) {
       requestedStill = Boolean(still);
@@ -100,6 +132,7 @@
       const name = profile(), low = requestedStill || ((motion.matches || saveData) && !explicitlyPlaying);
       if (!retry && current && current.name === name && current.still === low) return current.ready;
       const previous = current;
+      cancelFrame();
       previous?.cancel?.();
       if (previous?.video) {
         previous.video.pause();
@@ -196,6 +229,7 @@
         for (const event of ['loadeddata','progress','canplaythrough']) video.addEventListener(event,checkBuffer);
         video.addEventListener('error', failedSource);
         video.addEventListener('seeked', () => { if (current === state) present(); });
+        video.addEventListener('ended', () => { if (current === state) wakeFrame(); });
         if (!stageFile) { loadVideo(source); return; }
         timeout = setTimeout(fail, 30000);
         supportsLocalVideo().then(async supported => {
@@ -227,10 +261,11 @@
     function hide() {
       if (!active) return;
       active = false;
-      host.style.visibility = 'hidden';
+      cancelFrame();
+      if (current) surface('covered');
       if (current?.video) {
         current.video.pause();
-        if (current.video.readyState >= 1) current.video.currentTime = 0;
+        if (current.video.readyState >= 1 && current.video.currentTime > 0) current.video.currentTime = 0;
         current.blocked = false;
       }
     }
@@ -241,6 +276,6 @@
     function playhead() {
       if (canPlayMotion()) return Math.min(1, current.video.currentTime / duration);
     }
-    return {prepare, show, hide, canPlayMotion, playhead};
+    return {prepare, show, hide, canPlayMotion, playhead, nextFrame};
   };
 })();

@@ -9,7 +9,7 @@ function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
   let nextPose = 0, quiet = false, awaitingPlate = true;
   let phase = '', frame = 0, elapsed = 0, previousTime = null, lamps;
   let stalled = 0, lastMediaTime = 0, manual = '', manualPosition = 0;
-  let generation = 0;
+  let generation = 0, requestedPlay = false, playBlocked = false;
 
   function enter(next) {
     phase = next;
@@ -19,10 +19,14 @@ function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
   }
   function startFilm() {
     const current = generation;
-    film.play().catch(() => {
-      if (current === generation && phase === 'pass' && !document.hidden && film.paused) {
-        manual = film.readyState >= 2 ? 'seek' : 'stills';
-      }
+    requestedPlay = true;
+    film.play().then(() => {
+      if (current === generation && phase === 'portrait' && !document.hidden && !film.paused) enter('pass');
+    }).catch(error => {
+      if (current !== generation || document.hidden || !film.paused) return;
+      if (error.name === 'AbortError') { requestedPlay = false; return; }
+      playBlocked = true;
+      if (phase === 'pass') manual = film.readyState >= 2 ? 'seek' : 'stills';
     });
   }
   function openingBuffered() {
@@ -57,11 +61,18 @@ function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
       }
     } else if (phase === 'portrait') {
       if (elapsed >= portraitHold) {
-        const ready = openingBuffered();
-        if (ready || film.error || elapsed >= portraitHold + 7000) {
-          if (!ready) manual = 'stills';
+        if (openingBuffered() || (playBlocked && film.readyState >= 2)) {
           enter('pass');
-          if (!manual) startFilm();
+          if (playBlocked) manual = 'seek';
+          else if (!requestedPlay) startFilm();
+        } else if (film.error || elapsed >= portraitHold + 7000) {
+          film.pause();
+          manual = 'stills';
+          enter('pass');
+        } else if (!requestedPlay) {
+          // A cellular browser may suspend a paused video after its first
+          // range probe. Request real playback while the portrait covers it.
+          startFilm();
         }
       }
     } else if (phase === 'pass') {
@@ -99,6 +110,7 @@ function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
   function play(reduceMotion = false) {
     stop();
     quiet = reduceMotion;
+    requestedPlay = playBlocked = false;
     stalled = lastMediaTime = manualPosition = 0;
     manual = '';
     awaitingPlate = true;
@@ -115,7 +127,10 @@ function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
     if (!phase) return;
     cancelAnimationFrame(frame);
     previousTime = null;
-    if (document.hidden) film.pause();
+    if (document.hidden) {
+      film.pause();
+      if (phase === 'portrait' && !playBlocked) requestedPlay = false;
+    }
     else {
       if (phase === 'pass' && !manual) startFilm();
       frame = requestAnimationFrame(tick);
