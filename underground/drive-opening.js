@@ -18,13 +18,15 @@
   const coverHash = () => ['#drive', '#garage-cover'].includes(location.hash);
   const directWork = Boolean((location.hash && !coverHash()) || new URLSearchParams(location.search).has('open'));
   const navigation = performance.getEntriesByType('navigation')[0]?.type;
-  const restoring = navigation === 'back_forward' || navigation === 'reload';
+  const resumeReading = navigation === 'back_forward' || (navigation === 'reload' && history.state?.apReadingIssue);
   const outfitKey = 'ap-underground.look.v1';
   let updateLook = true;
-  let frame = 0, deadline = 0, opening, finished = false, lastY = window.scrollY;
-  let driveFrame = 0, passProgress = 0, driveProgress = 0, lastScenePosition = -1, lastAudioY = window.scrollY;
+  let phase = '', driveFrame = 0, driveProgress = 0, lastScenePosition = -1, lastAudioY = window.scrollY;
   let bridge, sceneState = 'idle', sceneVisible = false;
-  let audioContext, audio, soundOn = false, soundChange = 0;
+  let audioContext, audio, connecting, soundOn = false, soundChange = 0;
+  const replay = section.querySelector('.opening-replay');
+  const driveCue = section.querySelector('.drive-cue');
+  const automatic = () => phase === 'eyes' || phase === 'portrait' || phase === 'pass';
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   const clamp = value => Math.max(0, Math.min(1, value));
 
@@ -35,55 +37,60 @@
   }
   function mute() {
     const change = ++soundChange;
+    rev.cancel();
     soundOn = false;
     audio?.end();
     audio = null;
+    connecting = null;
     if (audioContext) setTimeout(() => {
-      if (change === soundChange) audioContext.suspend().catch(() => {});
+      if (change === soundChange && !soundOn) audioContext.suspend().catch(() => {});
     }, 110);
     soundLabel();
   }
-  soundButton.addEventListener('click', async () => {
-    if (soundOn) { mute(); return; }
-    const change = ++soundChange;
+  function ensureSound() {
+    if (!AudioContextClass) return Promise.resolve(null);
+    const change = soundChange;
     soundOn = true;
     soundLabel();
     try {
       audioContext ??= new AudioContextClass({latencyHint:'interactive'});
-      const [{connectDeparture}] = await Promise.all([
-        import('./garage/original/drive-sound.js'), audioContext.resume()
-      ]);
-      if (change === soundChange) audio = connectDeparture(audioContext, driveProgress * 1.60);
+      const unlocked = audioContext.resume();
+      if (audio) return unlocked.then(() => audio);
+      connecting ??= Promise.all([unlocked, import('./garage/original/drive-sound.js')])
+        .then(([, {connectDeparture}]) => {
+          if (change !== soundChange) return null;
+          audio = connectDeparture(audioContext, driveProgress * 1.60);
+          return audio;
+        }).catch(() => { if (change === soundChange) mute(); return null; });
+      return Promise.all([unlocked, connecting]).then(([, engine]) => engine);
     } catch {
       if (change === soundChange) mute();
+      return Promise.resolve(null);
     }
+  }
+  soundButton.addEventListener('click', () => { if (soundOn) mute(); else ensureSound().catch(mute); });
+  const rev = window.bindParkedRev(section.querySelector('.parked-rev'), {
+    enableSound:ensureSound, exhaust:on => bridge?.rev(on)
   });
 
   function scheduleDrive() {
     if (!driveFrame) driveFrame = requestAnimationFrame(paintDrive);
   }
-  function seekFilm(video) {
-    if (!Number.isFinite(video.duration) || video.seeking) return;
-    const position = video === passFilm ? passProgress : driveProgress;
-    const time = position * Math.max(0, video.duration - 1 / 24);
-    if (Math.abs(video.currentTime - time) >= 1 / 48) video.currentTime = time;
+  function seekDrive() {
+    if (!Number.isFinite(film.duration) || film.seeking) return;
+    const time = driveProgress * Math.max(0, film.duration - 1 / 24);
+    if (Math.abs(film.currentTime - time) >= 1 / 48) film.currentTime = time;
   }
-  for (const video of [passFilm, film]) {
-    video.addEventListener('loadedmetadata', () => seekFilm(video));
-    video.addEventListener('seeked', () => seekFilm(video));
-  }
-  function showFilm(onPass, opacity) {
-    const video = onPass ? passFilm : film;
-    const previous = onPass ? film : passFilm;
-    const source = 'garage/art/' + (onPass ? 'pass-' : 'departure-') + (tall.matches ? 'tall' : 'wide');
+  film.addEventListener('loadedmetadata', seekDrive);
+  film.addEventListener('seeked', seekDrive);
+  function loadFilm(video, shot) {
+    const source = 'garage/art/' + shot + '-' + (tall.matches ? 'tall' : 'wide');
     if (video.getAttribute('src') !== source + '.mp4') {
       video.poster = source + '.webp';
+      video.preload = 'auto';
       video.src = source + '.mp4';
       video.load();
     }
-    seekFilm(video);
-    video.style.opacity = String(opacity);
-    previous.style.opacity = '0';
   }
   function prepareScene() {
     if (!bridge || sceneState !== 'idle' || /2g|3g/.test(navigator.connection?.effectiveType || '')) return;
@@ -120,6 +127,32 @@
     }
     still.hidden = false;
   }
+  function nativeFrame(u, opacity) {
+    if (!sceneVisible || u !== lastScenePosition) bridge.show(u);
+    bridge.blend(opacity);
+    sceneVisible = true;
+    lastScenePosition = u;
+    portrait.dataset.scene = '';
+    passFilm.style.opacity = film.style.opacity = '0';
+    still.hidden = true;
+  }
+  function paintPass(position, opacity, manual) {
+    // Let the movie decoder play the original camera move at its authored rate.
+    // On devices that block video, animate the same parked camera coordinates.
+    if (manual || position > .80) prepareScene();
+    if (!manual) {
+      passFilm.style.opacity = String(opacity);
+      if (opacity === 1) bridge?.animatePortrait(false);
+    } else if (sceneState === 'ready') {
+      nativeFrame(position - 1, opacity);
+    } else if (Number.isFinite(passFilm.duration) && passFilm.readyState >= 1) {
+      const at = position * (passFilm.duration - 1 / 24);
+      if (!passFilm.seeking && Math.abs(passFilm.currentTime - at) >= 1 / 48) passFilm.currentTime = at;
+      passFilm.style.opacity = String(opacity);
+    } else {
+      showStill(position < .32 ? .10 : position < .72 ? .30 : .53);
+    }
+  }
   function paintDrive() {
     driveFrame = 0;
     const box = section.getBoundingClientRect();
@@ -127,39 +160,41 @@
     const progress = clamp(-box.top / distance);
     const active = section.hasAttribute('data-scroll');
     const visible = box.bottom > 1 && box.top < innerHeight && !document.hidden && !document.querySelector('dialog[open]');
-    passProgress = clamp((progress - .07) / (.43 - .07));
-    driveProgress = active ? clamp((progress - .46) / (1 - .46)) : 0;
-    const onPass = progress < .46;
-    const u = onPass ? passProgress - 1 : driveProgress * 1.60;
+    driveProgress = phase === 'rear' && active ? progress : 0;
+    const u = driveProgress * 1.60;
+    const parked = phase === 'rear' && active && visible && window.scrollY <= 1;
+    rev.setAvailable(parked);
+    replay.hidden = !parked;
+    driveCue.hidden = !parked;
     if (audio) {
       if (!visible || !active || u <= .36) audio.park(Math.max(0, u));
       else if (lastAudioY !== window.scrollY) audio.drive(u);
     }
     lastAudioY = window.scrollY;
-    if (!active || !progress) {
+    if (automatic()) return;
+    if (!active) {
       showCover();
-      if (!active && visible && poster.querySelector('img[src]')) showStill(progress);
+      if (visible && poster.querySelector('img[src]')) showStill(progress);
       else still.hidden = true;
       return;
     }
     still.hidden = true;
     // A deep link can open the issue while the portrait is still unmounted.
     if (!visible || !poster.querySelector('img[src]') || !eyes.hidden) return;
-    const dissolve = clamp(progress / .055);
-    section.toggleAttribute('data-driving', !onPass);
+    section.toggleAttribute('data-driving', progress > 0);
     prepareScene();
     if (sceneState === 'ready') {
-      if (!sceneVisible || u !== lastScenePosition) bridge.show(u);
-      bridge.blend(dissolve);
-      sceneVisible = true;
-      lastScenePosition = u;
-      portrait.dataset.scene = '';
-      passFilm.style.opacity = '0';
+      nativeFrame(u, 1);
+    } else if (u === 0 && passFilm.ended) {
+      // Keep the exact final camera frame on screen while the 3D room warms up.
+      passFilm.style.opacity = '1';
       film.style.opacity = '0';
     } else {
-      // Both the film and the live scene follow the same camera and scroll position.
-      showFilm(onPass, dissolve);
-      bridge?.animatePortrait(dissolve < 1);
+      loadFilm(film, 'departure');
+      seekDrive();
+      film.style.opacity = '1';
+      passFilm.style.opacity = '0';
+      bridge?.animatePortrait(false);
     }
   }
   function syncTravel() {
@@ -198,7 +233,7 @@
       }
       updateLook = false;
     }
-    if (eyes.hidden && !useStills() && !portrait.hasAttribute('src')) {
+    if (phase !== 'eyes' && !useStills() && !portrait.hasAttribute('src')) {
       portrait.src = portrait.dataset.src + (fullOpening ? '&full-motion' : '');
     }
   }
@@ -234,28 +269,39 @@
     new MutationObserver(present).observe(liveStage, {attributes:true, attributeFilter:['class']});
     present();
   });
-  function finishIntro() {
-    if (finished) return;
-    finished = true;
-    cancelAnimationFrame(frame);
-    clearTimeout(deadline);
-    section.dataset.ready = '';
-    function showPortrait() {
-      eyes.hidden = true;
-      if (poster.querySelector('img').hasAttribute('src') && canSeePortrait()) mountPortrait();
-      scheduleDrive();
+  const playback = createOpeningPlayback({film:passFilm, onPhase:setPhase, paintPass});
+  let wheelQuietUntil = 0, gatedTouch = false;
+  const heldKeys = new Set();
+  function setPhase(next) {
+    phase = section.dataset.phase = next;
+    const locked = automatic();
+    if (locked && !document.documentElement.hasAttribute('data-opening-lock')) {
+      history.scrollRestoration = 'manual';
+      window.scrollTo(0, 0);
+      document.documentElement.dataset.openingLock = '';
+    } else if (!locked) {
+      delete document.documentElement.dataset.openingLock;
+      history.scrollRestoration = 'auto';
     }
-    if (useStills()) showPortrait();
-    else setTimeout(showPortrait, 300);
+    section.toggleAttribute('data-ready', next !== 'eyes');
+    if (next === 'eyes') {
+      showCover();
+      still.hidden = true;
+      eyes.hidden = false;
+      mountPortrait();
+      loadFilm(passFilm, 'pass');
+    } else if (next === 'portrait') {
+      mountPortrait();
+      setTimeout(() => { if (phase === 'portrait') eyes.hidden = true; }, 300);
+    } else {
+      eyes.hidden = true;
+    }
+    scheduleDrive();
   }
-  let start;
-  function drawEyes(now) {
-    const progress = Math.min(1, (now - start) / headlightScreenDuration);
-    opening.draw(progress, false);
-    if (progress === 1) finishIntro();
-    else frame = requestAnimationFrame(drawEyes);
+  function skipOpening() {
+    playback.stop();
+    setPhase(useStills() ? 'stills' : 'rear');
   }
-  if (!directWork && !restoring) mountPortrait();
   function refreshOutfit() {
     updateLook = true;
     if (poster.querySelector('img[src]') && canSeePortrait() && !document.hidden) mountPortrait();
@@ -268,48 +314,85 @@
   });
   window.addEventListener('pageshow', event => {
     if (event.persisted) refreshOutfit();
-    if (!directWork && restoring) requestAnimationFrame(() => { if (canSeePortrait()) mountPortrait(); });
+    if (automatic()) window.scrollTo(0, 0);
+    else if (!directWork && canSeePortrait()) mountPortrait();
+    scheduleDrive();
   });
   window.addEventListener('scroll', () => {
-    const y = window.scrollY;
-    if (y > 0) finishIntro();
-    if (y < lastY && (updateLook || !portrait.hasAttribute('src')) && canSeePortrait()) mountPortrait();
-    lastY = y;
+    if (automatic()) {
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
+      return;
+    }
+    if (canSeePortrait()) mountPortrait();
+    if (!location.hash && !new URLSearchParams(location.search).has('open')) {
+      const reading = section.getBoundingClientRect().bottom <= 1;
+      if (reading !== Boolean(history.state?.apReadingIssue)) {
+        history.replaceState({...history.state, apReadingIssue:reading}, '');
+      }
+    }
     scheduleDrive();
   }, {passive:true});
+  // Ignore the rest of a gesture that began before the rear camera settled.
+  window.addEventListener('wheel', event => {
+    if (!event.deltaY || event.ctrlKey || event.metaKey) return;
+    const now = performance.now();
+    if (automatic() || (phase === 'rear' && now < wheelQuietUntil)) {
+      wheelQuietUntil = now + 160;
+      event.preventDefault();
+    }
+  }, {passive:false});
+  window.addEventListener('touchstart', () => { gatedTouch = automatic(); }, {passive:true});
+  window.addEventListener('touchmove', event => {
+    if (gatedTouch && event.touches.length === 1) event.preventDefault();
+  }, {passive:false});
+  function releaseTouch(event) { if (!event.touches.length) gatedTouch = false; }
+  window.addEventListener('touchend', releaseTouch, {passive:true});
+  window.addEventListener('touchcancel', releaseTouch, {passive:true});
+  window.addEventListener('keydown', event => {
+    if (!['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key) ||
+        event.target.closest?.('button,a,input,select,textarea,[contenteditable]')) return;
+    if (automatic() || (event.repeat && heldKeys.has(event.key))) {
+      event.preventDefault();
+      heldKeys.add(event.key);
+    }
+  });
+  window.addEventListener('keyup', event => heldKeys.delete(event.key));
+  window.addEventListener('blur', () => { heldKeys.clear(); gatedTouch = false; });
   window.addEventListener('hashchange', () => {
-    if (coverHash()) mountPortrait();
-    finishIntro();
+    if (coverHash() && !useStills()) playback.play();
+    else if (automatic()) skipOpening();
+    scheduleDrive();
   });
-  reduced.addEventListener('change', () => {
-    if (useStills()) finishIntro();
-    else if (poster.querySelector('img').hasAttribute('src')) mountPortrait();
+  function changePreference() {
     syncTravel();
-  });
-  reducedData.addEventListener('change', syncTravel);
-  navigator.connection?.addEventListener?.('change', syncTravel);
+    if (useStills()) skipOpening();
+    else if (phase === 'stills') {
+      if (window.scrollY <= 1 && canSeePortrait()) playback.play();
+      else setPhase('rear');
+    }
+  }
+  reduced.addEventListener('change', changePreference);
+  reducedData.addEventListener('change', changePreference);
+  navigator.connection?.addEventListener?.('change', changePreference);
   function resetDriveAudio() {
     lastAudioY = window.scrollY;
     audio?.park(driveProgress * 1.60);
     scheduleDrive();
   }
   window.addEventListener('resize', resetDriveAudio);
-  window.addEventListener('pageshow', resetDriveAudio);
   window.addEventListener('pagehide', resetDriveAudio);
   document.addEventListener('visibilitychange', resetDriveAudio);
-  syncTravel();
-  section.querySelector('.opening-skip').addEventListener('click', finishIntro);
-
-  if (useStills() || directWork || location.hash || window.scrollY > 4 || navigation === 'back_forward' || typeof createHeadlightScreen !== 'function') {
-    finishIntro();
-    return;
+  for (const skip of document.querySelectorAll('.opening-skip,.skip[href="#work"]')) {
+    skip.addEventListener('click', () => { if (automatic()) skipOpening(); });
   }
-  try { opening = createHeadlightScreen(); } catch { opening = null; }
-  if (!opening) { finishIntro(); return; }
-  opening.draw(0, false);
-  // Count the four-second cue from its first picture; drawing the lamp
-  // stencil can otherwise consume part of the wink on a slower device.
-  start = performance.now();
-  deadline = setTimeout(finishIntro, headlightScreenDuration);
-  frame = requestAnimationFrame(drawEyes);
+  replay.addEventListener('click', () => {
+    section.querySelector('.opening-skip').focus({preventScroll:true});
+    playback.play();
+  });
+  syncTravel();
+  if (!directWork && !resumeReading && !useStills()) playback.play();
+  else {
+    skipOpening();
+    if (!directWork && !resumeReading && canSeePortrait()) mountPortrait();
+  }
 })();

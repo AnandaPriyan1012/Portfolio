@@ -1,6 +1,9 @@
 .drive-intro,.drive-frame{position:relative;height:100vh;height:100svh;background:#050608;color:#f6f5f1}
 .drive-intro #garage-cover{position:absolute;top:0}
-.drive-intro[data-scroll]{height:440vh;height:440svh}
+.drive-intro[data-scroll]{height:320vh;height:320svh}
+html:has(.drive-intro){scrollbar-gutter:stable}
+html[data-opening-lock]{overflow:hidden;overscroll-behavior-y:none}
+html[data-opening-lock] .drive-frame{touch-action:pinch-zoom}
 .drive-intro[data-stills]{height:330vh;height:330svh}
 .drive-frame{position:sticky;top:0;isolation:isolate;overflow:hidden}
 .garage-poster,.garage-poster img,.garage-cover,.parked-pass,.departure-film,#openingEyes{display:block;position:absolute;inset:0;width:100%;height:100%}
@@ -18,10 +21,14 @@
 #openingEyes:not([hidden]) ~ .portrait-links .opening-drive{visibility:hidden}
 .portrait-links a:hover{text-decoration:underline;text-underline-offset:.28em}
 .portrait-links a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.drive-cue:not([hidden]){position:absolute;z-index:3;left:max(clamp(18px,4vw,80px),env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:.4em;min-height:44px;color:#faf9ef;font-size:14px;text-shadow:0 1px 6px #000}
 .opening-options{position:absolute;z-index:3;right:max(clamp(18px,4vw,80px),env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:20px}
 .opening-options :is(button,a){min-height:44px;align-content:center;padding:0;border:0;background:none;color:#faf9ef;font:inherit;font-size:14px;text-decoration:none;text-shadow:0 1px 6px #000;cursor:pointer}
 .drive-intro:not([data-ready]) .departure-sound{visibility:hidden}
 .opening-options :is(button,a):hover{text-decoration:underline;text-underline-offset:.28em}
 .opening-options :is(button,a):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.opening-options .parked-rev{padding-inline:.8em;border:1px solid #ffffff70;border-radius:3px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.opening-options .parked-rev[aria-pressed="true"]{background:#faf9ef;color:#0a0a0b;text-shadow:none;border-color:#faf9ef}
+.opening-options{max-width:calc(100% - 32px);justify-content:flex-end;flex-wrap:wrap;column-gap:clamp(9px,2vw,20px);row-gap:0}
 @media(prefers-reduced-motion:reduce){#openingEyes{transition:none}}
 @media print{.drive-intro{display:none}}

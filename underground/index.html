@@ -48,6 +48,8 @@
   <script src="exhibition-media.js" defer></script>
   <script src="edition-print.js" defer></script>
   <script src="headlights.js" defer></script>
+  <script src="opening-playback.js" defer></script>
+  <script src="parked-rev.js" defer></script>
   <script src="drive-opening.js" defer></script>
 </head>
 <body><a class="skip" href="#work">Skip to work</a><section id="drive" class="drive-intro" aria-label="Ananda Priyan’s underground garage and M4 departure">
@@ -72,12 +74,15 @@
   <path fill-rule="evenodd" d="M0 100 64 0H101L87 46 101 33 77 100H53L59 79H40L27 100ZM53 58H65L74 25ZM108 0H153L164 14 150 57 133 70H116L106 100H84L112 20 99 31ZM130 21 120 49H131L136 45 143 25 140 21Z"/>
 </svg>
 </template>
+    <span class="drive-cue" hidden>Scroll to drive <span aria-hidden="true">↓</span></span>
     <nav class="portrait-links" aria-label="Opening navigation">
       <a class="opening-drive" href="garage/?drive">Explore the garage <span aria-hidden="true">↗</span></a>
       <a class="opening-skip" id="drive-skip" href="#work">Work <span aria-hidden="true">↓</span></a>
     </nav>
     <div class="opening-options">
+      <button class="opening-replay" type="button" hidden>Replay opening</button>
       <a class="motion-choice" href="?opening=full" hidden>Play full opening</a>
+      <button class="parked-rev" type="button" aria-pressed="false" hidden>Hold to rev</button>
       <button class="departure-sound" type="button" aria-label="Engine sound" aria-pressed="false" hidden>Sound off</button>
     </div>
   </div>
