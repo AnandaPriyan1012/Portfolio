@@ -75,7 +75,7 @@
   function renderArchive() {
     for (const [id, film] of films) {
       const row = link('', '#' + id, 'archive-row');
-      const photo = image('assets/film-index/' + id + '.webp', '');
+      const photo = image(id === 'ted-ed-2026' ? 'assets/film-frames/teded-0025.webp' : 'assets/film-index/' + id + '.webp', '');
       photo.loading = 'lazy';
       const credit = element('span');
       credit.append(element('strong', film.name), element('small', film.kind));

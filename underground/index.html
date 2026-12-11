@@ -37,6 +37,9 @@
   <link rel="stylesheet" href="screening-room.css">
   <script src="gallery-road.js" defer></script>
   <script src="screening-room.js" defer></script>
+  <link rel="stylesheet" href="cinema-seat-player.css">
+  <script src="cinema-seat-player.js" defer></script>
+  <script src="cinema-seat-film.js" defer></script>
   <script src="route-surfaces.js" defer></script>
   <script src="road-playback.js" defer></script>
   <script src="night-drive.js" defer></script>
@@ -94,13 +97,13 @@
         </a>
         <a class="gallery-board board-va" data-case="vantara" data-name="Vantara" data-kind="Masquerade trailer" href="#vantara" aria-label="Watch the Vantara trailer" data-film-play><div class="board-face"><img data-file="media/vantara-masquerade-poster.jpg" alt="Blue face paint and palm leaves from the Vantara trailer." decoding="async"><div class="board-ink"><span class="board-mark">02:46</span><strong>Vantara</strong></div></div></a>
         <a class="gallery-board board-ci" data-case="cirs" data-name="CIRS" data-kind="School website" href="#cirs" aria-label="Open CIRS">
-          <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="The admissions desk, with a school photograph pinned beside it." decoding="async"><img class="school-print" data-file="assets/cirs-field.webp" alt="" decoding="async"></div>
+          <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="The admissions desk, with the CIRS Admissions Guide displayed beside it." decoding="async"><img class="school-print" data-file="media/cirs-admissions.webp" alt="" decoding="async"></div>
         </a>
         <a class="gallery-board board-ac" data-case="accuflow" data-name="AcuFlow" data-kind="Product prototype" href="#accuflow" aria-label="Open AcuFlow">
           <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="A product workshop with a display case and the AcuFlow prototype on its back-wall monitor." decoding="async"><img class="lab-monitor" data-file="media/atlas-accuflow-home-desktop.webp" alt="" decoding="async"></div>
         </a>
         <a class="gallery-board board-oi" data-case="outside-in" data-name="Outside In" data-kind="Interactive photography" href="#outside-in" aria-label="Open Outside In">
-          <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="A red-lit photographic darkroom, with an orange camera on the print table." decoding="async"><img class="darkroom-proof" data-file="assets/camera.webp" alt="" decoding="async"></div>
+          <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="The Outside In gallery, with a large framed landscape and a low viewing bench." decoding="async"><img class="darkroom-proof" data-file="assets/outside-in-print.webp" alt="" decoding="async"></div>
         </a>
         <a class="gallery-board board-vl" data-case="community" data-name="Vallalar Sathya Dharmasalai" data-kind="Bilingual website" href="#community" aria-label="Open Vallalar Sathya Dharmasalai">
           <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="The serving hatch of a community kitchen, with the Tamil edition of the website beside the door." decoding="async"><img class="hall-notice" data-file="media/vallalar-language-ta-desktop.webp" alt="" decoding="async"></div>
@@ -109,7 +112,7 @@
           <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="Two parcels marked A and B sit on the roller conveyor in the AirKart dispatch bay." decoding="async"><span class="parcel parcel-a" aria-hidden="true">A</span><span class="parcel parcel-b" aria-hidden="true">B</span></div>
         </a>
         <a class="gallery-board board-fa" data-case="studio" data-name="Film archive" data-kind="Five short films" href="#studio" aria-label="Open Film archive">
-          <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="An editing suite with film reels and one of AP’s shots on the grading monitor." decoding="async"><img class="edit-monitor" data-file="assets/film-frames/teded-0009.webp" alt="" decoding="async"></div>
+          <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="The edit suite, with the amber steps from Vantara on the grading monitor." decoding="async"><img class="edit-monitor" data-file="assets/film-frames/vantara-0061.webp" alt="" decoding="async"></div>
         </a>
       </div>
     </div>
@@ -204,12 +207,12 @@
       <div class="ink-story">
         <figure class="ink-wide">
           <div class="ink-crop">
-            <img alt="Relay, from the CIRS website launch film." src="assets/cirs-field.webp">
+            <img alt="The CIRS Admissions Guide, with links to the application and school office." src="media/cirs-admissions.webp">
           </div>
-          <figcaption>Relay, from the CIRS website launch film.</figcaption>
+          <figcaption>The CIRS Admissions Guide, with links to the application and school office.</figcaption>
         </figure>
         <div class="ink-two">
-          <p class="ink-copy">I pitched a website refresh to my school. I worked with the team on Admissions so a family on a phone could find the application, the steps and someone to call.</p>
+          <p class="ink-copy">I worked with the CIRS team to redesign and develop the school’s admissions pages. We made it easier for families on their phones to start an application, understand the admissions process and contact the school office.</p>
           <figure class="ink-phone">
             <div class="ink-crop">
               <img alt="The mobile Admissions Guide opens with a Registered Portal Login button and a link to the application process." src="assets/project-studies/cirs-admissions-phone.webp">

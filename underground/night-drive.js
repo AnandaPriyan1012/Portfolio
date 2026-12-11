@@ -7,6 +7,15 @@
   const anchors = boards.map(board => document.getElementById('stop-' + board.dataset.case));
   const cinemaBoard = stage.querySelector('.board-va');
   const cinema = window.createScreeningRoom?.(cinemaBoard, document.getElementById('screen-control'));
+  const seatPlayer = cinema && window.createCinemaSeatPlayer?.(cinema, requestReturn);
+  const seatLayer = document.createElement('div');
+  seatLayer.className = 'cinema-flight';
+  stage.append(seatLayer);
+  let seatFilm;
+  function prepareProjector() {
+    if (!seatFilm && seatPlayer) seatFilm = window.createCinemaSeatFilm?.(seatLayer, seatPlayer.video);
+    return seatFilm;
+  }
   const places = window.createRoadPlaces(boards);
   const playback = window.createRoadPlayback(stage, schedule);
   const lowData = matchMedia('(prefers-reduced-data: reduce)');
@@ -24,6 +33,101 @@
   const clamp = value => Math.max(0, Math.min(1, value));
   let road, frame = 0, current = -1, stops = [], lastHash = '', staticView = false;
   let medium = '';
+  let seat = null, warming = 0, warmed = false;
+  const seatHash = '#cinema-seat';
+
+  function enterSeat(opener, linked = false) {
+    if (seat || !seatPlayer || !road || staticView || !prepareProjector()) return false;
+    seat = {p:progress(), u:0, goal:1, time:0, opener, waiting:false, backing:false};
+    const entry = seat;
+    if (!linked) history.pushState({apSeat:true}, '', seatHash);
+    stage.dataset.cinemaSeat = 'entering';
+    seatPlayer.enter();
+    if (medium !== 'native') prepareSeatFilm(entry);
+    schedule();
+    return true;
+  }
+  function prepareSeatFilm(entry) {
+    entry.waiting = true;
+    seatFilm.prepare(reduced.matches || lowData.matches || navigator.connection?.saveData).then(ready => {
+      if (seat !== entry) return;
+      entry.waiting = false;
+      entry.time = 0;
+      if (!ready && entry.goal === 1) {
+        // The ordinary film page still has the full trailer if a capture is unavailable.
+        finishSeat();
+        history.replaceState(null, '', '#vantara');
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+        return;
+      }
+      schedule();
+    });
+  }
+  function startReturn() {
+    if (!seat || !seat.goal) return;
+    seat.goal = 0;
+    seat.time = 0;
+    seat.waiting = false;
+    stage.dataset.cinemaSeat = 'leaving';
+    seatPlayer.leave();
+    schedule();
+  }
+  function requestReturn() {
+    if (!seat || seat.backing) return;
+    seat.backing = true;
+    startReturn();
+    if (location.hash !== seatHash) return;
+    if (history.state?.apSeat) history.back();
+    else history.replaceState(null, '', '#stop-vantara');
+  }
+  function finishSeat() {
+    const old = seat;
+    seat = null;
+    seatFilm.hide();
+    seatPlayer.finish();
+    delete stage.dataset.cinemaSeat;
+    scrollToProgress(old.p);
+    old.opener.focus({preventScroll:true});
+    schedule();
+  }
+  function paintSeat(now) {
+    if (seat.waiting) return;
+    const duration = seat.goal ? 2690 : 2240;
+    const elapsed = seat.time ? Math.max(0, now-seat.time) : 0;
+    seat.time = now;
+    seat.u = reduced.matches || lowData.matches || navigator.connection?.saveData ? seat.goal :
+      clamp(seat.u + elapsed/duration*(seat.goal ? 1 : -1));
+    if (medium === 'native') {
+      road.position(seat.p,seat.u);
+      if (!window.APDriveRoad.show(road.pose(),places)) {
+        medium = 'recorded';
+        window.APDriveRoad.leave();
+        delete stage.dataset.native;
+        prepareSeatFilm(seat);
+        return;
+      }
+    } else {
+      seatFilm.show(seat.u, seat.u === seat.goal ? 0 : (seat.goal ? 1 : -1));
+      // The captured camera starts from the Vantara parking mark. Blend the
+      // first few frames if the visitor tapped while still approaching it.
+      seatLayer.style.opacity = String(clamp(seat.u/.13));
+    }
+    seatPlayer.setProgress(seat.u);
+    if (seat.u !== seat.goal) schedule();
+    else if (!seat.goal) finishSeat();
+    else if (stage.dataset.cinemaSeat !== 'seated') {
+      stage.dataset.cinemaSeat = 'seated';
+      seatPlayer.settle();
+    }
+  }
+
+  stage.addEventListener('click', event => {
+    const target = event.target.closest('a');
+    if (!target || target.hash !== '#vantara' || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!enterSeat(target === cinemaBoard ? open : target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  });
   cinemaBoard.addEventListener('click', () => {
     const film = cinemaBoard.querySelector('video');
     if (film?.readyState >= 2) cinemaBoard.dataset.filmStart = Math.floor(film.currentTime);
@@ -52,6 +156,10 @@
   }
   function schedule() {
     if (!frame && !document.hidden) frame = requestAnimationFrame(paint);
+  }
+  function paintNow() {
+    if (frame) cancelAnimationFrame(frame);
+    paint();
   }
   function useStaticView() {
     staticView = true;
@@ -96,8 +204,9 @@
     open.firstElementChild.textContent = board.dataset.name;
     open.setAttribute('aria-label', 'Open ' + board.dataset.name);
   }
-  function paint() {
+  function paint(now = performance.now()) {
     frame = 0;
+    if (seat) { paintSeat(now); return; }
     if (staticView) return;
     const layout = bounds();
     const {start, span, viewport} = layout;
@@ -151,6 +260,12 @@
     } else {
       stage.removeAttribute('data-loading');
     }
+    const warmSeat = !native && index===1 && fade>=.96 && !warmed && !isStill;
+    if (warmSeat && !warming && seatPlayer) warming = setTimeout(() => {
+      warming = 0;
+      if (!seat) { warmed = true; prepareProjector()?.prepare(); }
+    }, 420);
+    if (!warmSeat && warming) { clearTimeout(warming); warming=0; }
     for (const [i, board] of boards.entries()) {
       const s = road.station(i);
       const visible = s.visible && s.opacity > .01 && (!isStill || i === index) && !arrived;
@@ -180,7 +295,7 @@
     prepare();
     if (staticView) { boards[index].scrollIntoView({block:'center'}); boards[index].focus({preventScroll:true}); return; }
     scrollToProgress(stops[index]);
-    paint();
+    paintNow();
     open.focus({preventScroll:true});
   }
   function openDirectory() {
@@ -194,12 +309,17 @@
   }
   function followFragment() {
     const hash = location.hash;
-    if (hash === '#project-index') {
-      if (!staticView) { prepare(); scrollToProgress(stops[0] || 0); paint(); }
+    if (seat) {
+      if (hash !== seatHash) startReturn();
+    } else if (hash === seatHash) {
+      jumpTo(1);
+      if (!enterSeat(open,true)) location.replace('#vantara');
+    } else if (hash === '#project-index') {
+      if (!staticView) { prepare(); scrollToProgress(stops[0] || 0); paintNow(); }
       openDirectory();
     } else if (hash === '#about' || hash === '#contact' || hash === '#arrival') {
       if (staticView) arrival.scrollIntoView();
-      else { scrollToProgress(1); paint(); }
+      else { scrollToProgress(1); paintNow(); }
     } else if (hash.startsWith('#stop-')) {
       const i = boards.findIndex(board => '#stop-' + board.dataset.case === hash);
       if (i >= 0) jumpTo(i);
@@ -230,12 +350,13 @@
     listeningAt:p => road?.listeningAt(p) ?? 'garage',
     restore(value) {
       scrollToProgress(value);
-      paint();
+      paintNow();
       (arrival.hidden ? open : arrival.querySelector('a')).focus({preventScroll:true});
     }
   };
   document.documentElement.classList.add('road-enabled');
   window.addEventListener('scroll', schedule, {passive:true});
+  window.addEventListener('popstate', () => { if (seat && location.hash !== seatHash) startReturn(); });
   window.addEventListener('ap-road-context-lost', schedule);
   function resize() {
     if (road) {
@@ -249,9 +370,9 @@
   reduced.addEventListener('change', schedule);
   lowData.addEventListener('change', schedule);
   navigator.connection?.addEventListener?.('change', schedule);
-  document.addEventListener('visibilitychange', schedule);
+  document.addEventListener('visibilitychange', () => { if (seat) seat.time=0; schedule(); });
   window.addEventListener('hashchange', () => {
-    if (lastHash !== location.hash && !history.state?.apListing) followFragment();
+    if (seat || (lastHash !== location.hash && !history.state?.apListing)) followFragment();
     schedule();
   });
   window.addEventListener('pageshow', schedule);

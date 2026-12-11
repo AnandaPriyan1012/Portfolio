@@ -120,8 +120,25 @@
       video.load();
     }
   }
+  function hasAcceleratedGraphics() {
+    // The first live scene upload can stall an integrated GPU for seconds.
+    // On touch screens the captured camera also avoids competing with touch input.
+    if (matchMedia('(pointer: coarse)').matches) return false;
+    let context;
+    try {
+      context = document.createElement('canvas').getContext('webgl2', {
+        failIfMajorPerformanceCaveat:true, antialias:false, depth:false, stencil:false
+      });
+      if (!context) return false;
+      const info = context.getExtension('WEBGL_debug_renderer_info');
+      const renderer = context.getParameter(info?.UNMASKED_RENDERER_WEBGL || context.RENDERER);
+      return !/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render|intel|iris|uhd graphics|radeon\(tm\) graphics/i.test(renderer);
+    } catch { return false; }
+    finally { context?.getExtension('WEBGL_lose_context')?.loseContext(); }
+  }
   function prepareScene() {
     if (!bridge || sceneState !== 'idle' || /2g|3g/.test(navigator.connection?.effectiveType || '')) return;
+    if (saveData() || !hasAcceleratedGraphics()) { sceneState='recorded'; return; }
     sceneState = 'loading';
     bridge.prepare().then(() => {
       if (sceneState === 'loading') sceneState = 'ready';

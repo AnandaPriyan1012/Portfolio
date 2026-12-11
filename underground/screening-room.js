@@ -37,14 +37,18 @@
     const fullOpening = new URLSearchParams(location.search).get('opening') === 'full';
     const connection = navigator.connection;
     const mayAutoplay = () => (fullOpening || !motion.matches) && !data.matches && !connection?.saveData;
-    const dialogOpen = () => Boolean(document.querySelector('dialog[open]'));
+    const dialogOpen = () => Boolean(document.querySelector('dialog[open]:not(.cinema-seat-controls)'));
     const sampler = document.createElement('canvas');
     sampler.width = 6;
     sampler.height = 4;
     const paint = sampler.getContext('2d', {willReadFrequently:true});
     let nearby = false, focused = false, visible = false;
     let manual = null, blocked = false, attempting = false, pageAway = false;
-    let presentation = 0, playhead = 8.7, startAt = null, sampleEnabled = Boolean(paint);
+    let seat = null;
+    // The amber stairwell shot makes a short, legible loop on the passing wall.
+    const previewIn = 60.5, previewOut = 63.6;
+    let previewOnly = true;
+    let presentation = 0, playhead = previewIn, startAt = null, sampleEnabled = Boolean(paint);
     let lastLightSample = -1000;
 
     function mountFacade() {
@@ -74,12 +78,13 @@
       screen.style.maskPosition = (100 * (tile % 18) / 17) + '% ' + (100 * Math.floor(tile / 18) / 16) + '%';
     }
     function wantsFilm() {
-      return nearby && visible && !document.hidden && !pageAway && !dialogOpen() && !blocked &&
-        (manual === 'play' || (manual === null && mayAutoplay()));
+      if (document.hidden || pageAway || dialogOpen() || blocked) return false;
+      if (seat) return seat.playing && !video.ended;
+      return nearby && visible && (manual === 'play' || (manual === null && mayAutoplay()));
     }
     function label() {
       if (!control) return;
-      control.hidden = !focused || !nearby || document.hidden || pageAway || dialogOpen();
+      control.hidden = Boolean(seat) || !focused || !nearby || document.hidden || pageAway || dialogOpen();
       const action = wantsFilm() ? 'Pause' : 'Play';
       control.textContent = action + ' screen';
       control.setAttribute('aria-label', action + ' Vantara on the screening-room wall');
@@ -98,14 +103,16 @@
         presentation++;
         attempting = false;
         if (!video.paused) video.pause();
-        if (!nearby || !visible || document.hidden || pageAway || !mayAutoplay() && manual !== 'play') releaseStream();
+        if (!seat && (!nearby || !visible || document.hidden || pageAway || !mayAutoplay() && manual !== 'play')) releaseStream();
         return;
       }
       if (video.error) releaseStream();
       if (attempting || !video.paused) return;
       if (!video.hasAttribute('src')) {
-        // Select the source against the projected screen's pixel footprint.
-        const pixels = screen.getBoundingClientRect().width * (window.devicePixelRatio || 1);
+        // The same texture is viewed both from the road and from the seat.
+        // Account for the closer view now so taking a seat never reloads it.
+        const width = Math.max(screen.getBoundingClientRect().width, innerWidth * .72);
+        const pixels = width * (window.devicePixelRatio || 1);
         const file = pixels > 680 && !data.matches && !connection?.saveData
           ? 'vantara-masquerade-web-720p.mp4' : 'vantara-masquerade-480p.mp4';
         startAt = playhead;
@@ -121,6 +128,7 @@
         blocked = true;
         screen.removeAttribute('data-projecting');
         label();
+        if (seat) video.dispatchEvent(new Event('seatplaybackblocked'));
       });
     }
     video.addEventListener('loadedmetadata', () => {
@@ -145,6 +153,9 @@
     video.addEventListener('seeked', presentFrame);
     // Sample only the projected film. Native timeupdates stop with playback.
     video.addEventListener('timeupdate', () => {
+      if (previewOnly && !video.paused && !video.seeking && video.currentTime >= previewOut) {
+        video.currentTime = previewIn;
+      }
       if (!video.requestVideoFrameCallback && !screen.hasAttribute('data-projecting')) showFrame();
       const now = performance.now();
       if (!sampleEnabled || !nearby || motion.matches || video.paused || video.readyState < 2 ||
@@ -184,6 +195,33 @@
       modals.observe(dialog, {attributes:true, attributeFilter:['open']});
     }
     return {
+      video,
+      takeSeat(muted) {
+        if (seat) return;
+        previewOnly = false;
+        seat = {playing:true, previousBlock:blocked};
+        blocked = false;
+        video.loop = false;
+        video.muted = muted;
+        if (video.ended) video.currentTime = 0;
+        sync();
+      },
+      setSeatPlaying(playing) {
+        if (!seat) return;
+        seat.playing = playing;
+        blocked = false;
+        if (playing && video.ended) video.currentTime = 0;
+        sync();
+      },
+      releaseSeat() {
+        if (!seat) return;
+        video.muted = true;
+        video.volume = 1;
+        video.loop = true;
+        blocked = seat.previousBlock;
+        seat = null;
+        sync();
+      },
       placeScreen,
       setNearby(nextNear, nextFocus = nextNear, nextVisible = nextNear) {
         if (nearby === nextNear && focused === nextFocus && visible === nextVisible) return;

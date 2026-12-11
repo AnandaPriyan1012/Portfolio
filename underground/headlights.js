@@ -3,7 +3,9 @@ function createLampTemplate() {
   const plate = document.createElement('canvas');
   plate.width = 800;
   plate.height = 320;
-  const c = plate.getContext('2d');
+  // Only the CPU-side sampler reads this stencil. A GPU-backed source would
+  // require a synchronous readback just as the first AP frame appears.
+  const c = plate.getContext('2d', {willReadFrequently:true});
   function fill(path, colour) {
     c.fillStyle = colour;
     c.fill(new Path2D(path));

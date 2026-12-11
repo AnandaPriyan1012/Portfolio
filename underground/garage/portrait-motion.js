@@ -9,6 +9,7 @@
   const enamel=window.createPortraitPaint(plate);
   const headOutlines=cuts.map(outline=>outline.split(' Z M')[0]+' Z');
   let visible=!outer, running=false, elapsed=0, lastTime=0, raf=0, timer=0;
+  let lastArt=null, warmLayers=0;
   let lastFlare='';
   function stop() {
     if(!running) return;
@@ -26,8 +27,16 @@
     const look=dressed()?outfit:{index:-1,colour:2};
     const state={t:elapsed,portrait,baseArt,emptyArt:studio[+portrait],box:plateBox,
       kit,cutout,outfit:look,lampsOn:headlights,nearOutline:headOutlines[+portrait]};
-    const beams=light.draw(state);
-    Object.assign(state,beams);water.draw(state);enamel.draw(state);figure.draw(state);
+    // The photograph already contains the practical lights and wet floor.
+    // Register its live figure, lamps, water and paint on successive frames
+    // so their one-time image readbacks never block the same paint.
+    if (baseArt!==lastArt) { lastArt=baseArt; warmLayers=0; }
+    figure.draw(state);
+    const beams=warmLayers>0 ? light.draw(state) : {beamLeft:1,beamRight:1};
+    Object.assign(state,beams);
+    if (warmLayers>1) water.draw(state);
+    if (warmLayers>2) enamel.draw(state);
+    warmLayers=Math.min(3,warmLayers+1);
     title.style.setProperty('--letter-x',(1.9*Math.sin(elapsed*.46)).toFixed(2)+'px');
     title.style.setProperty('--letter-y',(1.55*Math.sin(elapsed*.63+.3)).toFixed(2)+'px');
     title.style.setProperty('--letter-yaw',(.55*Math.sin(elapsed*.34)).toFixed(2)+'deg');

@@ -8,6 +8,7 @@
     const video = viewport.querySelector('.road-recording');
     const photograph = viewport.querySelector('.road-photograph');
     let profile = '', still, requested = 0, shown = null, failed = false;
+    let fitWidth = 0, fitHeight = 0;
     function discardVideo() {
       if (video.hasAttribute('src')) {
         video.pause();
@@ -19,6 +20,9 @@
     }
     function sizeForCapture() {
       const w = stage.clientWidth, h = stage.clientHeight;
+      if (profile && fitWidth === w && fitHeight === h) return;
+      fitWidth = w;
+      fitHeight = h;
       const tall = w / Math.max(1,h) < .87;
       const next = tall ? 'tall' : 'wide';
       const filmW = tall ? 576 : 1280, filmH = tall ? 1056 : 800;

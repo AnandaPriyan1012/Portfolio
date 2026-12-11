@@ -34,9 +34,12 @@
 .room-set img:not(.room-atlas) { position:absolute; display:block; object-fit:cover; }
 .room-set .school-print { left:80.9%; top:33.8%; width:12%; height:25%; transform:skewY(-11deg); filter:brightness(.65) sepia(.35); }
 .room-set .lab-monitor { left:37%; top:30.4%; width:27%; height:21.5%; object-position:left top; filter:brightness(.76); }
-.room-set .darkroom-proof { left:48.2%; top:30.2%; width:8.1%; height:14.2%; object-position:center; filter:grayscale(1) sepia(1) saturate(5) brightness(.68); }
+.room-set .darkroom-proof { left:20%; top:16%; width:60%; height:auto; aspect-ratio:1672/941; border:3px solid #ddd5c9; box-shadow:0 2px 5px #181716; }
 .room-set .hall-notice { left:27.9%; top:26%; width:3.5%; height:12%; object-position:center top; filter:sepia(.5) brightness(.8); }
 .room-set .edit-monitor { left:33.7%; top:27.3%; width:33.9%; height:24.9%; filter:brightness(.81); }
+.cinema-flight { z-index:2; }
+.gallery-stage[data-cinema-seat] :is(.road-caption,.road-header,.road-meter,.gallery-boards) { opacity:0; visibility:hidden; pointer-events:none; }
+html:has(.cinema-seat-controls[open]) { overflow:hidden; overscroll-behavior:none; }
 .parcel { position:absolute; color:#44311d; font:400 2.2cqw/1 Hinge,sans-serif; }
 .parcel-a { left:40.2%; top:54.7%; }
 .parcel-b { left:55.2%; top:58.3%; }

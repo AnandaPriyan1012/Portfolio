@@ -10,10 +10,10 @@
     'ted-ed-2026': {
       prefix: 'teded',
       compact: 'teded-auditions-480p.mp4',
-      cover: 9,
+      cover: 25,
       synopsis: 'Speakers in headset mics give way to red title cards and a final call for auditions.',
       captions: 'ted-ed-auditions.en.vtt',
-      shots: [[3, 'The stage'], [9, 'Against magenta'], [19, 'The question on screen'], [25, 'Event in red']]
+      shots: [[3, 'The stage'], [19, 'The question on screen'], [25, 'Event in red']]
     },
     'cirs-website-launch': {
       prefix: 'cirs',

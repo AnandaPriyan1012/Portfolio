@@ -1061,6 +1061,9 @@ function renderWardrobe(){
     layer.restore();
     layer.drawImage(cutout,-sw/2,-sh);layer.restore();
   }
+  // The embedded portrait is inert. Its outfit and plate are now painted;
+  // only visitors to the standalone garage can open the thumbnail below.
+  if (window.frameElement && document.documentElement.classList.contains('garage-cinematic')) return;
   const preview=document.createElement('canvas');preview.width=620;preview.height=349;
   const thumb=preview.getContext('2d');
   if(portrait){
@@ -1371,7 +1374,7 @@ window.addEventListener('keydown',event=>{
 const workCases = new Map([
   ['cirs', {
     name:'CIRS Website', category:'Web design & development',
-    story:'I pitched a refresh of our school website and worked with the school team on page design and development. My focus was Admissions. Families needed the application, the process and someone to contact, all within reach on a phone.',
+    story:'I worked with the CIRS team to redesign and develop the school’s admissions pages. We made it easier for families on their phones to start an application, understand the admissions process and contact the school office.',
     images:[
       ['cirs-home-desktop.webp','cirs-home-mobile.webp','The school homepage','CIRS school homepage'],
       ['cirs-admissions.webp',null,'The Admissions Guide','Admissions guide on the official CIRS website']

@@ -26,14 +26,6 @@
     stripes: [[.135,.725,-.010,.788,.013], [.877,.732,1.025,.792,.012]],
     drops: [[.389,.862,.36,5.8], [.753,.913,2.68,6.6], [.964,.841,1.6,8.3]]
   };
-  function paintStripe(config, u, v) {
-    for (const [x1,y1,x2,y2,margin] of config.stripes) {
-      if (v < y1 - .007 || v > y2 + .007) continue;
-      const lineX = x1 + (x2 - x1) * (v - y1) / (y2 - y1);
-      if (Math.abs(u - lineX) < margin) return true;
-    }
-    return false;
-  }
   function cushion(x) { const y = 1 - x*x; return y > 0 ? y*y : 0; }
   const fieldSize = 13;
 
@@ -85,23 +77,40 @@
         kitAlpha = sampler.getImageData(0,0,width,height).data;
       }
       const fields = [], pixels = [], groups = [], drops = [];
+      const bankMask = new Float64Array(width), channelAt = new Uint8Array(width);
       for (let y = 1; y < height - 1; y++) {
         const v = (startY + (y + .5) * croppedH / height) / artH;
         const depth = clamp((v - config.floor) / (1 - config.floor));
         const distance = Math.max(0, (v - config.floor) * artH);
-        for (let x = 1; x < width - 1; x++) {
-          const u = (x + .5) / width, pixel = y * width + x, offset = 4 * pixel;
-          let mask = 0, group = 2;
-          for (const [centre, beginning, halfWidth, channel] of config.pools) {
-            if (v <= beginning) continue;
-            const d = clamp((v - beginning) / (1 - beginning));
-            const meander = .004 * Math.sin(49*v + centre*26) + .0025*Math.sin(94*v - centre*17);
-            const across = (u - centre - meander) / (halfWidth * (.53 + .64*d));
-            if (Math.abs(across) >= 1) continue;
-            const strength = cushion(across) * fade(beginning,beginning+.018,v);
-            if (strength > mask) { mask = strength; group = channel; }
+        // Trace each bank once per scanline. Its width, drift and fade are
+        // the same for every sample in that row of the photograph.
+        bankMask.fill(0);
+        for (const [centre, beginning, halfWidth, channel] of config.pools) {
+          if (v <= beginning) continue;
+          const d = clamp((v - beginning) / (1 - beginning));
+          const meander = .004*Math.sin(49*v + centre*26) + .0025*Math.sin(94*v - centre*17);
+          const extent = halfWidth*(.53 + .64*d);
+          const gain = fade(beginning,beginning+.018,v);
+          const first = Math.max(1,Math.floor((centre+meander-extent)*width));
+          const last = Math.min(width-2,Math.ceil((centre+meander+extent)*width));
+          for (let x=first; x<=last; x++) {
+            const across = ((x+.5)/width - centre - meander) / extent;
+            const strength = cushion(across) * gain;
+            if (strength > bankMask[x]) { bankMask[x] = strength; channelAt[x] = channel; }
           }
-          if (mask < .006 || paintStripe(config,u,v)) continue;
+        }
+        for (const [x1,y1,x2,y2,margin] of config.stripes) {
+          if (v < y1 - .007 || v > y2 + .007) continue;
+          const lineX = x1 + (x2 - x1) * (v - y1) / (y2 - y1);
+          const first = Math.max(0,Math.floor((lineX-margin)*width-.5)+1);
+          const end = Math.min(width,Math.ceil((lineX+margin)*width-.5));
+          if (end > first) bankMask.fill(0,first,end);
+        }
+        for (let x = 1; x < width - 1; x++) {
+          let mask = bankMask[x];
+          if (mask < .006) continue;
+          const group = channelAt[x];
+          const u = (x + .5) / width, pixel = y * width + x, offset = 4 * pixel;
           // Keep shoe contact shadows, silhouettes and the wardrobe matte intact.
           if (kitAlpha) mask *= 1 - fade(.012,.23,kitAlpha[offset+3] / 255);
           const r = source[offset], g = source[offset+1], b = source[offset+2];

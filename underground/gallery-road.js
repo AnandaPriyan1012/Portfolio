@@ -21,7 +21,7 @@
     if (!canvas.getContext('2d', {alpha:false})) return null;
     let width=0, height=0, focal=1, restFocal=1, horizon=1, center=1;
     let distance=0, cameraX=0, cameraZ=0, carZ=0, eye=1.66, cabin=false;
-    let yaw=0, sinYaw=0, cosYaw=1;
+    let yaw=0, sinYaw=0, cosYaw=1, seatProgress=0;
     let compact=false, disposed=false;
     function measure() {
       const w=canvas.clientWidth, h=canvas.clientHeight;
@@ -40,7 +40,7 @@
       return (x - cameraX) * sinYaw + (z - cameraZ) * cosYaw;
     }
     function pose() {
-      return {width,height,focal,center,horizon,eye,cameraX,cameraZ,yaw,distance,carX:0,carZ,cabin};
+      return {width,height,focal,center,horizon,eye,cameraX,cameraZ,yaw,distance,carX:0,carZ,cabin,seatProgress};
     }
     function project(x, y, z) {
       const k = focal / Math.max(.08, cameraDepth(x,z));
@@ -78,9 +78,38 @@
       return wallPlane(1,8.41,34.65,4.48,1.02,3.54);
     }
 
-    function position(value = 0) {
+    // A continuous take from the passenger window to the raised last row.
+    // These coordinates are in road metres, including the .41 m cinema sill.
+    // The car never advances during the take. Evaluating the same curve
+    // backwards retraces the threshold and the side glass to the original eye.
+    function takeSeat() {
+      const t=smooth(0,1,seatProgress), u=1-t;
+      const originX=cameraX, originZ=cameraZ;
+      const seatX=6.54, seatZ=34.37, seatEye=1.70;
+      cameraX=u*u*u*originX+3*u*u*t*(originX+2.64)+3*u*t*t*6.69+t*t*t*seatX;
+      cameraZ=u*u*u*originZ+3*u*u*t*(originZ+.26)+3*u*t*t*32.95+t*t*t*seatZ;
+      // Stay under the M4's roof rail, rise over the sill and chairs, then
+      // settle behind the armrests. Turning to follow the projection gives
+      // the near window frame, entrance and front row distinct parallax.
+      eye+=(1.88-eye)*smooth(.10,.76,t);
+      eye+=(seatEye-eye)*smooth(.77,1,t);
+      const follow=smooth(.035,.46,t);
+      yaw+=(Math.atan2(8.41-cameraX,34.65-cameraZ)-yaw)*follow;
+      yaw+=(Math.PI*.5-yaw)*smooth(.70,1,t);
+
+      const seatDistance=8.41-seatX;
+      const screenWidth=Math.min(width*.92,height*.66*16/9);
+      const seatFocal=screenWidth*seatDistance/4.48;
+      const settle=smooth(.22,1,t);
+      focal+=(seatFocal-focal)*settle;
+      center+=(width*.5+(34.65-seatZ)*seatFocal/seatDistance-center)*settle;
+      horizon+=(height*.47+(2.28-seatEye)*seatFocal/seatDistance-horizon)*settle;
+    }
+
+    function position(value = 0, seat = 0) {
       if (disposed || !measure()) return false;
       distance = clamp(Number(value) || 0) * routeLength;
+      seatProgress=clamp(Number(seat)||0);
       // Cut on the first concrete pier from the garage tracking shot to an eye
       // inside the M4. The shoulder turns toward each room while the car passes.
       const stage = (distance+gazeLead-firstWork)/interval;
@@ -119,6 +148,7 @@
         cameraZ=distance; focal=restFocal; center=width*(.50-apron*(compact?.35:.23));
         horizon=height*(compact?.456:.418);
       }
+      if(seatProgress>0)takeSeat();
       sinYaw=Math.sin(yaw);cosYaw=Math.cos(yaw);
       return true;
     }

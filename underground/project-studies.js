@@ -3,7 +3,7 @@
   const phone = '(max-width: 600px)';
   const studies = {
     cirs: {
-      intro:'I pitched a refresh of our school website and worked with the CIRS team on design and development. My focus was Admissions. A family on a phone needed a way into the application, the process and the school office.',
+      intro:'I worked with the CIRS team to redesign and develop the school’s admissions pages. We made it easier for families on their phones to start an application, understand the admissions process and contact the school office.',
       label:'School website'
     },
     community: {
