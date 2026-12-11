@@ -42,6 +42,30 @@
     return localVideoSupport;
   }
 
+  // The scroll-controlled takes need random access. Stage each once in
+  // memory so reverse gestures don't open a series of remote range requests.
+  // Keep the original HTTP path on players that cannot decode blob URLs.
+  const takes = new Map();
+  window.stageDriveTake = function(url) {
+    const address = new URL(url,document.baseURI).href;
+    if (takes.has(address)) return takes.get(address);
+    const task = supportsLocalVideo().then(async supported => {
+      if (!supported) return address;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8500);
+      try {
+        const response = await fetch(address,{signal:controller.signal});
+        if (!response.ok || response.status === 206) return address;
+        return URL.createObjectURL(await response.blob());
+      } catch { return address; }
+      finally { clearTimeout(timer); }
+    });
+    // There are only two takes per orientation. Document teardown releases
+    // the URLs; keeping them alive lets visitors rewind and replay immediately.
+    takes.set(address,task);
+    return task;
+  };
+
   window.createCliffFilm = function createCliffFilm(host, duration = 7) {
     let current, active = false, covered = false, progress = 0, direction = 0;
     let requestedStill = motion.matches, explicitlyPlaying = false;

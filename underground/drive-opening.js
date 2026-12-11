@@ -117,18 +117,40 @@
   film.addEventListener('loadeddata', () => {
     departureDecoded = true;
     scheduleDrive();
-    if (sceneState === 'recorded' && !useStills() && !saveData() && !document.hidden &&
-        (phase === 'pass' || phase === 'rear') && window.scrollY <= 1) {
-      window.APRoad?.warmEntrance();
+  });
+  let stagedDeparture = '', departureURL = '';
+  function warmDrive() {
+    if (sceneState !== 'idle' || phase === 'eyes' || document.hidden || useStills() || saveData() ||
+        !automatic() || !window.stageDriveTake || !passFilm.buffered.length ||
+        !(passFilm.buffered.end(passFilm.buffered.length - 1) >= passFilm.duration - .1)) return;
+    if (accelerated ??= hasAcceleratedGraphics()) return;
+    sceneState = 'recorded';
+    const file = 'garage/art/departure-' + (tall.matches ? 'tall' : 'wide') + '.mp4';
+    window.stageDriveTake(file).then(url => {
+      if (film.hasAttribute('src') || useStills()) return;
+      stagedDeparture = file;
+      departureURL = url;
+      loadFilm(film,'departure');
+    });
+    window.APRoad?.warmEntrance();
+  }
+  let accelerated;
+  passFilm.addEventListener('canplaythrough', warmDrive);
+  passFilm.addEventListener('progress', warmDrive);
+  film.addEventListener('error', () => {
+    if (departureURL && film.src === departureURL && departureURL.startsWith('blob:')) {
+      departureURL = stagedDeparture = '';
+      loadFilm(film,'departure');
     }
   });
   function loadFilm(video, shot) {
     const source = 'garage/art/' + shot + '-' + (tall.matches ? 'tall' : 'wide');
-    if (video.getAttribute('src') !== source + '.mp4') {
+    const src = source+'.mp4' === stagedDeparture ? departureURL : source+'.mp4';
+    if (video.getAttribute('src') !== src) {
       if (video === film) departureDecoded = false;
       video.poster = source + '.webp';
       video.preload = 'auto';
-      video.src = source + '.mp4';
+      video.src = src;
       video.load();
     }
   }
@@ -151,7 +173,7 @@
   function prepareScene() {
     if (sceneState !== 'idle' || useStills()) return;
     if (!portrait.hasAttribute('src')) {
-      if (saveData() || /2g|3g/.test(navigator.connection?.effectiveType || '') || !hasAcceleratedGraphics()) {
+      if (saveData() || /2g|3g/.test(navigator.connection?.effectiveType || '') || !(accelerated ??= hasAcceleratedGraphics())) {
         sceneState = 'recorded';
         return;
       }
@@ -220,7 +242,33 @@
     const smooth = approachFrames.filter(duration => duration <= 48).length;
     return smooth >= Math.ceil(approachFrames.length * .75) && approachFrames.at(-1) < 80;
   }
+  // A wheel notch may move 100+ CSS pixels in one event. Ease only the
+  // camera between those positions, keeping native touch and links immediate.
+  let cameraY = scrollY, wheelUntil = 0, cameraTime = 0;
+  window.addEventListener('wheel', event => {
+    if (!event.ctrlKey && phase === 'rear' && !useStills() && !document.querySelector('dialog[open]') &&
+        (event.deltaMode || Math.abs(event.deltaY) >= 40)) wheelUntil = performance.now()+165;
+  },{passive:true});
+  function resetCamera() { wheelUntil = 0; cameraY = scrollY; }
+  for (const type of ['touchstart','pointerdown','keydown','resize','hashchange']) {
+    window.addEventListener(type, resetCamera, {passive:true});
+  }
   window.APDriveRoad = {
+    resetCamera,
+    cameraPosition(now,request) {
+      const delta = scrollY-cameraY;
+      if (now >= wheelUntil || !scrollY || Math.abs(delta) > 540 || Math.abs(delta) < 1) {
+        cameraY = scrollY;
+      } else {
+        if (now !== cameraTime) {
+          const dt = now-cameraTime;
+          cameraY += delta * (1-Math.exp(-(dt > 55 || dt < 0 ? 16.67 : dt)/42));
+        }
+        request();
+      }
+      cameraTime = now;
+      return cameraY;
+    },
     coastReady:() => portrait.contentDocument?.documentElement.hasAttribute('data-coast-ready') === true,
     hasCoastBudget,
     ready:() => sceneState === 'ready' && Boolean(bridge?.roadFrame) && !useStills() && !saveData(),
@@ -266,12 +314,8 @@
     // On devices that block video, animate the same parked camera coordinates.
     // Start the next decoder only after the current take has buffered.
     // The live GPU scene still waits until the end of the pass.
-    if (position > .35 && sceneState === 'idle' && matchMedia('(pointer: coarse)').matches) prepareScene();
+    if (sceneState === 'idle' && accelerated === undefined) warmDrive();
     if (manual || position > .80) prepareScene();
-    if (sceneState === 'recorded' && !film.hasAttribute('src') && !saveData() &&
-        passFilm.buffered.length && passFilm.buffered.end(passFilm.buffered.length - 1) >= passFilm.duration - .1) {
-      loadFilm(film, 'departure');
-    }
     if (!manual) {
       still.hidden = true;
       if (passFilm.readyState < 2 || passFilm.seeking) return;
@@ -292,7 +336,7 @@
       showStill(position < .32 ? .10 : position < .72 ? .30 : .53);
     }
   }
-  function paintDrive() {
+  function paintDrive(now = performance.now()) {
     driveFrame = 0;
     // Once the street fills the window, the garage stays at its exit mark.
     // Its dimensions are needed again only when the visitor scrolls back.
@@ -308,7 +352,8 @@
     }
     garageSettled = false;
     const box = covered ? null : section.getBoundingClientRect();
-    const progress = covered ? 1 : clamp(-box.top / Math.max(1, section.offsetHeight - stage.offsetHeight));
+    const camera = window.APDriveRoad.cameraPosition(now,scheduleDrive);
+    const progress = covered ? 1 : clamp((camera-scrollY-box.top) / Math.max(1, section.offsetHeight - stage.offsetHeight));
     const active = section.hasAttribute('data-scroll');
     const visible = !covered && canSeePortrait(box, false);
     driveProgress = phase === 'rear' && active ? progress : 0;
@@ -455,6 +500,7 @@
       if (plateReady && !useStills()) loadFilm(passFilm, 'pass');
     } else if (next === 'portrait') {
       mountPortrait();
+      warmDrive();
       setTimeout(() => { if (phase === 'portrait') eyes.hidden = true; }, 540);
     } else {
       eyes.hidden = true;

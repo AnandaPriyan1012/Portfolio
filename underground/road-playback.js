@@ -16,6 +16,13 @@
     let fitWidth = 0, fitHeight = 0, shownStill = -1;
     let sheet, sheetReady = false, sheetFailed = false, context, tile = -1, displayedProgress = 0;
     let changedAt = 0, movingUntil = 0, wake = 0, sampledFrame = 0;
+    let stagedProfile = '', stagedURL = '', seekStart = 0;
+    const source = () => new URL('road-' + profile + '.mp4',media).href;
+    function loadRoad() {
+      if (failed || video.hasAttribute('src')) return;
+      video.preload = 'auto';
+      video.src = stagedProfile === profile && stagedURL ? stagedURL : source();
+    }
     // WebKit can stall a reverse seek immediately after a playbackRate
     // change. Keep its scroll-controlled decoder in paused frame mode.
     const sequential = !/AppleWebKit/.test(navigator.userAgent) || /Chrome\//.test(navigator.userAgent);
@@ -74,7 +81,8 @@
     }
     function prepareSheet() {
       if (sheet || sheetFailed) return;
-      context ??= stripView.getContext('2d',{alpha:false});
+      // Copy just the current tile without uploading the entire atlas to the GPU.
+      context ??= stripView.getContext('2d',{alpha:false,willReadFrequently:true});
       if (!context) { sheetFailed = true; return; }
       stripView.width = profile === 'tall' ? 192 : 320;
       stripView.height = profile === 'tall' ? 352 : 200;
@@ -105,6 +113,7 @@
         video.load();
       }
       shown = null;
+      seekStart = 0;
       failed = false;
     }
     function sizeForCapture(w = stage.clientWidth, h = stage.clientHeight) {
@@ -149,10 +158,11 @@
       const target = requested/fps;
       if (Math.abs(video.currentTime-target) > .42/fps) {
         const wait = movingUntil - performance.now();
-        if (sheetReady && wait > 0) {
+        if (!video.src.startsWith('blob:') && sheetReady && wait > 0) {
           if (!wake) wake = setTimeout(() => { wake = 0; schedule(); }, wait);
           return;
         }
+        seekStart = performance.now();
         video.currentTime = target;
       }
       else if (video.readyState >= 2) shown = requested/lastFrame;
@@ -164,15 +174,23 @@
       schedule();
     });
     video.addEventListener('error', () => {
+      if (video.src.startsWith('blob:')) {
+        stagedURL = '';
+        video.src = source();
+        return;
+      }
       if (video.hasAttribute('src')) { failed = true; shown = null; schedule(); }
     });
     function display(p, stillIndex, stillProgress, lowMotion, arrived = false) {
       // The last photographed stop is also the first frame of the cliff take.
-      // Release the street decoder when the camera changes, including in-flight
-      // byte ranges from a fast scroll to the coast.
+      // Stop network range requests at the coast. Keep a local take paused
+      // so decoder teardown doesn't block the first airborne frame.
       const photographReady = still?.complete && still.naturalWidth;
       const arrivalStill = arrived && (photographReady || !video.hasAttribute('src') && !still?.complete);
-      if ((lowMotion || arrivalStill) && video.hasAttribute('src')) discardVideo();
+      if ((lowMotion || arrivalStill) && video.hasAttribute('src')) {
+        if (!lowMotion && video.src.startsWith('blob:')) stopCruise();
+        else discardVideo();
+      }
       if (!lowMotion && !arrivalStill) {
         prepareSheet();
         const nextFrame = Math.max(0, Math.min(lastFrame, Math.round(p*lastFrame)));
@@ -191,12 +209,12 @@
           }
           requested = nextFrame;
         }
-        if (!failed && !video.hasAttribute('src')) {
-          video.preload = 'auto';
-          video.src = new URL('road-' + profile + '.mp4',media).href;
-        }
+        loadRoad();
         if (!sequential || !followScroll(p)) seek();
-        if (shown !== null && Math.abs(shown-p) < (sheetReady ? 2/lastFrame : .12)) {
+        // Keep the full-quality decoded frame during a short local seek.
+        // A slow decoder or a jump across rooms still gets the swipe sheet.
+        const localSeek = video.seeking && video.src.startsWith('blob:') && performance.now()-seekStart < 95;
+        if (shown !== null && Math.abs(shown-p) < (localSeek ? 24/lastFrame : sheetReady ? 2/lastFrame : .12)) {
           return layer('film',shown);
         }
         // The small sheet samples every third film frame. A slow decoder can
@@ -224,12 +242,24 @@
     function unavailable(lowMotion) {
       return Boolean((lowMotion || failed && sheetFailed) && still?.complete && !still.naturalWidth);
     }
-    // Decode the lightweight swipe frames without allocating a third video
-    // decoder while the garage camera is still running.
+    // Fetch while the opening is playing. The first scroll should never
+    // need to start a range request or draw the atlas behind the garage.
     function warmEntrance(width,height) {
       sizeForCapture(width,height);
       prepareSheet();
+      const name = stagedProfile = profile;
+      stagedURL = '';
+      window.stageDriveTake(source()).then(url => {
+        if (profile !== name || stagedProfile !== name) return;
+        stagedURL = url;
+        if (!video.hasAttribute('src') && !requested) loadRoad();
+      });
     }
-    return {warmEntrance,stopCruise,sizeForCapture,display,release,unavailable,progress:() => displayedProgress,capture:() => captures[profile]};
+    function prime() {
+      requested = 0;
+      if (stagedProfile !== profile || stagedURL) loadRoad();
+      seek();
+    }
+    return {warmEntrance,prime,stopCruise,sizeForCapture,display,release,unavailable,progress:() => displayedProgress,capture:() => captures[profile]};
   };
 })();

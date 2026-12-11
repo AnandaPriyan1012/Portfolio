@@ -293,6 +293,7 @@
     return clamp((position - start) / (viewport * .4));
   }
   function scrollToProgress(value) {
+    window.APDriveRoad?.resetCamera();
     const {start, span} = bounds();
     window.scrollTo({top:start + clamp(value) * span, behavior:'instant'});
   }
@@ -358,8 +359,9 @@
     if (staticView) return;
     const layout = bounds();
     const {start, span, viewport} = layout;
-    const fade = stageOpacity(layout);
-    const p = clamp((scrollY - start) / span);
+    const camera = window.APDriveRoad?.cameraPosition(now,schedule) ?? scrollY;
+    const fade = stageOpacity(layout,camera);
+    const p = clamp((camera - start) / span);
     const isStill = openingMode === 'stills' || (!fullDrive && (reduced.matches || lowData.matches || Boolean(navigator.connection?.saveData)));
     const quietFlight = isStill && location.hash !== '#finale';
     const arrived = p >= arrivalProgress;
@@ -377,7 +379,8 @@
       medium = '';
       if (road && scrollY > start - approach*viewport && !window.APDriveRoad?.ready()) {
         playback.sizeForCapture(viewportSize().width,viewport);
-        playback.display(0,0,stops[0],isStill);
+        // The opaque garage still covers the road. No preview needs painting.
+        if (!isStill) playback.prime();
       }
       presentStage(fade,p);
       return;
@@ -412,8 +415,8 @@
       stage.removeAttribute('data-loading');
     }
     presentStage(fade,p);
-    // Leave an extra room of download time on the recorded route.
-    const warmFlight = native ? p > .85 && !window.APDriveRoad.hasCoastBudget() : p >= stops[stops.length - 3];
+    // Start the coast while four stops remain on the recorded route.
+    const warmFlight = native ? p > .85 && !window.APDriveRoad.hasCoastBudget() : p >= stops[stops.length - 4];
     if (warmFlight && !arrived) prepareFlight(quietFlight);
     const warmSeat = !native && index===1 && fade>=.96 && !warmed && !isStill;
     if (warmSeat && !warming && seatPlayer) warming = setTimeout(() => {
