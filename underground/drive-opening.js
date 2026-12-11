@@ -25,6 +25,7 @@
   const outfitKey = 'ap-underground.look.v1';
   let updateLook = true, plateReady = false, plateVersion = 0;
   let phase = '', driveFrame = 0, driveProgress = 0, lastScenePosition = -1, lastAudioY = window.scrollY;
+  let garageSettled = false;
   let bridge, sceneState = 'idle', sceneVisible = false, departureDecoded = false;
   let audioContext, audio, connecting, soundOn = false, soundChange = 0;
   const replay = section.querySelector('.opening-replay');
@@ -280,6 +281,16 @@
     // Once the street fills the window, the garage stays at its exit mark.
     // Its dimensions are needed again only when the visitor scrolls back.
     const covered = window.APRoad?.coversGarage();
+    if (covered && phase === 'rear' && !audio) {
+      driveProgress = section.hasAttribute('data-scroll') ? 1 : 0;
+      if (!garageSettled) {
+        rev.setAvailable(false);
+        replay.hidden = driveCue.hidden = true;
+        garageSettled = true;
+      }
+      return;
+    }
+    garageSettled = false;
     const box = covered ? null : section.getBoundingClientRect();
     const progress = covered ? 1 : clamp(-box.top / Math.max(1, section.offsetHeight - stage.offsetHeight));
     const active = section.hasAttribute('data-scroll');
@@ -455,14 +466,15 @@
         return;
       }
     }
-    if (canSeePortrait()) mountPortrait();
+    const covered = window.APRoad?.coversGarage(window.scrollY);
+    if (!covered && canSeePortrait(undefined, false)) mountPortrait();
     if (!location.hash && !new URLSearchParams(location.search).has('open')) {
-      const reading = section.getBoundingClientRect().bottom <= 1;
+      const reading = covered && Boolean(history.state?.apReadingIssue) || section.getBoundingClientRect().bottom <= 1;
       if (reading !== Boolean(history.state?.apReadingIssue)) {
         history.replaceState({...history.state, apReadingIssue:reading}, '');
       }
     }
-    scheduleDrive();
+    if (!covered || !garageSettled || audio) scheduleDrive();
   }, {passive:true});
   // Ignore the rest of a gesture that began before the rear camera settled.
   window.addEventListener('wheel', event => {

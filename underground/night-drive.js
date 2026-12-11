@@ -285,8 +285,8 @@
     const {start, span} = bounds();
     return clamp((scrollY - start) / span);
   }
-  function stageOpacity({start, viewport}) {
-    return clamp((scrollY - start) / (viewport * .4));
+  function stageOpacity({start, viewport}, position = scrollY) {
+    return clamp((position - start) / (viewport * .4));
   }
   function scrollToProgress(value) {
     const {start, span} = bounds();
@@ -401,7 +401,7 @@
       if (playback.unavailable(isStill)) { useStaticView(); return; }
       // Only the real exit shot is visible while the tunnel frames decode.
       stage.toggleAttribute('data-loading', displayed === null);
-      road.position(displayed ?? p);
+      road.position(displayed ?? p,0,0,playback.capture());
     } else {
       stage.removeAttribute('data-loading');
     }
@@ -513,7 +513,7 @@
   });
   window.APRoad = {
     arrivalProgress,
-    coversGarage:() => !staticView && stageOpacity(bounds()) >= 1,
+    coversGarage:position => !staticView && stageOpacity(bounds(), position) >= 1,
     progress:() => staticView ? undefined : progress(),
     listeningAt:p => road?.listeningAt(p) ?? 'garage',
     restore(value) {

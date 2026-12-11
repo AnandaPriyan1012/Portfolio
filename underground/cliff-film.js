@@ -163,11 +163,14 @@
           done(true);
           present();
         }
-        function checkBuffer() {
+        function checkBuffer(event) {
           if (settled || video.readyState < 2) return;
           if (stageFile && !usingLocalFile) {
             const range = video.buffered;
-            if (!range.length || range.start(0) > .05 || range.end(0) < Math.min(2.5, duration)) return;
+            // Some native players never expose TimeRanges. They do signal
+            // canplaythrough once their own HTTP pipeline is ready.
+            const nativeReady = !range.length && event.type === 'canplaythrough' && video.readyState === 4;
+            if (!nativeReady && (!range.length || range.start(0) > .05 || range.end(0) < Math.min(2.5, duration))) return;
           }
           acceptVideo();
         }

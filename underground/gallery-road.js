@@ -34,8 +34,8 @@
     let yaw=0, sinYaw=0, cosYaw=1, seatProgress=0, flightProgress=0;
     let carHeight=0, carPitch=0, carRoll=0, air=0, cameraPitch=0;
     let compact=false, disposed=false;
-    function measure() {
-      const w=canvas.clientWidth, h=canvas.clientHeight;
+    function measure(capture) {
+      const w=capture?.width ?? canvas.clientWidth, h=capture?.height ?? canvas.clientHeight;
       if (!(w && h)) return false;
       if (w === width && h === height) return true;
       width=w; height=h;
@@ -157,8 +157,8 @@
       horizon+=(height*((compact?.43:.485)+.055*falling)-horizon)*swing;
       focal*=1+.09*swing;
     }
-    function position(value = 0, seat = 0, flight = 0) {
-      if (disposed || !measure()) return false;
+    function position(value = 0, seat = 0, flight = 0, capture) {
+      if (disposed || !measure(capture)) return false;
       distance = clamp(Number(value) || 0) * routeLength;
       seatProgress=clamp(Number(seat)||0);
       flightProgress=distance===routeLength?clamp(Number(flight)||0):0;
