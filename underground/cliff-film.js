@@ -71,7 +71,7 @@
       if (!pendingFrame) return;
       const {video, token, timer} = pendingFrame;
       clearTimeout(timer);
-      if (token !== undefined) video.cancelVideoFrameCallback(token);
+      if (token !== undefined) video.cancelVideoFrameCallback?.(token);
       pendingFrame = null;
     }
     function wakeFrame() {
@@ -111,7 +111,7 @@
       if (covered) {
         surface('covered');
         // The opaque contact photograph covers the rewind for the next replay.
-        if (video && current.decoded && !video.seeking && video.currentTime > .02) video.currentTime = 0;
+        if (video && current.decoded && !current.failed && video.readyState >= 1 && !video.seeking && video.currentTime > .02) video.currentTime = 0;
         return;
       }
       if (hold && image.complete && image.naturalWidth) {

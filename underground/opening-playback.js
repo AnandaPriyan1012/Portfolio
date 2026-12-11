@@ -9,7 +9,7 @@ function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
   let nextPose = 0, quiet = false, awaitingPlate = true;
   let phase = '', frame = 0, elapsed = 0, previousTime = null, lamps;
   let stalled = 0, lastMediaTime = 0, manual = '', manualPosition = 0;
-  let generation = 0, requestedPlay = false, playBlocked = false;
+  let generation = 0, warmup = '';
 
   function enter(next) {
     phase = next;
@@ -17,16 +17,21 @@ function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
     previousTime = null;
     onPhase(next);
   }
-  function startFilm() {
+  function startFilm(warm = false) {
     const current = generation;
-    requestedPlay = true;
+    if (warm) warmup = 'pending';
     film.play().then(() => {
-      if (current === generation && phase === 'portrait' && !document.hidden && !film.paused) enter('pass');
+      if (warm && current === generation && phase === 'portrait' && !document.hidden) {
+        // The native decoder may advance before its playing promise resolves.
+        // Rewind this covered warm-up so the reveal has the original first frame.
+        film.pause();
+        if (film.currentTime > 0) film.currentTime = 0;
+        warmup = 'rewound';
+      }
     }).catch(error => {
       if (current !== generation || document.hidden || !film.paused) return;
-      if (error.name === 'AbortError') { requestedPlay = false; return; }
-      playBlocked = true;
-      if (phase === 'pass') manual = film.readyState >= 2 ? 'seek' : 'stills';
+      if (phase === 'portrait') warmup = error.name === 'AbortError' ? '' : 'blocked';
+      else if (phase === 'pass' && error.name !== 'AbortError') manual = film.readyState >= 2 ? 'seek' : 'stills';
     });
   }
   function openingBuffered() {
@@ -61,18 +66,22 @@ function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
       }
     } else if (phase === 'portrait') {
       if (elapsed >= portraitHold) {
-        if (openingBuffered() || (playBlocked && film.readyState >= 2)) {
+        const firstFrame = !film.seeking && film.readyState >= 2;
+        if (warmup === 'rewound' && firstFrame) {
+          // Give the compositor one paint with the paused, decoded first frame.
+          warmup = 'ready';
+        } else if (warmup !== 'pending' && (openingBuffered() || ((warmup === 'ready' || warmup === 'blocked') && firstFrame))) {
           enter('pass');
-          if (playBlocked) manual = 'seek';
-          else if (!requestedPlay) startFilm();
+          if (warmup === 'blocked') manual = 'seek';
+          else startFilm();
         } else if (film.error || elapsed >= portraitHold + 7000) {
           film.pause();
           manual = 'stills';
           enter('pass');
-        } else if (!requestedPlay) {
+        } else if (!warmup) {
           // A cellular browser may suspend a paused video after its first
           // range probe. Request real playback while the portrait covers it.
-          startFilm();
+          startFilm(true);
         }
       }
     } else if (phase === 'pass') {
@@ -110,7 +119,7 @@ function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
   function play(reduceMotion = false) {
     stop();
     quiet = reduceMotion;
-    requestedPlay = playBlocked = false;
+    warmup = '';
     stalled = lastMediaTime = manualPosition = 0;
     manual = '';
     awaitingPlate = true;
@@ -129,7 +138,7 @@ function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
     previousTime = null;
     if (document.hidden) {
       film.pause();
-      if (phase === 'portrait' && !playBlocked) requestedPlay = false;
+      if (phase === 'portrait' && warmup === 'pending') warmup = '';
     }
     else {
       if (phase === 'pass' && !manual) startFilm();

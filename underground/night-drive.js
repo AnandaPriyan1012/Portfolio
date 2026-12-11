@@ -174,6 +174,7 @@
     }
     flight.u = replaying ? 0 : 1;
     flight.last = 0;
+    if (replaying && flight.filmed && filmStatus === 'ready' && cliffFilm.canPlayMotion()) cliffFilm.show(0,1);
     schedule();
   });
 
