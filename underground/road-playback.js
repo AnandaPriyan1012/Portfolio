@@ -188,8 +188,12 @@
       const photographReady = still?.complete && still.naturalWidth;
       const arrivalStill = arrived && (photographReady || !video.hasAttribute('src') && !still?.complete);
       if ((lowMotion || arrivalStill) && video.hasAttribute('src')) {
-        if (!lowMotion && video.src.startsWith('blob:')) stopCruise();
-        else discardVideo();
+        if (!lowMotion && video.src.startsWith('blob:')) {
+          stopCruise();
+          // Keep the final decoded coast frame under the incoming cliff take.
+          // Avoid rasterizing a full still atlas on the exact frame of the cut.
+          if (viewport.dataset.layer === 'film' && shown > .95) return layer('film',shown);
+        } else discardVideo();
       }
       if (!lowMotion && !arrivalStill) {
         prepareSheet();
@@ -213,8 +217,8 @@
         if (!sequential || !followScroll(p)) seek();
         // Keep the full-quality decoded frame during a short local seek.
         // A slow decoder or a jump across rooms still gets the swipe sheet.
-        const localSeek = video.seeking && video.src.startsWith('blob:') && performance.now()-seekStart < 95;
-        if (shown !== null && Math.abs(shown-p) < (localSeek ? 24/lastFrame : sheetReady ? 2/lastFrame : .12)) {
+        const localSeek = video.src.startsWith('blob:') && performance.now()-seekStart < 95;
+        if (shown !== null && (cruising || Math.abs(shown-p) < (localSeek ? 24/lastFrame : sheetReady ? 2/lastFrame : .12))) {
           return layer('film',shown);
         }
         // The small sheet samples every third film frame. A slow decoder can
