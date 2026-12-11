@@ -8,7 +8,7 @@
     const video = viewport.querySelector('.road-recording');
     const photograph = viewport.querySelector('.road-photograph');
     let profile = '', still, requested = 0, shown = null, failed = false;
-    let fitWidth = 0, fitHeight = 0;
+    let fitWidth = 0, fitHeight = 0, shownStill = -1;
     function discardVideo() {
       if (video.hasAttribute('src')) {
         video.pause();
@@ -28,6 +28,7 @@
       if (profile !== next) {
         discardVideo();
         profile = next;
+        shownStill = -1;
         delete viewport.dataset.layer;
         still = new Image();
         const url = new URL('road-stills-' + profile + '.webp',media).href;
@@ -67,9 +68,14 @@
     video.addEventListener('error', () => {
       if (video.hasAttribute('src')) { failed = true; shown = null; schedule(); }
     });
-    function display(p, stillIndex, stillProgress, lowMotion) {
-      if (lowMotion && video.hasAttribute('src')) discardVideo();
-      if (!lowMotion && !failed) {
+    function display(p, stillIndex, stillProgress, lowMotion, arrived = false) {
+      // The last photographed stop is also the first frame of the cliff take.
+      // Release the street decoder when the camera changes, including in-flight
+      // byte ranges from a fast scroll to the coast.
+      const photographReady = still?.complete && still.naturalWidth;
+      const arrivalStill = arrived && (photographReady || !video.hasAttribute('src') && !still?.complete);
+      if ((lowMotion || arrivalStill) && video.hasAttribute('src')) discardVideo();
+      if (!lowMotion && !arrivalStill && !failed) {
         requested = Math.max(0, Math.min(lastFrame, Math.round(p*lastFrame)));
         if (!video.hasAttribute('src')) {
           video.preload = 'auto';
@@ -77,13 +83,16 @@
         }
         seek();
         if (shown !== null && Math.abs(shown-p) < .12) {
-          viewport.dataset.layer = 'film';
+          if (viewport.dataset.layer !== 'film') viewport.dataset.layer = 'film';
           return shown;
         }
       }
-      if (still?.complete && still.naturalWidth) {
-        photograph.style.backgroundPosition = (stillIndex%3*50) + '% ' + (Math.floor(stillIndex/3)*50) + '%';
-        viewport.dataset.layer = 'stills';
+      if (photographReady) {
+        if (shownStill !== stillIndex) {
+          shownStill = stillIndex;
+          photograph.style.backgroundPosition = (stillIndex%3*50) + '% ' + (Math.floor(stillIndex/3)*50) + '%';
+        }
+        if (viewport.dataset.layer !== 'stills') viewport.dataset.layer = 'stills';
         return stillProgress;
       }
       delete viewport.dataset.layer;

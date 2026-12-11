@@ -8,7 +8,7 @@ function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
   const lampPoses = [.37, .61, .90];
   let nextPose = 0, quiet = false, awaitingPlate = true;
   let phase = '', frame = 0, elapsed = 0, previousTime = null, lamps;
-  let stalled = 0, lastMediaTime = 0, manual = false, manualPosition = 0;
+  let stalled = 0, lastMediaTime = 0, manual = '', manualPosition = 0;
   let generation = 0;
 
   function enter(next) {
@@ -20,15 +20,27 @@ function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
   function startFilm() {
     const current = generation;
     film.play().catch(() => {
-      if (current === generation && phase === 'pass' && !document.hidden && film.paused) manual = true;
+      if (current === generation && phase === 'pass' && !document.hidden && film.paused) {
+        manual = film.readyState >= 2 ? 'seek' : 'stills';
+      }
     });
+  }
+  function openingBuffered() {
+    if (film.readyState < 2 || film.seeking) return false;
+    const need = Math.min(1.1, film.duration || 1.1);
+    for (let i = 0; i < film.buffered.length; i++) {
+      if (film.buffered.start(i) < .09 && film.buffered.end(i) >= need) return true;
+    }
+    return film.readyState >= 3 && !film.buffered.length;
   }
   function tick(now) {
     frame = 0;
     if (!phase || document.hidden) return;
     const delta = previousTime === null ? 0 : now - previousTime;
     previousTime = now;
-    elapsed += delta;
+    // A blocked main thread or a newly foregrounded tab must not use up
+    // the dot morph, wink or portrait hold while those frames are invisible.
+    elapsed += Math.min(delta, 80);
     if (phase === 'eyes') {
       // If the connection is unusually slow, wait with both lamps open before
       // the wink. Once it starts, the decoded photograph is ready to fly in.
@@ -45,23 +57,29 @@ function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
       }
     } else if (phase === 'portrait') {
       if (elapsed >= portraitHold) {
-        enter('pass');
-        if (film.readyState) film.currentTime = 0;
-        startFilm();
+        const ready = openingBuffered();
+        if (ready || film.error || elapsed >= portraitHold + 7000) {
+          if (!ready) manual = 'stills';
+          enter('pass');
+          if (!manual) startFilm();
+        }
       }
     } else if (phase === 'pass') {
       const mediaTime = film.currentTime;
       const mediaPosition = Number.isFinite(film.duration) && film.duration > 0 ? mediaTime / film.duration : 0;
       stalled = mediaTime > lastMediaTime + .001 ? 0 : stalled + delta;
       lastMediaTime = mediaTime;
-      if (!manual && (film.error || stalled > 1500)) {
-        manual = true;
+      if (!manual && (film.error || stalled > 7000)) {
+        manual = 'stills';
         manualPosition = mediaPosition;
         film.pause();
       }
-      if (manual) manualPosition = Math.min(1, Math.max(manualPosition, mediaPosition) + delta / passDuration);
+      if (manual === 'seek' && stalled > 3500) manual = 'stills';
+      if (manual === 'stills' || (manual === 'seek' && !film.seeking && film.readyState >= 2)) {
+        manualPosition = Math.min(1, Math.max(manualPosition, mediaPosition) + Math.min(delta, 80) / passDuration);
+      }
       const position = manual ? manualPosition : mediaPosition;
-      const fade = Math.min(1, elapsed / 820);
+      const fade = Math.min(1, position * passDuration / 820);
       paintPass(position, fade * fade * (3 - 2 * fade), manual);
       if (position >= 1 || (!manual && film.ended)) { finish(); return; }
     }
@@ -82,10 +100,11 @@ function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
     stop();
     quiet = reduceMotion;
     stalled = lastMediaTime = manualPosition = 0;
-    manual = false;
+    manual = '';
     awaitingPlate = true;
     nextPose = 0;
     enter('eyes');
+    if (film.readyState >= 1 && film.currentTime > 0) film.currentTime = 0;
     if (!lamps) {
       try { lamps = createHeadlightScreen(); } catch { lamps = null; }
     }

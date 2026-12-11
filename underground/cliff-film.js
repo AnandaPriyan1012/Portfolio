@@ -6,6 +6,41 @@
   const media = new URL('garage/art/', document.currentScript.src);
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const lowData = matchMedia('(prefers-reduced-data: reduce)');
+  let localVideoSupport;
+  function supportsLocalVideo() {
+    if (localVideoSupport) return localVideoSupport;
+    // Some mobile media backends advertise H.264 support but accept only HTTP
+    // video URLs. Test two tiny frames before choosing how to fetch the take.
+    localVideoSupport = new Promise(resolve => {
+      const controller = new AbortController();
+      const probe = document.createElement('video');
+      let url;
+      function finish(supported) {
+        clearTimeout(deadline);
+        controller.abort();
+        probe.onloadeddata = probe.onerror = null;
+        probe.removeAttribute('src');
+        probe.load();
+        if (url) URL.revokeObjectURL(url);
+        resolve(supported);
+      }
+      const deadline = setTimeout(() => finish(false),1500);
+      probe.muted = probe.playsInline = true;
+      probe.preload = 'auto';
+      probe.onloadeddata = () => finish(true);
+      probe.onerror = () => finish(false);
+      fetch(new URL('decoder-check.mp4',media),{signal:controller.signal})
+        .then(response => {
+          if (!response.ok) throw new Error('Decoder check unavailable');
+          return response.blob();
+        }).then(blob => {
+          if (controller.signal.aborted) return;
+          url = URL.createObjectURL(blob);
+          probe.src = url;
+        }).catch(() => { if (!controller.signal.aborted) finish(false); });
+    });
+    return localVideoSupport;
+  }
 
   window.createCliffFilm = function createCliffFilm(host, duration = 7) {
     let current, active = false, covered = false, progress = 0, direction = 0;
@@ -58,18 +93,20 @@
         host.style.visibility = 'visible';
       }
     }
-    function prepare(still = motion.matches, explicit = false) {
+    function prepare(still = motion.matches, explicit = false, retry = false) {
       requestedStill = Boolean(still);
       explicitlyPlaying = explicit && !requestedStill;
       const saveData = lowData.matches || navigator.connection?.saveData === true;
       const name = profile(), low = requestedStill || ((motion.matches || saveData) && !explicitlyPlaying);
-      if (current && current.name === name && current.still === low) return current.ready;
+      if (!retry && current && current.name === name && current.still === low) return current.ready;
       const previous = current;
+      previous?.cancel?.();
       if (previous?.video) {
         previous.video.pause();
         previous.video.removeAttribute('src');
         previous.video.load();
       }
+      if (previous?.localURL) URL.revokeObjectURL(previous.localURL);
       const state = current = {name, still:low, decoded:false, starting:false, blocked:false, failed:false};
       const image = state.image = new Image();
       image.alt = '';
@@ -95,36 +132,84 @@
       video.disablePictureInPicture = true;
       video.tabIndex = -1;
       host.append(video);
+      const source = new URL('cliff-' + name + '.mp4', media).href;
+      // Mobile range requests can compete with the road film, even when the
+      // first frame has decoded. Stage one complete take before it goes on screen.
+      const stageFile = name === 'tall' || matchMedia('(pointer: coarse)').matches;
+      const controller = new AbortController();
       state.ready = new Promise(resolve => {
-        let settled = false;
-        const done = ok => {
+        let settled = false, usingLocalFile = false;
+        let timeout;
+        function done(ok) {
           if (settled) return;
           settled = true;
           clearTimeout(timeout);
           resolve(current === state && ok);
+        }
+        state.cancel = () => {
+          controller.abort();
+          done(false);
         };
-        // A platform may suppress video loads until a gesture. The photograph
-        // still gives direct contact links and reduced-data visitors a destination.
-        const timeout = setTimeout(() => {
-          state.decoded = video.readyState >= 2;
-          state.failed = !state.decoded;
-          posterReady.then(done);
-          if (current === state) present();
-        }, 4800);
-        video.addEventListener('loadeddata', () => {
-          state.decoded = true;
-          state.failed = false;
-          done(true);
-          if (current === state) present();
-        }, {once:true});
-        video.addEventListener('error', () => {
+        function fail() {
+          if (current !== state || state.failed) return;
           state.failed = true;
+          controller.abort();
           posterReady.then(done);
           if (current === state) present();
-        }, {once:true});
+        }
+        function acceptVideo() {
+          if (current !== state || state.failed || video.readyState < 2) return;
+          state.decoded = true;
+          done(true);
+          present();
+        }
+        function checkBuffer() {
+          if (settled || video.readyState < 2) return;
+          if (stageFile && !usingLocalFile) {
+            const range = video.buffered;
+            if (!range.length || range.start(0) > .05 || range.end(0) < Math.min(2.5, duration)) return;
+          }
+          acceptVideo();
+        }
+        function failedSource() {
+          if (current !== state || controller.signal.aborted) return;
+          if (usingLocalFile && !settled) {
+            // Some WebKit media backends only decode HTTP sources. Give the
+            // same take to the native player before offering a manual replay.
+            loadVideo(source);
+            URL.revokeObjectURL(state.localURL);
+            state.localURL = null;
+          } else fail();
+        }
+        function loadVideo(url, localFile = false) {
+          usingLocalFile = localFile;
+          clearTimeout(timeout);
+          timeout = setTimeout(() => {
+            if (video.readyState >= 2) acceptVideo();
+            else failedSource();
+          },6500);
+          video.src = url;
+        }
+        for (const event of ['loadeddata','progress','canplaythrough']) video.addEventListener(event,checkBuffer);
+        video.addEventListener('error', failedSource);
         video.addEventListener('seeked', () => { if (current === state) present(); });
+        if (!stageFile) { loadVideo(source); return; }
+        timeout = setTimeout(fail, 30000);
+        supportsLocalVideo().then(async supported => {
+          if (controller.signal.aborted || current !== state) return;
+          if (!supported) { loadVideo(source); return; }
+          try {
+            const response = await fetch(source,{signal:controller.signal});
+            if (!response.ok) throw new Error('Film unavailable');
+            const blob = await response.blob();
+            if (controller.signal.aborted || current !== state) return;
+            state.localURL = URL.createObjectURL(blob);
+            loadVideo(state.localURL,true);
+          } catch {
+            if (!controller.signal.aborted && current === state) loadVideo(source);
+          }
+        });
       });
-      video.src = new URL('cliff-' + name + '.mp4', media).href;
       return state.ready;
     }
     function show(value, travel = 1, contactCovered = false) {

@@ -41,7 +41,8 @@
   const fullOpening = new URLSearchParams(location.search).get('opening') === 'full';
   const clamp = value => Math.max(0, Math.min(1, value));
   let road, frame = 0, current = -1, stops = [], lastHash = '', staticView = false;
-  let stageSize, visibleRoutePosition;
+  let stageSize, routeBounds, visibleRoutePosition;
+  let projectedFrame = '';
   let medium = '';
   const flightDuration = 7000;
   const contactDissolve = 1400;
@@ -53,15 +54,15 @@
   function viewportSize() {
     return stageSize ??= {width:stage.clientWidth, height:stage.clientHeight || innerHeight};
   }
-  function prepareFlight(still, explicit = false) {
+  function prepareFlight(still, explicit = false, retry = false) {
     const {width,height} = viewportSize();
     const setup = (width < height * .87 ? 'tall' : 'wide') + (still ? '-still' : '-film');
-    if (setup === filmSetup) return;
+    if (!retry && setup === filmSetup) return;
     filmSetup = setup;
     filmStatus = 'pending';
     cliffFilm ??= window.createCliffFilm?.(flightLayer, flightDuration / 1000);
     if (!cliffFilm) { filmStatus = 'unavailable'; return; }
-    const request = cliffFilm.prepare(still,explicit);
+    const request = cliffFilm.prepare(still,explicit || fullOpening || location.hash === '#finale',retry);
     filmRequest = request;
     function settle(ready) {
       if (request !== filmRequest) return;
@@ -154,10 +155,10 @@
       cliffFilm?.show(flight.u, flight.u < 1 && !held ? 1 : 0, flight.u === 1);
     }
     const phase = flight.u === 1 ? 'held' : 'playing';
-    const label = phase === 'playing' ? 'Skip cinematic' : quiet || skipArrival ? 'Play the jump' : 'Replay the jump';
+    const label = phase === 'playing' ? 'Skip cinematic' : photoOnly || quiet || skipArrival ? 'Play the jump' : 'Replay the jump';
     if (arrival.dataset.shot !== phase) arrival.dataset.shot = phase;
     if (flightButton.textContent !== label) flightButton.textContent = label;
-    flightButton.hidden = photoOnly;
+    flightButton.hidden = false;
     if (flight.u < 1 && !held) schedule();
   }
   flightButton.addEventListener('click', () => {
@@ -165,6 +166,9 @@
     const replaying = flight.u >= 1;
     skipArrival = !replaying && flight.filmed && filmStatus === 'pending';
     flight.requestedMotion = replaying;
+    if (replaying && flight.filmed && filmSetup?.endsWith('-film') && !cliffFilm?.canPlayMotion()) {
+      prepareFlight(false,true,true);
+    }
     flight.u = replaying ? 0 : 1;
     flight.last = 0;
     schedule();
@@ -270,9 +274,12 @@
 
   // The dissolve takes place while the garage camera is still pinned in its doorway.
   function bounds() {
+    if (routeBounds) return routeBounds;
     const {height:viewport} = viewportSize();
     const start = route.offsetTop - viewport * 1.42;
-    return {start, span:Math.max(1, route.offsetTop + route.offsetHeight - viewport - start), viewport};
+    const measured = {start, span:Math.max(1, route.offsetHeight + viewport * .42), viewport};
+    if (window.ResizeObserver) routeBounds = measured;
+    return measured;
   }
   function progress() {
     const {start, span} = bounds();
@@ -318,6 +325,8 @@
     if (!road && !staticView) {
       road = window.createGalleryRoad?.(canvas, schedule);
       if (!road) { useStaticView(); return; }
+      // The stable caption is the corresponding link in keyboard order.
+      boards.forEach(board => { board.tabIndex = -1; });
       road.position(0);
     }
     if (road) {
@@ -346,14 +355,15 @@
     const {start, span, viewport} = layout;
     const fade = stageOpacity(layout);
     const p = clamp((scrollY - start) / span);
-    const isStill = (reduced.matches && !fullOpening) || lowData.matches || navigator.connection?.saveData;
-    const quietFlight = reduced.matches || lowData.matches || Boolean(navigator.connection?.saveData);
+    const isStill = !fullOpening && (reduced.matches || lowData.matches || Boolean(navigator.connection?.saveData));
+    const quietFlight = isStill && location.hash !== '#finale';
     const arrived = p >= arrivalProgress;
     visibleRoutePosition = fade >= .96 ? p : undefined;
     if (flight && arrived && fade > 0 && !stage.hasAttribute('data-loading')) { paintFlight(now,quietFlight); return; }
     if (!arrived) endFlight();
     if (!road && scrollY >= start - viewport * .5) prepare();
     if (!road || fade === 0) {
+      projectedFrame = '';
       if (!staticView) cinema?.setNearby(false, false, false);
       window.APDriveRoad?.leave();
       delete stage.dataset.native;
@@ -384,9 +394,10 @@
       }
     }
     stage.toggleAttribute('data-native',native);
+    let displayed;
     if (!native) {
       const parked = arrived ? 1 : stops[index];
-      const displayed = playback.display(p, arrived ? boards.length : index, parked, isStill);
+      displayed = playback.display(p, arrived ? boards.length : index, parked, isStill, arrived);
       if (playback.unavailable(isStill)) { useStaticView(); return; }
       // Only the real exit shot is visible while the tunnel frames decode.
       stage.toggleAttribute('data-loading', displayed === null);
@@ -395,7 +406,8 @@
       stage.removeAttribute('data-loading');
     }
     presentStage(fade,p);
-    const warmFlight = native ? p > .85 && !window.APDriveRoad.hasCoastBudget() : p > .80;
+    // Use the last two project stops to stage the short film before the cliff.
+    const warmFlight = native ? p > .85 && !window.APDriveRoad.hasCoastBudget() : p >= stops[stops.length - 2];
     if (warmFlight && !arrived) prepareFlight(quietFlight);
     const warmSeat = !native && index===1 && fade>=.96 && !warmed && !isStill;
     if (warmSeat && !warming && seatPlayer) warming = setTimeout(() => {
@@ -403,18 +415,30 @@
       if (!seat) { warmed = true; prepareProjector()?.prepare(); }
     }, 420);
     if (!warmSeat && warming) { clearTimeout(warming); warming=0; }
+    // A video seek can span several scroll events. Keep the hit areas and
+    // Vantara screen on the actual displayed frame until a new one arrives.
+    const key = native || displayed == null ? '' :
+      [displayed, playback.progress(), index, fade >= .96, isStill, arrived].join('/');
+    if (!key || projectedFrame !== key) paintBoards(index, fade >= .96, isStill, arrived, native);
+    projectedFrame = key;
+    setCaption(index);
+    caption.hidden = arrived || (!isStill && p > stops[stops.length-1] + .045);
+    arrival.hidden = !arrived;
+    meter.style.transform = 'scaleX(' + p + ')';
+    if (arrived) paintFlight(now,quietFlight);
+  }
+  function paintBoards(index, fullyVisible, isStill, arrived, native) {
     for (const [i, board] of boards.entries()) {
       const s = road.station(i);
       const visible = s.visible && s.opacity > .01 && (!isStill || i === index) && !arrived;
       const near = visible && s.focus > .23;
       if (board === cinemaBoard) {
-        const focused = fade >= .96 && index === i && near;
+        const focused = fullyVisible && index === i && near;
         cinema?.placeScreen(visible && !native ? road.screen() : null, s, playback.progress());
-        cinema?.setNearby(visible && fade >= .96 && s.depth < 24 && s.depth > 3, focused, visible);
+        cinema?.setNearby(visible && fullyVisible && s.depth < 24 && s.depth > 3, focused, visible);
       }
       board.style.visibility = visible ? 'visible' : 'hidden';
-      board.setAttribute('aria-hidden', String(!near));
-      board.tabIndex = -1; // The stable caption is the same link in the keyboard order.
+      if (board.getAttribute('aria-hidden') !== String(!near)) board.setAttribute('aria-hidden', String(!near));
       board.toggleAttribute('data-near', near);
       if (!visible) continue;
       board.style.width = s.width.toFixed(2) + 'px';
@@ -422,11 +446,6 @@
       board.style.opacity = String(s.opacity);
       board.style.transform = s.transform;
     }
-    setCaption(index);
-    caption.hidden = arrived || (!isStill && p > stops[stops.length-1] + .045);
-    arrival.hidden = !arrived;
-    meter.style.transform = 'scaleX(' + p + ')';
-    if (arrived) paintFlight(now,quietFlight);
   }
   function presentStage(fade,p) {
     shadeCoastApproach(p);
@@ -511,6 +530,8 @@
     const before = stageSize;
     const position = seat?.p ?? visibleRoutePosition;
     stageSize = null;
+    routeBounds = null;
+    projectedFrame = '';
     if (road) {
       const {width,height} = viewportSize();
       if (before && (width !== before.width || height !== before.height) && position !== undefined) {
@@ -521,6 +542,11 @@
       prepare();
     }
     schedule();
+  }
+  if (window.ResizeObserver) {
+    const track = new ResizeObserver(() => { routeBounds = null; schedule(); });
+    track.observe(route);
+    track.observe(document.getElementById('drive'));
   }
   if (window.ResizeObserver) new ResizeObserver(([entry]) => {
     const {width,height} = entry.contentRect;

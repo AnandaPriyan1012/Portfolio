@@ -28,8 +28,11 @@ html[data-opening-lock] .drive-frame{touch-action:pinch-zoom}
   .garage-practicals i:nth-child(3){left:37.4%;top:80.9%;width:10.6%;height:11.6%}
   .garage-practicals i:nth-child(4){left:81.6%;top:80.2%;width:12.4%;height:11%}
 }
-.drive-intro[data-portrait-shot] .garage-practicals i{display:block;animation:portrait-practicals 2.4s ease-in-out both}
+.drive-intro[data-portrait-shot] .garage-practicals i{display:block;animation:portrait-practicals 2.4s ease-in-out infinite}
+.drive-intro[data-portrait-shot] .garage-practicals i:nth-child(n+3){animation-name:portrait-reflections}
+.drive-intro[data-portrait-shot] .garage-practicals i:nth-child(even){animation-delay:-.14s}
 @keyframes portrait-practicals{0%,100%{opacity:0}38%{opacity:.16}60%{opacity:.08}78%{opacity:.15}}
+@keyframes portrait-reflections{0%,100%{opacity:.03;transform:translate(-50%,-50%) scale(.97,.98)}42%{opacity:.18;transform:translate(-49%,-50%) scale(1.07,1.04)}71%{opacity:.07;transform:translate(-50.5%,-50%) scale(1.02,.97)}}
 .garage-cover{border:0;opacity:0;pointer-events:none}
 .garage-cover[data-scene]{opacity:1}
 .parked-pass,.departure-film{opacity:0;z-index:1;pointer-events:none;object-position:75% center}
@@ -52,5 +55,10 @@ html[data-opening-lock] .drive-frame{touch-action:pinch-zoom}
 .opening-options .parked-rev{padding-inline:.8em;border:1px solid #ffffff70;border-radius:3px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .opening-options .parked-rev[aria-pressed="true"]{background:#faf9ef;color:#0a0a0b;text-shadow:none;border-color:#faf9ef}
 .opening-options{max-width:calc(100% - 32px);justify-content:flex-end;flex-wrap:wrap;column-gap:clamp(9px,2vw,20px);row-gap:0}
-@media(prefers-reduced-motion:reduce){#openingEyes{transition:none}}
+.drive-intro[data-stills] #openingEyes{transition:none}
+@media(prefers-reduced-motion:reduce){
+  /* The full-opening control explicitly opts the garage into its authored motion. */
+  .drive-intro[data-scroll] #openingEyes{transition-duration:.54s!important}
+  .drive-intro[data-scroll][data-portrait-shot] :is(.garage-poster,.garage-practicals i){animation-duration:2.4s!important}
+}
 @media print{.drive-intro{display:none}}
