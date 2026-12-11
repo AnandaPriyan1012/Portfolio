@@ -122,6 +122,7 @@
     video.addEventListener('seeked', presentFrame);
     // Sample only the projected film. Native timeupdates stop with playback.
     video.addEventListener('timeupdate', () => {
+      if (!video.requestVideoFrameCallback && !screen.hasAttribute('data-projecting')) showFrame();
       const now = performance.now();
       if (!sampleEnabled || !nearby || motion.matches || video.paused || video.readyState < 2 ||
           now - lastLightSample < 390 || !screen.hasAttribute('data-projecting')) return;
