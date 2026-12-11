@@ -50,11 +50,12 @@
   <script src="headlights.js" defer></script>
   <script src="drive-opening.js" defer></script>
 </head>
-<body><a class="skip" href="#work">Skip to work</a><section id="drive" class="drive-intro" aria-label="Ananda Priyan’s opening portrait">
+<body><a class="skip" href="#work">Skip to work</a><section id="drive" class="drive-intro" aria-label="Ananda Priyan’s underground garage and M4 departure">
   <span id="garage-cover" aria-hidden="true"></span>
   <div class="drive-frame">
     <picture class="garage-poster"><source media="(max-aspect-ratio:94/100)" data-srcset="garage/original/cover-portrait.webp"><img data-src="garage/original/cover-wide.webp" alt="Ananda Priyan beside the matte-black M4 in his underground garage."></picture>
-    <iframe class="garage-cover" data-src="garage/?cinematic&amp;native" title="Parked portrait of Ananda Priyan and the M4" tabindex="-1" aria-hidden="true" inert></iframe>
+    <iframe class="garage-cover" data-src="garage/?cinematic&amp;native" title="Ananda Priyan and the M4 leaving the garage" tabindex="-1" aria-hidden="true" inert></iframe>
+    <video class="departure-film" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
     <noscript>
       <style>
         .drive-frame > :is(.garage-cover, .garage-poster), #openingEyes { display: none; }
@@ -69,10 +70,11 @@
   <path fill-rule="evenodd" d="M0 100 64 0H101L87 46 101 33 77 100H53L59 79H40L27 100ZM53 58H65L74 25ZM108 0H153L164 14 150 57 133 70H116L106 100H84L112 20 99 31ZM130 21 120 49H131L136 45 143 25 140 21Z"/>
 </svg>
 </template>
-    <nav class="portrait-links" aria-label="Opening portrait">
-      <a class="opening-drive" href="garage/?drive">Drive the M4 <span aria-hidden="true">↗</span></a>
+    <nav class="portrait-links" aria-label="Opening navigation">
+      <a class="opening-drive" href="garage/?drive">Explore the garage <span aria-hidden="true">↗</span></a>
       <a class="opening-skip" id="drive-skip" href="#work">Work <span aria-hidden="true">↓</span></a>
     </nav>
+    <button class="departure-sound" type="button" aria-label="Engine sound" aria-pressed="false" hidden>Sound off</button>
   </div>
 </section>
 <div class="page" id="top">

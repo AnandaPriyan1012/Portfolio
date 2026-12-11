@@ -3,6 +3,10 @@
   const portrait = section.querySelector('.garage-cover');
   const poster = section.querySelector('.garage-poster');
   const eyes = section.querySelector('#openingEyes');
+  const stage = section.querySelector('.drive-frame');
+  const film = section.querySelector('.departure-film');
+  const tall = matchMedia('(max-aspect-ratio: 94/100)');
+  const soundButton = section.querySelector('.departure-sound');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const reducedData = matchMedia('(prefers-reduced-data: reduce)');
   const saveData = () => reducedData.matches || navigator.connection?.saveData;
@@ -13,6 +17,119 @@
   const outfitKey = 'ap-underground.look.v1';
   let updateLook = true;
   let frame = 0, deadline = 0, opening, finished = false, lastY = window.scrollY;
+  let driveFrame = 0, driveProgress = 0, lastScenePosition = -1, lastAudioY = window.scrollY;
+  let bridge, sceneState = 'idle', sceneVisible = false;
+  let audioContext, audio, soundOn = false, soundChange = 0;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  const clamp = value => Math.max(0, Math.min(1, value));
+
+  function soundLabel() {
+    soundButton.hidden = !AudioContextClass || !section.hasAttribute('data-scroll');
+    soundButton.setAttribute('aria-pressed', String(soundOn));
+    soundButton.textContent = soundOn ? 'Sound on' : 'Sound off';
+  }
+  function mute() {
+    const change = ++soundChange;
+    soundOn = false;
+    audio?.end();
+    audio = null;
+    if (audioContext) setTimeout(() => {
+      if (change === soundChange) audioContext.suspend().catch(() => {});
+    }, 110);
+    soundLabel();
+  }
+  soundButton.addEventListener('click', async () => {
+    if (soundOn) { mute(); return; }
+    const change = ++soundChange;
+    soundOn = true;
+    soundLabel();
+    try {
+      audioContext ??= new AudioContextClass({latencyHint:'interactive'});
+      const [{connectDeparture}] = await Promise.all([
+        import('./garage/original/drive-sound.js'), audioContext.resume()
+      ]);
+      if (change === soundChange) audio = connectDeparture(audioContext, driveProgress * 1.60);
+    } catch {
+      if (change === soundChange) mute();
+    }
+  });
+
+  function scheduleDrive() {
+    if (!driveFrame) driveFrame = requestAnimationFrame(paintDrive);
+  }
+  function seekFilm() {
+    if (!Number.isFinite(film.duration) || film.seeking) return;
+    const time = driveProgress * Math.max(0, film.duration - 1 / 24);
+    if (Math.abs(film.currentTime - time) >= 1 / 48) film.currentTime = time;
+  }
+  film.addEventListener('loadedmetadata', seekFilm);
+  film.addEventListener('seeked', seekFilm);
+  function showFilm(opacity) {
+    const source = 'garage/art/departure-' + (tall.matches ? 'tall' : 'wide');
+    if (film.getAttribute('src') !== source + '.mp4') {
+      film.poster = source + '.webp';
+      film.src = source + '.mp4';
+      film.load();
+    }
+    seekFilm();
+    film.style.opacity = String(opacity);
+  }
+  function prepareScene() {
+    if (!bridge || sceneState !== 'idle' || /2g|3g/.test(navigator.connection?.effectiveType || '')) return;
+    sceneState = 'loading';
+    bridge.prepare().then(() => {
+      if (sceneState === 'loading') sceneState = 'ready';
+      scheduleDrive();
+    }).catch(() => { sceneState = 'failed'; scheduleDrive(); });
+  }
+  function showCover() {
+    if (sceneVisible) bridge.cover();
+    sceneVisible = false;
+    lastScenePosition = -1;
+    bridge?.animatePortrait(true);
+    delete portrait.dataset.scene;
+    delete section.dataset.driving;
+    film.style.opacity = '0';
+  }
+  function paintDrive() {
+    driveFrame = 0;
+    const box = section.getBoundingClientRect();
+    const distance = Math.max(1, section.offsetHeight - stage.offsetHeight);
+    const progress = clamp(-box.top / distance);
+    const active = section.hasAttribute('data-scroll');
+    const visible = box.bottom > 1 && box.top < innerHeight && !document.hidden && !document.querySelector('dialog[open]');
+    driveProgress = active ? clamp((progress - .055) / .945) : 0;
+    const u = driveProgress * 1.60;
+    if (audio) {
+      if (!visible || !active || u <= .36) audio.park(u);
+      else if (lastAudioY !== window.scrollY) audio.drive(u);
+    }
+    lastAudioY = window.scrollY;
+    if (!active || !progress) { showCover(); return; }
+    // A deep link can open the issue while the portrait is still unmounted.
+    if (!visible || !poster.querySelector('img[src]') || !eyes.hidden) return;
+    const dissolve = clamp(progress / .075);
+    section.toggleAttribute('data-driving', dissolve === 1);
+    prepareScene();
+    if (sceneState === 'ready') {
+      if (!sceneVisible || u !== lastScenePosition) bridge.show(u);
+      bridge.blend(dissolve);
+      sceneVisible = true;
+      lastScenePosition = u;
+      portrait.dataset.scene = '';
+      film.style.opacity = '0';
+    } else {
+      // Both the film and the live scene follow the same camera and scroll position.
+      showFilm(dissolve);
+      bridge?.animatePortrait(dissolve < 1);
+    }
+  }
+  function syncTravel() {
+    section.toggleAttribute('data-scroll', !reduced.matches && !saveData());
+    if (!section.hasAttribute('data-scroll') && soundOn) mute();
+    soundLabel();
+    scheduleDrive();
+  }
 
   function canSeePortrait() {
     if (document.querySelector('dialog[open]')) return false;
@@ -43,6 +160,15 @@
   portrait.addEventListener('load', () => {
     const liveStage = portrait.contentDocument?.getElementById('stage');
     if (!liveStage) return;
+    bridge = portrait.contentWindow.apGarageDrive;
+    portrait.contentWindow.addEventListener('ap-drive-context-lost', () => {
+      if (sceneVisible) bridge.cover();
+      sceneState = 'failed';
+      sceneVisible = false;
+      delete portrait.dataset.scene;
+      scheduleDrive();
+    });
+    scheduleDrive();
     // This photographic foreground changes from a combined person/car mask
     // to the car mask when the live figure is ready. Keep its clip composited
     // in Chromium so the full photograph cannot cover the name and plate.
@@ -72,6 +198,7 @@
     function showPortrait() {
       eyes.hidden = true;
       if (poster.querySelector('img').hasAttribute('src') && canSeePortrait()) mountPortrait();
+      scheduleDrive();
     }
     if (reduced.matches) showPortrait();
     else setTimeout(showPortrait, 300);
@@ -103,6 +230,7 @@
     if (y > 0) finishIntro();
     if (y < lastY && (updateLook || !portrait.hasAttribute('src')) && canSeePortrait()) mountPortrait();
     lastY = y;
+    scheduleDrive();
   }, {passive:true});
   window.addEventListener('hashchange', () => {
     if (coverHash()) mountPortrait();
@@ -111,7 +239,20 @@
   reduced.addEventListener('change', () => {
     if (reduced.matches) finishIntro();
     else if (poster.querySelector('img').hasAttribute('src')) mountPortrait();
+    syncTravel();
   });
+  reducedData.addEventListener('change', syncTravel);
+  navigator.connection?.addEventListener?.('change', syncTravel);
+  function resetDriveAudio() {
+    lastAudioY = window.scrollY;
+    audio?.park(driveProgress * 1.60);
+    scheduleDrive();
+  }
+  window.addEventListener('resize', resetDriveAudio);
+  window.addEventListener('pageshow', resetDriveAudio);
+  window.addEventListener('pagehide', resetDriveAudio);
+  document.addEventListener('visibilitychange', resetDriveAudio);
+  syncTravel();
   section.querySelector('.opening-skip').addEventListener('click', finishIntro);
 
   if (reduced.matches || directWork || location.hash || window.scrollY > 4 || navigation === 'back_forward' || typeof createHeadlightScreen !== 'function') {
