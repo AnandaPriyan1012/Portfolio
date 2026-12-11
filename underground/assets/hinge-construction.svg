@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 396" role="img" aria-labelledby="title description">
+  <title id="title">Construction of H and 7 in Hinge Display</title>
+  <desc id="description">Original Hinge outlines on their cap line and baseline. Orange marks the lift in the crossbar of H and the clipped corner of 7.</desc>
+  <rect width="1000" height="396" fill="#ebe8df"/>
+  <g fill="none" stroke="#a5a69a">
+    <path d="M38 42H962M38 354H962"/>
+    <path stroke-dasharray="4 6" d="M127 26V373M535 26V373"/>
+  </g>
+  <!-- Original outlines use the same cap height and slant as the exported font. -->
+  <g transform="translate(122 42) scale(.4105) matrix(1 0 -.052 1 51.52 0)">
+    <path fill="#23251f" d="M0 0 199 0 199 310 367 288 367 0 566 0 566 760 367 760 367 449 199 471 199 760 0 760Z"/>
+    <path d="M199 310 367 288" fill="none" stroke="#e3633e" stroke-width="9"/>
+  </g>
+  <g transform="translate(530 42) scale(.4105) matrix(1 0 -.052 1 51.52 0)">
+    <path fill="#23251f" d="M0 0 477 0 477 158 276 760 65 760 288 159 0 191Z"/>
+    <path d="M0 191 288 159" fill="none" stroke="#e3633e" stroke-width="9"/>
+  </g>
+  <g fill="none" stroke="#a83c22" stroke-width="2">
+    <path d="M265 161 309 123 424 123"/>
+    <path d="M622 116 689 163 833 163"/>
+    <circle cx="265" cy="161" r="4" fill="#a83c22"/>
+    <circle cx="622" cy="116" r="4" fill="#a83c22"/>
+  </g>
+  <g font-family="Arial,sans-serif" font-size="18" fill="#3c4037">
+    <text x="328" y="112">Crossbar</text><text x="757" y="152">Terminal</text>
+  </g>
+</svg>

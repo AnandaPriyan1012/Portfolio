@@ -1,0 +1,266 @@
+// Luminance stencil for the dot matrix. The opposite optic uses mirrored samples.
+function createLampTemplate() {
+  const plate = document.createElement('canvas');
+  plate.width = 800;
+  plate.height = 320;
+  const c = plate.getContext('2d');
+  function fill(path, colour) {
+    c.fillStyle = colour;
+    c.fill(new Path2D(path));
+  }
+  function gradient(x1, y1, x2, y2, stops) {
+    const paint = c.createLinearGradient(x1, y1, x2, y2);
+    for (const [at, colour] of stops) paint.addColorStop(at, colour);
+    return paint;
+  }
+
+  // Smoked outer lens. Large areas are below the LED sampling threshold so
+  // the luminous pipes emerge directly from the dark, as on a parked M4.
+  const caseShape = 'M29 99 Q33 58 77 45 Q101 39 143 47 C313 77 510 118 664 144 Q735 157 774 175 Q752 216 697 239 Q665 251 618 258 L388 247 111 223 Q82 220 64 197 Q41 163 29 99Z';
+  fill(caseShape,gradient(225,50,215,257,[[0,'#171c20'],[.31,'#090c0e'],[.68,'#030507'],[1,'#0d1215']]));
+  c.save();
+  c.clip(new Path2D(caseShape));
+
+  // A cut-off shield and a curved reflection across dark optical glass.
+  // The asymmetric crescents catch a little light without filling either lens.
+  function projector(x, y, scaleX, scaleY) {
+    c.save();
+    c.translate(x,y);
+    c.rotate(.103);
+    c.scale(scaleX,scaleY);
+    fill('M-100 -15 Q-86 -47 -52 -51 L47 -48 Q82 -45 99 -20 L90 5 63 35 37 47 -45 45 Q-74 41 -92 22Z',
+      gradient(-92,-54,70,45,[[0,'#45555e'],[.29,'#161e22'],[.54,'#06090b'],[1,'#29363b']]));
+    fill('M-83 -18 Q-63 -40 -37 -40 L43 -39 72 -24 77 -5 56 21 32 34 -42 31 -66 17Z','#020405');
+    fill('M-85 -16 Q-67 -50 -27 -53 Q16 -55 58 -44 L74 -32 Q26 -43 -11 -37 Q-45 -34 -65 -11Z',
+      gradient(-85,-35,80,-26,[[0,'#465c67'],[.23,'#b5c6cc'],[.54,'#9caeb5'],[.84,'#56666d'],[1,'#273339']]));
+    fill('M-75 -3 Q-82 18 -49 32 Q-69 31 -83 21 L-91 11 -90 1Z','#465b64');
+    fill('M10 28 Q44 21 56 -1 L59 -14 66 -9 Q65 17 39 29 L12 35Z','#5c717b');
+    fill('M-58 -27 Q-42 -44 -16 -44 L-4 -40 Q-37 -35 -53 -24Z','#d2dde0');
+    c.restore();
+  }
+  projector(205,139,1.06,.96);
+  projector(507,178,1.02,.82);
+  fill('M85 55 L171 69 140 79 106 73 74 87Z','#293339');
+  fill('M346 113 L366 111 407 124 393 134 355 127Z','#445159');
+  fill('M672 188 L747 168 761 178 723 200 678 217Z',
+    gradient(670,209,755,173,[[0,'#10191d'],[.62,'#344249'],[1,'#101519']]));
+  fill('M684 196 L746 177 714 198 683 209Z','#71828a');
+  c.restore();
+
+  // Two open hexagonal light guides surround the separate projector barrels.
+  // The bottom edges follow the slight rise towards the inside of each guide.
+  const outer = 'M54 96 L77 72 126 78 109 87 86 91 77 106 99 162 127 185 259 194 297 170 329 124 340 128 322 183 277 222 Q272 226 264 226 L120 217 Q113 217 107 213 L78 191 Q73 187 71 182 L48 117 Q44 107 54 96Z';
+  const inner = 'M338 138 L361 113 420 125 404 132 376 132 365 147 389 194 416 213 565 217 612 195 655 155 669 158 648 204 592 243 Q585 248 575 248 L406 245 Q398 245 391 240 L365 220 Q360 216 357 209 L334 161 Q329 149 338 138Z';
+  const lightguides = new Path2D(outer+' '+inner);
+  c.save();
+  c.shadowColor='rgba(177,211,228,.62)';
+  c.shadowBlur=9;
+  c.fillStyle='#c7dbdf';
+  c.fill(lightguides);
+  c.restore();
+  c.fillStyle=gradient(40,50,12,258,[[0,'#eff8fa'],[.21,'#f7fdfc'],[.5,'#d1e0e4'],[.74,'#fffefa'],[1,'#d8e6e9']]);
+  c.fill(lightguides);
+  fill('M54 102 L81 77 107 80 75 91 59 109 77 166Z','#fcffff');
+  fill('M127 185 L259 194 297 170 281 191 260 206 131 200Z','#fbffff');
+  fill('M363 117 L403 124 374 126 350 151 362 181 344 151Z','#fcffff');
+  fill('M416 213 L565 217 612 195 587 216 568 229 419 225Z','#fbffff');
+
+  // A silver blade sweeps into the inner corner. It widens enough over
+  // each barrel to remain continuous when sampled by the phone-sized matrix.
+  const brow = gradient(38,56,773,184,[[0,'#4b5e68'],[.09,'#c9d4d7'],[.29,'#8c9ea7'],[.53,'#6a7982'],[.76,'#7e919b'],[.92,'#b0bfc4'],[1,'#34454d']]);
+  fill('M29 93 Q38 57 73 47 Q98 39 140 47 C301 72 493 116 672 146 Q735 157 772 177 L749 181 Q700 168 657 164 C492 138 289 92 141 65 Q100 57 78 61 Q52 65 29 93Z',brow);
+  return plate;
+}
+
+// Render physical LEDs on black. The lamp artwork and the AP outline are
+// sampling stencils only; neither is ever composited onto the opening screen.
+const headlightScreenDuration=3700;
+function createHeadlightScreen() {
+  const canvas = document.getElementById('openingEyes');
+  const ctx = canvas.getContext('2d', {alpha:false});
+  if (!ctx || typeof Path2D === 'undefined') return null;
+  const lamp = createLampTemplate();
+  const emblem = document.getElementById('apMonogram').content.querySelector('svg');
+  const logo = document.createElement('canvas');
+  const view = emblem.viewBox.baseVal;
+  logo.width = view.width * 2;
+  logo.height = view.height * 2;
+  const stencil = logo.getContext('2d', {willReadFrequently:true});
+  stencil.scale(2, 2);
+  stencil.fill(new Path2D(emblem.querySelector('path').getAttribute('d')), 'evenodd');
+  const mask = stencil.getImageData(0, 0, logo.width, logo.height).data;
+  let filled = 0;
+  for (let i = 3; i < mask.length; i += 4) filled += mask[i] / 255;
+  const coverage = filled / (logo.width * logo.height);
+
+  const columns = [29,80,180,340,520,650,720,770];
+  const upper = [61,22,36,64,99,130,141,157];
+  const lower = [159,242,251,267,275,278,250,207];
+  const crease = [84,139,173,195,211,215,203,179];
+  const palette = Array.from({length:256}, (_, i) => {
+    const v = (i % 32) / 31, accent = Math.floor(i/32)/7;
+    return 'rgb('+Math.round(v*(231+24*accent))+' '+Math.round(v*(245-173*accent))+' '+Math.round(v*(255-194*accent))+')';
+  });
+  const lerp = (a,b,t) => a + (b-a)*t;
+  function ease(a,b,t) {
+    const u = Math.min(1, Math.max(0,(t-a)/(b-a)));
+    return u*u*(3-2*u);
+  }
+  let width, height, ratio, pairs, lids, rows, pitch, logoRadius;
+  let lastTravel = -1, lastWink = -1, time = 0;
+  let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function logoPoints(count) {
+    const span = Math.min(width*.67, height*.60, 620);
+    let cols = Math.max(8, Math.floor(Math.sqrt(count * logo.width / (coverage * logo.height)))-1);
+    let points = [];
+    while (points.length < count) {
+      cols++;
+      const rowCount = Math.round(cols * logo.height / logo.width);
+      const step = span / cols;
+      points = [];
+      for (let y=0; y<rowCount; y++) for (let x=0; x<cols; x++) {
+        const u = (x+.5)/cols, v = (y+.5)/rowCount;
+        const index = Math.floor(v*logo.height)*logo.width + Math.floor(u*logo.width);
+        if (mask[index*4+3] < 127) continue;
+        const slash=u+.18*(v-.5);
+        points.push({x:width*.5 + (u-.5)*span, y:height*.49 + (y+.5-rowCount*.5)*step,
+          accent:slash>.49 && slash<.537, sweep:Math.sin(3.5*(v-.5)+1.7*(u-.5))});
+      }
+      logoRadius = step*.34;
+    }
+    // Select evenly from the slightly denser lattice. Every moving point gets
+    // a distinct source and a distinct destination, including on resize.
+    return Array.from({length:count}, (_,i) => points[Math.floor((i+.5)*points.length/count)]);
+  }
+
+  function match(sources, targets, axis) {
+    if (sources.length === 1) {
+      const start = sources[0], end = targets[0];
+      const outer = Math.abs(end.x-width*.5)/width;
+      pairs.push({start,end, delay:.14*outer+.06*start.y/height,
+        bend:height*(.024+.047*outer)*start.sweep});
+      return;
+    }
+    sources.sort((a,b)=>a[axis]-b[axis]);
+    targets.sort((a,b)=>a[axis]-b[axis]);
+    const half = Math.floor(sources.length/2), next = axis==='x'?'y':'x';
+    match(sources.slice(0,half),targets.slice(0,half),next);
+    match(sources.slice(half),targets.slice(half),next);
+  }
+
+  function layout(w,h,dpr) {
+    width=w; height=h; ratio=dpr;
+    canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+    const lampWidth=Math.min(w*.485,h*1.48);
+    const lampHeight=Math.min(h*.42,lampWidth*(w<h?.46:.39));
+    const gap=w*.006;
+    const leftX=(w-gap)/2-lampWidth, rightEdge=(w+gap)/2+lampWidth;
+    const top=h*.49-lampHeight*.46;
+    const colCount=Math.max(16,Math.round(lampWidth / Math.max(3.3,Math.min(7.3,w*.0065))));
+    pitch=lampWidth/colCount;
+    rows=Math.max(4,Math.round(lampHeight/pitch));
+    const rowPitch=lampHeight/rows;
+    const sample=document.createElement('canvas');
+    sample.width=colCount; sample.height=rows;
+    const sampler=sample.getContext('2d',{willReadFrequently:true});
+    sampler.drawImage(lamp,0,0,colCount,rows);
+    const pixels=sampler.getImageData(0,0,colCount,rows).data;
+    const targets=[];
+    lids=[];
+    for(let x=0; x<colCount; x++){
+      const u=(x+.5)/colCount, sx=u*lamp.width;
+      let segment=0;
+      while(segment<columns.length-2 && sx>columns[segment+1]) segment++;
+      const f=Math.max(0,Math.min(1,(sx-columns[segment])/(columns[segment+1]-columns[segment])));
+      const ordinate = values => lerp(values[segment],values[segment+1],f)/lamp.height*rows-.5;
+      const lid={x:rightEdge-u*lampWidth,top:ordinate(upper),bottom:ordinate(lower),seam:ordinate(crease),
+        startY:top+rowPitch*.5,step:rowPitch,
+        taper:ease(33,77,sx)*(1-ease(711,763,sx))};
+      if(lid.taper>0)lids.push(lid);
+      for(let y=0; y<rows; y++){
+        const i=4*(y*colCount+x);
+        const v=pixels[i+3]/255*(.22*pixels[i]+.70*pixels[i+1]+.08*pixels[i+2])/255;
+        if(v<.055)continue;
+        const level=Math.min(1,v<.2?v*1.95:.26+.82*Math.pow(v,.64)), py=lid.startY+y*rowPitch;
+        const radius=pitch*(.17+.24*level);
+        targets.push({x:leftX+u*lampWidth,y:py,level,radius},
+          {x:lid.x,y:py,level,radius,lid,row:y});
+      }
+    }
+    pairs=[];
+    match(logoPoints(targets.length),targets,'x');
+    lastTravel=lastWink=-1;
+  }
+
+  function draw(t,reducedMotion) {
+    time=t; still=reducedMotion;
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h)return;
+    const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(4000000/(w*h)));
+    if(w!==width||h!==height||dpr!==ratio)layout(w,h,dpr);
+    const elapsed=t*headlightScreenDuration;
+    const travel=still?(elapsed<1450?0:1):Math.max(0,Math.min(1,(elapsed-220)/1230));
+    const wink=still?0:ease(1550,2320,elapsed)*(1-ease(2550,3550,elapsed));
+    if(travel===lastTravel&&wink===lastWink)return;
+    const rightOnly=lastTravel===1 && travel===1;
+    lastTravel=travel; lastWink=wink;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const clearFrom=rightOnly?Math.floor(w/2):0;
+    ctx.fillStyle='#000'; ctx.fillRect(clearFrom,0,w-clearFrom,h);
+    const batches=new Map();
+    function led(x,y,r,brightness,accent=0) {
+      const value=Math.min(31,Math.round(brightness*31));
+      if(value<1)return;
+      const bucket=value+32*Math.round(7*accent)+(x>w*.5?256:0);
+      let path=batches.get(bucket);
+      if(!path){path=new Path2D();batches.set(bucket,path)}
+      path.moveTo(x+r,y); path.arc(x,y,r,0,Math.PI*2);
+    }
+    for(const {start,end,delay,bend} of pairs) {
+      if(rightOnly && !end.lid)continue;
+      const f=ease(delay,.88+delay,travel);
+      let level=lerp(.98,end.level,f);
+      if(wink>0.000001 && end.lid) {
+        const l=end.lid;
+        const a=lerp(l.top,l.seam,wink),b=lerp(l.bottom,l.seam,wink);
+        const visible=ease(-.6,.6,end.row-a)*ease(-.6,.6,b-end.row)*(1-ease(.88,1,wink));
+        level*=lerp(1,visible,ease(0,.08,wink));
+      }
+      led(lerp(start.x,end.x,f),lerp(start.y,end.y,f)+Math.sin(f*Math.PI)*bend,
+        lerp(logoRadius,end.radius,f),level,start.accent?1-ease(.05,.85,f):0);
+    }
+    if(wink>0.000001) {
+      // Only the intensity of neighbouring LEDs changes. The lid can travel
+      // between rows without sliding the actual grid or flattening the optics.
+      const lit=ease(0,.22,wink);
+      for(const l of lids) {
+        function rim(row,level) {
+          const first=Math.floor(row),frac=row-first;
+          for(let k=0;k<2;k++){
+            const y=first+k;
+            if(y>=0&&y<rows)led(l.x,l.startY+y*l.step,pitch*.31,
+              level*Math.sqrt(k?frac:1-frac)*l.taper);
+          }
+        }
+        rim(lerp(l.top,l.seam,wink),lit*.85);
+        rim(lerp(l.bottom,l.seam,wink),lit*.26*(1-ease(.77,1,wink)));
+      }
+    }
+    for(const index of [...batches.keys()].sort((a,b)=>a-b)){
+      ctx.fillStyle=palette[index%256]; ctx.fill(batches.get(index));
+    }
+  }
+  window.addEventListener('resize',()=>{if(!canvas.hidden)draw(time,still)});
+  return {draw};
+}
+
+// The archived garage calls draw directly when its Replay control is used.
+// Its lamp and monogram stencils are built only on that first replay.
+let archivedHeadlights;
+const headlightScreen = {
+  draw(time, still) {
+    if (archivedHeadlights === undefined) archivedHeadlights = createHeadlightScreen();
+    archivedHeadlights?.draw(time, still);
+  }
+};

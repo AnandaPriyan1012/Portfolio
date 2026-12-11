@@ -1,0 +1,16 @@
+.drive-intro,.drive-frame{position:relative;height:100vh;height:100svh;background:#050608;color:#f6f5f1}
+.drive-intro #garage-cover{position:absolute;top:0}
+.drive-frame{isolation:isolate;overflow:hidden}
+.garage-poster,.garage-poster img,.garage-cover,#openingEyes{display:block;position:absolute;inset:0;width:100%;height:100%}
+.garage-poster img{object-fit:cover}
+.garage-poster img:not([src]){visibility:hidden}
+.garage-cover{border:0;opacity:0;pointer-events:none}
+.garage-cover[data-live]{opacity:1}
+#openingEyes{background:#000;z-index:2;pointer-events:none;transition:opacity .3s linear}
+.drive-intro[data-ready] #openingEyes{opacity:0}
+#openingEyes[hidden]{display:none}
+.opening-skip{position:absolute;right:clamp(18px,4vw,80px);top:max(12px,env(safe-area-inset-top));z-index:3;display:inline-flex;align-items:center;gap:.35em;min-height:44px;color:#faf9ef;font-size:14px;text-shadow:0 1px 6px #000;text-decoration:none}
+.opening-skip:hover{text-decoration:underline;text-underline-offset:.28em}
+.opening-skip:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#openingEyes{transition:none}}
+@media print{.drive-intro{display:none}}

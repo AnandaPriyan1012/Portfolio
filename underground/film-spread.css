@@ -1,0 +1,167 @@
+.feature-film {
+  --vantara-paper: #1d131d;
+  --vantara-ink: #f1eadc;
+  grid-column: 1 / -1;
+  container: film-spread / inline-size;
+  min-width: 0;
+  color: var(--vantara-ink);
+}
+
+.vantara-spread {
+  display: grid;
+  grid-template-columns: 1.06fr .94fr;
+  background: var(--vantara-paper);
+}
+
+.vantara-opening {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  min-width: 0;
+  aspect-ratio: 1.04;
+  padding: clamp(18px, 2.55cqw, 46px);
+  color: var(--vantara-ink);
+  background: #111512;
+  text-decoration: none;
+}
+
+.vantara-blue,
+.vantara-opening::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+.vantara-blue { object-fit: cover; object-position: 48% 50%; }
+.vantara-opening::after {
+  content: '';
+  background: linear-gradient(180deg, #0d0d1180, transparent 15%, transparent 52%, #100c17eb 100%);
+}
+
+.vantara-running-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  font: 400 clamp(12px, 1.04cqw, 17px)/1.2 Absans, Arial, sans-serif;
+}
+.vantara-running-head time, .vantara-time {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .025em;
+}
+.vantara-mast { position: relative; }
+.vantara-mast h2 {
+  overflow-wrap: anywhere;
+  margin: 0 0 .07em -.025em;
+  color: inherit;
+  font: 400 clamp(46px, 11.3cqw, 200px)/.87 Hinge, Impact, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -.036em;
+}
+.vantara-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.35em;
+  padding: 7px 0 4px;
+  border-bottom: 1px solid currentColor;
+  font: 400 clamp(14px, 1.18cqw, 19px)/1.1 Absans, Arial, sans-serif;
+}
+.vantara-play > span { font-family: Arial, sans-serif; }
+
+.vantara-leaf {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  padding: 5.5cqw 4.1cqw 5.5cqw 3.6cqw;
+  border-left: 1px solid #322331;
+}
+.vantara-amber-print {
+  overflow: hidden;
+  aspect-ratio: 1.44;
+  background: #281911;
+}
+.vantara-amber-print img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 63% 52%;
+}
+.vantara-leaf figcaption { margin: 0; }
+.vantara-seek {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 10px;
+  padding-block: 5px;
+  color: var(--vantara-ink);
+  text-decoration: none;
+}
+.vantara-frame-title {
+  font: italic 400 clamp(21px, 3.35cqw, 58px)/1 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.055em;
+}
+.vantara-time {
+  flex: none;
+  border-bottom: 1px solid #bdb1b5;
+  padding-bottom: 2px;
+  font: 400 clamp(12px, 1.02cqw, 16px)/1.1 Absans, Arial, sans-serif;
+}
+.vantara-time > [aria-hidden] { font-family: Arial, sans-serif; }
+.vantara-spread a:focus-visible {
+  outline: 2px solid #ffda85;
+  outline-offset: -5px;
+}
+.vantara-seek:focus-visible { outline-offset: 3px; }
+@media (hover: hover) {
+  .vantara-opening:hover .vantara-play,
+  .vantara-seek:hover .vantara-time { color: #ffdba2; }
+}
+
+@keyframes open-film-leaf {
+  from { transform: rotateY(-5.5deg); }
+  to { transform: rotateY(0); }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 851px) {
+    .vantara-spread {
+      perspective: 1500px;
+      overflow: clip;
+      view-timeline-name: --film-leaf;
+    }
+    .vantara-leaf {
+      transform-origin: left center;
+      background: linear-gradient(90deg, #140e15, #1d131d 8%, #1d131d);
+      animation: open-film-leaf linear both;
+      animation-timeline: --film-leaf;
+      animation-range: entry 0% entry 88%;
+    }
+  }
+}
+
+@container film-spread (max-width: 680px) {
+  .vantara-spread { grid-template-columns: minmax(0, 1fr); }
+  .vantara-opening { aspect-ratio: 1.03; padding: 5.3cqw; }
+  .vantara-blue { object-position: 47% 46%; }
+  .vantara-mast h2 { font-size: 21.8cqw; }
+  .vantara-running-head { font-size: 13px; }
+  .vantara-play { font-size: 15px; }
+  .vantara-leaf {
+    border-left: 0;
+    border-top: 1px solid #362735;
+    padding: 7.2cqw 7.1cqw 5.3cqw 10.2cqw;
+  }
+  .vantara-amber-print { aspect-ratio: 1.95; }
+  .vantara-amber-print img { object-position: 58% 48%; }
+  .vantara-frame-title { font-size: clamp(26px, 8.6cqw, 43px); }
+  .vantara-time { font-size: 13px; }
+  .vantara-seek { margin-top: 7px; }
+}

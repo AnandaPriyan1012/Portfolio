@@ -1,0 +1,21 @@
+/* The name floats on the back wall. Its foreground occlusion stays in the
+   photograph's coordinate system as the two word faces catch the light. */
+#stage.portrait-live #title {perspective:1200px}
+#stage.portrait-live #title span {
+  background-image:linear-gradient(164deg,#fff 9%,#f1f1ef 36%,#cdd0d1 65%,#8c9295 100%);
+  background-size:130% 160%;
+  background-position:50% var(--letter-light,48%);
+  transform:translate3d(var(--letter-x,0px),var(--letter-y,0px),0) rotateY(var(--letter-yaw,0deg));
+  transform-origin:52% 68%;
+}
+#stage.portrait-live #title span + span {
+  transform:translate3d(calc(var(--letter-x,0px) * .8),calc(var(--letter-y,0px) * .72),0) rotateY(var(--letter-yaw,0deg));
+}
+#stage.portrait-figure-live #foreground {clip-path:var(--parked-car-mask)!important}
+#stage.portrait-figure-live #cutout {visibility:hidden}
+@media (prefers-reduced-motion:no-preference) {
+  #stage button svg,#brand img {transition:transform .28s ease-out}
+  #stage button:focus-visible svg,#stage button:hover svg {transform:translateY(-1px)}
+  #stage #enter3d:is(:hover,:focus-visible) svg {transform:translateX(3px)}
+  #stage #brand:is(:hover,:focus-visible) img {transform:scale(1.04)}
+}

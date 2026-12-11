@@ -1,0 +1,33 @@
+AP Underground · Concrete materials
+
+Poly Haven publishes both materials under CC0 1.0 Universal.
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+These 1024 × 1024 JPEG files are unmodified originals with shorter filenames.
+The normal maps use the OpenGL convention. Each file was verified against the
+checksum published in the corresponding Poly Haven file manifest.
+
+Smooth Concrete Floor
+Dimitrios Savva · 2.00 m square
+https://polyhaven.com/a/smooth_concrete_floor
+https://api.polyhaven.com/files/smooth_concrete_floor
+
+floor-diff.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smooth_concrete_floor/smooth_concrete_floor_diff_1k.jpg
+floor-rough.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smooth_concrete_floor/smooth_concrete_floor_rough_1k.jpg
+floor-nor_gl.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smooth_concrete_floor/smooth_concrete_floor_nor_gl_1k.jpg
+
+Concrete Wall 007
+Charlotte Baglioni (photography), Dario Barresi (processing) and Rico Cilliers (tiling) · 2.16 m square
+https://polyhaven.com/a/concrete_wall_007
+https://api.polyhaven.com/files/concrete_wall_007
+
+wall-diff.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concrete_wall_007_diff_1k.jpg
+wall-rough.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concrete_wall_007_rough_1k.jpg
+wall-nor_gl.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concrete_wall_007_nor_gl_1k.jpg

@@ -1,0 +1,126 @@
+#print-issue { min-height: 44px; margin-left: auto; padding: 0 12px; color: inherit; background: transparent; border: 0; font: inherit; cursor: pointer; }
+#print-issue:hover { text-decoration: underline; text-underline-offset: 3px; }
+#print-issue:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+#print-issue[hidden], #edition-print-content, .ink-film-freeze, .ink-case-source { display: none; }
+
+@page { size: auto; margin: 12mm 14mm; }
+
+@media print {
+  html:has(#edition-print-content, #detail[open]), body:has(#edition-print-content, #detail[open]) {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #191917;
+    background: #fff !important;
+  }
+  body:has(> #edition-print-content):not(:has(#detail[open])) > :not(#edition-print-content),
+  body:has(> #detail[open]) > :not(#detail),
+  #print-issue { display: none !important; }
+  body:not(:has(#detail[open])) > #edition-print-content { display: block; }
+
+  #edition-print-content {
+    color: #191917;
+    font: 10pt/1.35 Absans, Arial, sans-serif;
+    font-synthesis: none;
+  }
+  #edition-print-content *, #edition-print-content *::before, #edition-print-content *::after { box-sizing: border-box; }
+  #edition-print-content :is(h2,h3,p,figure,figcaption,nav,header,footer) { padding: 0; margin: 0; }
+  #edition-print-content a { display: inline; color: inherit; background: transparent; text-decoration: underline; text-underline-offset: 1pt; }
+  #edition-print-content a::after { content: none; }
+
+  .ink-leaf {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 247mm;
+    break-after: page;
+  }
+  .ink-leaf:last-child { break-after: auto; }
+  #edition-print-content .ink-rail, #edition-print-content .ink-folio {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4mm;
+    min-height: 0;
+    color: #191917;
+    background: none;
+    border: 0;
+    font: 8pt/1.3 Absans, Arial, sans-serif;
+  }
+  #edition-print-content .ink-rail { padding: 1.5mm 0 2.2mm; border-bottom: .32mm solid #191917; }
+  .ink-rail > span:first-child { font-weight: 700; letter-spacing: .03em; }
+  #edition-print-content .ink-folio { margin-top: auto; padding: 2mm 0 0; border-top: .28mm solid #191917; }
+  .ink-folio span { font-variant-numeric: tabular-nums; }
+  #edition-print-content .ink-folio a { text-decoration: none; }
+  #edition-print-content .ink-title {
+    margin: 6mm 0 5mm;
+    color: #121211;
+    font: 400 49pt/.98 Hinge, Impact, sans-serif;
+    letter-spacing: -.035em;
+    text-transform: uppercase;
+  }
+  .ink-story figure { break-inside: avoid; }
+  .ink-crop { overflow: hidden; }
+  .ink-crop img { display: block; width: 100%; max-width: none; height: 100%; object-fit: cover; }
+  #edition-print-content figcaption { margin-top: 1.8mm; color: #34332f; font: italic 9pt/1.25 Georgia, serif; }
+  #edition-print-content .ink-copy { margin: 0; max-width: 95mm; font: 14pt/1.3 Georgia, serif; }
+  #edition-print-content .ink-two { display: grid; align-items: start; gap: 8mm; }
+  #edition-print-content .ink-hinge .ink-title { margin: 3mm 0; font-size: 75pt; line-height: .95; }
+  .ink-hinge .ink-title i { margin: 0 .055em; vertical-align: .04em; font: italic .62em/1 Georgia, serif; }
+  #edition-print-content .ink-intro { margin-bottom: 4mm; max-width: 146mm; font-size: 12pt; line-height: 1.32; }
+  .ink-hinge .ink-crop { height: 92mm; }
+  .ink-hinge .ink-crop img { object-position: 50% 54%; }
+  #edition-print-content .ink-hinge .ink-story > a { display: inline-block; margin: 1.5mm 0 5mm; font: 20pt/1 Hinge, Impact, sans-serif; text-decoration: none; text-transform: uppercase; }
+  #edition-print-content .ink-contents { display: grid; grid-template-columns: 1fr 1fr; column-gap: 9mm; border-top: .3mm solid #191917; }
+  #edition-print-content .ink-contents h3 { grid-column: 1 / -1; margin: 2mm 0 1mm; font: 18pt/1.05 Georgia, serif; }
+  #edition-print-content .ink-contents a { display: flex; justify-content: space-between; gap: 3mm; padding: 1.2mm 0; border-bottom: .16mm solid #777; text-decoration: none; }
+  .ink-contents a span { color: #484741; font-variant-numeric: tabular-nums; }
+  .ink-wide .ink-crop { aspect-ratio: 16 / 9; }
+  .ink-cirs .ink-two { grid-template-columns: 1fr 48mm; margin-top: 5mm; }
+  .ink-phone .ink-crop { height: 72mm; border: .2mm solid #aaa; }
+  .ink-phone img { object-position: top; }
+  .ink-vantara .ink-film-second { width: 62%; margin: 6mm 0 0 auto !important; }
+  .ink-film-second .ink-crop { aspect-ratio: 16 / 9; }
+  #edition-print-content .ink-accuflow .ink-copy { max-width: 135mm; margin: 0 0 7mm; }
+  .ink-accuflow .ink-two { grid-template-columns: minmax(0,1fr) 46mm; align-items: end !important; }
+  .ink-kit .ink-crop { position: relative; aspect-ratio: 1.06; }
+  .ink-kit .ink-crop img { position: absolute; inset: 0 0 auto auto; width: 327%; height: auto; transform: translateY(-34.5%); }
+  .ink-guide .ink-crop { border: .2mm solid #aaa; }
+  .ink-guide img { height: auto; }
+  #edition-print-content .ink-note { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; margin: 6mm 0 4mm; }
+  #edition-print-content .ink-note p { font-size: 12.5pt; line-height: 1.37; }
+  #edition-print-content .ink-about .ink-story > a { font-size: 12pt; }
+
+  #detail[open]:has(.case-body) {
+    position: static !important;
+    inset: auto !important;
+    display: block;
+    width: 100% !important;
+    max-width: none;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    --paper: #fff;
+    --ink: #191917;
+    --muted: #373732;
+    --line: #85847c;
+    --edition-rule: #35352e;
+    color: var(--ink);
+    background: #fff;
+  }
+  #detail::backdrop { display: none; background: none; }
+  #detail .dialog-bar, #detail .film-play-label, #detail .film-original, #detail .film-archive { display: none; }
+  #detail .film-programme { display: block; }
+  #detail .film-cover-button[hidden] { display: block; }
+  #detail .film-cover-button img { display: block; }
+  #detail .film-screen video, #detail .film-screen:has(.ink-film-freeze) .film-cover-button { display: none; }
+  #detail .film-screen .ink-film-freeze { display: block; width: 100%; height: auto; }
+  #detail .film-screen, #detail .film-shots, #detail figure, #detail .atlas-proof { break-inside: avoid; }
+  #detail .ink-case-source { display: block; margin: 6mm 0 0; padding-top: 2mm; border-top: .24mm solid #777; color: #35352e; font: 9pt/1.3 Absans, Arial, sans-serif; }
+  #detail .ink-case-source a { color: inherit; }
+}

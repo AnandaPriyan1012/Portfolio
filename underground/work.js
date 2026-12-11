@@ -1,0 +1,229 @@
+// Stable project addresses also accept links from the earlier portfolio.
+(() => {
+  const workCases = new Map([
+    ['cirs', {
+      name: 'CIRS website', category: 'Web design & development',
+      links: [['Visit CIRS','https://cirschool.org/'], ['Open the Admissions Guide','https://cirschool.org/admissions.html'], ['Watch the launch film','#cirs-website-launch']]
+    }],
+    ['community', {
+      name: 'Vallalar Sathya Dharmasalai', category: 'Volunteer work',
+      links: [['Open the English page','https://vallalar-sathya-dharmasalai.vercel.app/en/about/']]
+    }],
+    ['accuflow', {
+      name: 'AcuFlow', category: 'Product & interaction prototype',
+      links: [['Open the prototype','https://accuflow-premium-ai.netlify.app/']]
+    }],
+    ['airkart', { name: 'AirKart', category: 'Student venture · Team concept', links: [] }]
+  ]);
+  const films = new Map([
+    ['vantara', {name:'Vantara',kind:'Masquerade trailer',time:'2:46',poster:'vantara-masquerade-poster.jpg',file:'vantara-masquerade-web-720p.mp4'}],
+    ['ted-ed-2026', {name:'TED-Ed auditions',kind:'Audition film',time:'0:32',poster:'teded-auditions-poster.jpg',file:'teded-auditions-web.mp4'}],
+    ['cirs-website-launch', {name:'CIRS website launch',kind:'Launch film',time:'0:38',poster:'cirs-website-launch-poster.jpg',file:'cirs-website-launch-web.mp4'}],
+    ['cck-trailer', {name:'CCK trailer',kind:'Trailer',time:'2:22',poster:'cck-trailer-still.jpg',drive:'https://drive.google.com/file/d/1FXMI8GoosQllewx87S8_lJDXRULukrYA'}],
+    ['farewell-video', {name:'Farewell video',kind:'Farewell AA',time:'4:18',poster:'farewell-film-still.jpg',drive:'https://drive.google.com/file/d/1zxuYX1UAG8FwYlfYhWP-SAnP4jaRx5MN'}]
+  ]);
+  const specials = new Map([
+    ['studio', {name:'Film archive',category:'Trailers, auditions & school films'}],
+    ['outside-in', {name:'Outside In',category:'Interactive photography study'}],
+    ['hinge', {name:'Hinge Display',category:'Original typeface'}]
+  ]);
+  const aliases = new Map([['creative','studio'], ['masquerade-trailer','vantara']]);
+  const canonical = id => aliases.get(id) || id;
+  const valid = id => workCases.has(id) || films.has(id) || specials.has(id);
+  const detail = document.getElementById('detail');
+  const title = document.getElementById('case-title');
+  const kind = document.getElementById('case-kind');
+  const content = document.getElementById('case-content');
+  const back = detail.querySelector('.close');
+  const defaultTitle = document.title;
+  let opener;
+  let activeId = '';
+  let pendingReturn = false;
+  let teardownCase;
+
+  function element(tag, text, className) {
+    const item = document.createElement(tag);
+    if (text) item.textContent = text;
+    if (className) item.className = className;
+    return item;
+  }
+  function link(text, href, className = 'textlink') {
+    const a = element('a', text, className);
+    a.href = href;
+    if (/^https?:/.test(href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+    return a;
+  }
+  function image(src, alt) {
+    const img = element('img');
+    img.src = src;
+    img.alt = alt;
+    img.decoding = 'async';
+    return img;
+  }
+  function renderArchive() {
+    for (const [id, film] of films) {
+      const row = link('', '#' + id, 'archive-row');
+      const photo = image('assets/film-index/' + id + '.webp', '');
+      photo.loading = 'lazy';
+      const credit = element('span');
+      credit.append(element('strong', film.name), element('small', film.kind));
+      row.append(photo, credit, element('span', film.time, 'archive-time'));
+      content.append(row);
+    }
+  }
+  function renderFilm(id, film) {
+    if (window.APFilms?.mount(content, id, film)) return;
+    if (film.file) {
+      const video = element('video');
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = 'none';
+      video.poster = 'media/' + film.poster;
+      video.src = 'media/' + film.file;
+      video.style.width = '100%';
+      video.setAttribute('aria-label', film.name);
+      content.append(video);
+    } else {
+      const fig = element('figure', '', 'case-media');
+      fig.append(image('media/' + film.poster, 'A still from ' + film.name + '.'));
+      content.append(fig, link('Watch on Google Drive ↗', film.drive + '/view'));
+    }
+    const nav = element('div', '', 'case-links');
+    nav.append(link('← Film archive', '#studio'));
+    content.append(nav);
+  }
+  function outsideIn() {
+    const intro = element('p', 'This started with an orange camera and a question. What would it feel like to step through the lens? Open the study to frame a picture and take a postcard with you.', 'case-intro');
+    const actions = element('div', '', 'case-links');
+    actions.append(link('Enter Outside In ↗', 'outside-in/'));
+    const plate = link('', 'outside-in/', 'camera-plate');
+    plate.append(image('assets/camera.webp', 'Enter the lens of a translucent orange point-and-shoot camera.'));
+    content.append(intro, actions, plate);
+  }
+  function clearMedia() {
+    teardownCase?.();
+    teardownCase = undefined;
+    for (const video of content.querySelectorAll('video,audio')) {
+      video.pause();
+      video.removeAttribute('src');
+      for (const source of video.querySelectorAll('source')) source.remove();
+      video.load();
+    }
+    content.replaceChildren();
+  }
+  function show(id) {
+    if (activeId === id && detail.open) return;
+    clearMedia();
+    activeId = id;
+    const item = workCases.get(id) || films.get(id) || specials.get(id);
+    title.textContent = item.name;
+    kind.textContent = item.category || item.kind + ' · ' + item.time;
+    document.title = item.name + ' — Ananda Priyan';
+    detail.dataset.project = id;
+    if (workCases.has(id)) {
+      if (!window.APStudies?.mount(content, id, item)) {
+        for (const [label, href] of item.links) content.append(link(label, href));
+      }
+    } else if (films.has(id)) {
+      renderFilm(id, item);
+    }
+    else if (id === 'studio') renderArchive();
+    else if (id === 'hinge') teardownCase = window.APTypeLabel?.mount(content);
+    else outsideIn();
+    if (!detail.open) detail.showModal();
+    detail.scrollTop = 0;
+    back.focus({preventScroll:true});
+  }
+  function restoreListing() {
+    const saved = history.state?.apListing;
+    if (opener?.isConnected) {
+      if (saved) window.scrollTo({top:saved.y,behavior:'instant'});
+      opener.focus({preventScroll:true});
+    } else {
+      const id = location.hash.slice(1);
+      const target = document.getElementById(id) || document.getElementById('work');
+      if (saved) window.scrollTo({top:saved.y,behavior:'instant'});
+      else target.scrollIntoView({block:'start',behavior:'instant'});
+      if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+      target.focus({preventScroll:true});
+    }
+  }
+  function sync() {
+    const id = canonical(location.hash.slice(1));
+    if (valid(id)) { show(id); return; }
+    if (detail.open || pendingReturn) {
+      pendingReturn = false;
+      clearMedia();
+      detail.close();
+      activeId = '';
+      delete detail.dataset.project;
+      document.title = defaultTitle;
+      restoreListing();
+      requestAnimationFrame(() => { if (!detail.open) restoreListing(); });
+    }
+  }
+  function exitCase() {
+    if (pendingReturn || !detail.open) return;
+    pendingReturn = true;
+    const depth = history.state?.apCaseDepth;
+    if (Number.isInteger(depth) && depth > 0) history.go(-depth);
+    else {
+      history.replaceState(null, '', '#work');
+      sync();
+    }
+  }
+  document.addEventListener('click', event => {
+    const anchor = event.target.closest?.('a[href^="#"]');
+    if (!anchor || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const id = canonical(anchor.hash.slice(1));
+    if (!valid(id)) return;
+    event.preventDefault();
+    if (detail.open && activeId === id) return;
+    let depth = Number(history.state?.apCaseDepth) || 0;
+    if (!detail.open) {
+      opener = anchor;
+      history.replaceState({...history.state, apListing:{y:window.scrollY}}, '', location.href);
+      depth = 0;
+    }
+    // Direct project links have no local listing behind them. Inner links
+    // replace that entry so closing the sheet never leaves the portfolio.
+    const state = {};
+    const filmStart = Number(anchor.dataset.filmStart);
+    if (Number.isFinite(filmStart)) state.apFilmStart = filmStart;
+    if (detail.open && depth === 0) history.replaceState(state, '', '#' + id);
+    else history.pushState({...state, apCaseDepth:depth + 1}, '', '#' + id);
+    sync();
+    // A Play or Watch link carries the original gesture into the native player.
+    // Contents links and browser history open the quiet reading view.
+    if (anchor.hasAttribute('data-film-play')) content.querySelector('.film-cover-button')?.click();
+  });
+  back.addEventListener('click', exitCase);
+  detail.addEventListener('cancel', event => { event.preventDefault(); exitCase(); });
+  detail.addEventListener('click', event => {
+    if (event.target !== detail) return;
+    const rect = detail.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) exitCase();
+  });
+  window.addEventListener('popstate', sync);
+  window.addEventListener('hashchange', sync);
+  const url = new URL(location.href);
+  if (url.hash === '#ap-underground' || (!url.hash && url.searchParams.get('open') === 'ap-underground')) {
+    url.searchParams.delete('open');
+    url.hash = 'garage-cover';
+    history.replaceState(history.state, '', url);
+  }
+  const oldProject = canonical(url.searchParams.get('open') || '');
+  if (!url.hash && (valid(oldProject) || ['work','about','contact'].includes(oldProject))) {
+    url.searchParams.delete('open');
+    url.hash = oldProject;
+    history.replaceState(history.state,'',url);
+    if (!valid(oldProject)) requestAnimationFrame(() => document.getElementById(oldProject)?.scrollIntoView());
+  } else if ((!url.hash && url.searchParams.has('open')) ||
+      (url.hash && !valid(canonical(url.hash.slice(1))) && !document.getElementById(url.hash.slice(1)))) {
+    url.searchParams.delete('open');
+    url.hash = 'work';
+    history.replaceState(history.state, '', url);
+    requestAnimationFrame(() => document.getElementById('work').scrollIntoView());
+  }
+  sync();
+})();

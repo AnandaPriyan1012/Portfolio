@@ -15,6 +15,21 @@
       "status": 308,
       "headers": { "Location": "/?open=$1" }
     },
+    {
+      "src": "^/assets/(garage\\.js|(?:garage|bay)(?:-mobile)?\\.webp|sweatshirts\\.webp|wardrobe\\.webp)$",
+      "status": 308,
+      "headers": { "Location": "/garage/original/$1" }
+    },
+    {
+      "src": "^/assets/m4\\.glb$",
+      "status": 308,
+      "headers": { "Location": "/garage/art/m4.glb" }
+    },
+    {
+      "src": "^/assets/surfaces/((?:floor|wall)-(?:diff|nor_gl|rough)\\.jpg)$",
+      "status": 308,
+      "headers": { "Location": "/garage/art/surfaces/$1" }
+    },
     { "handle": "filesystem" },
     { "src": "/.*", "dest": "/404.html", "status": 404 }
   ]
