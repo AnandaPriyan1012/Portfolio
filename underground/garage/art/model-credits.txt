@@ -10,7 +10,8 @@ The version in assets/m4.glb comes from lukaizj/car-mod-saas. It uses Meshopt
 compression and WebP textures capped at 1024 px, with the original geometry.
 https://github.com/lukaizj/car-mod-saas/blob/main/public/models/ATTRIBUTION.md
 AP Underground adjusts the model’s scale, materials, paint and lighting.
-The overhead M4 in the project route is an orthographic render of this model.
+The overhead M4 and the rear view in gallery-m4-rear.webp are renders of this
+model. The rear view uses the portfolio's satin paint, lights and AS·007 plate.
 
 BMW M4 engine field recording
 “AUDIO M4 WAV.wav” by Andreabarata, 4 February 2016
@@ -51,6 +52,10 @@ AP Underground · Concrete materials
 Poly Haven publishes both materials under CC0 1.0 Universal.
 https://polyhaven.com/license
 https://creativecommons.org/publicdomain/zero/1.0/
+
+The gallery-concrete.webp surface atlas includes relit samples of the floor
+and concrete materials below. Its service-bay wall and the photographic
+Studio 07 set in gallery-studio.webp were generated for this portfolio.
 
 These 1024 × 1024 JPEG files are unmodified originals with shorter filenames.
 The normal maps use the OpenGL convention. Each file was verified against the

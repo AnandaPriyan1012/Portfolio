@@ -179,6 +179,7 @@
     const rect = anchor.getBoundingClientRect();
     return {
       y: region === detail ? detail.scrollTop : window.scrollY,
+      routeProgress: region === listing ? window.APRoad?.progress() : undefined,
       width: innerWidth,
       height: innerHeight,
       hash: anchor.hash,
@@ -188,6 +189,10 @@
   }
   function restoreReading(region, saved, fallback) {
     const scroller = region === detail ? detail : window;
+    if (region === listing && Number.isFinite(saved?.routeProgress) && window.APRoad) {
+      window.APRoad.restore(saved.routeProgress, saved.hash);
+      return;
+    }
     const matches = saved?.hash ? storyLinks(region, saved.hash) : [];
     let opener = matches[saved?.occurrence];
     // An index link can live inside a disclosure that closed on a reload.
@@ -199,7 +204,7 @@
       const rect = opener.getBoundingClientRect();
       const frame = region === detail ? detail.getBoundingClientRect() : {top:0, bottom:innerHeight};
       const header = region.querySelector(region === detail ? '.dialog-bar' : '.site-header');
-      const start = frame.top + header.offsetHeight + 8;
+      const start = frame.top + (header?.offsetHeight || 0) + 8;
       const bottom = Math.max(start, frame.bottom - 8 - rect.height);
       const top = Math.min(bottom, Math.max(start, saved.center * innerHeight - rect.height / 2));
       scroller.scrollBy({top:rect.top - top, behavior:'instant'});

@@ -74,7 +74,7 @@ function createLampTemplate() {
 
 // Render physical LEDs on black. The lamp artwork and the AP outline are
 // sampling stencils only; neither is ever composited onto the opening screen.
-const headlightScreenDuration=3700;
+const headlightScreenDuration=4000;
 function createHeadlightScreen() {
   const canvas = document.getElementById('openingEyes');
   const ctx = canvas.getContext('2d', {alpha:false});
@@ -108,7 +108,7 @@ function createHeadlightScreen() {
   }
   let width, height, ratio, pairs, lids, rows, pitch, logoRadius;
   let rightPairs;
-  let lastTravel = -1, lastWink = -1, time = 0;
+  let lastTravel = -1, lastWink = -1, lastGain = -1, time = 0;
   let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function logoPoints(count) {
@@ -212,7 +212,7 @@ function createHeadlightScreen() {
     pairs=[];
     match(logoPoints(targets.length),targets);
     rightPairs = pairs.filter(pair => pair.end.lid);
-    lastTravel=lastWink=-1;
+    lastTravel=lastWink=lastGain=-1;
   }
 
   function draw(t,reducedMotion) {
@@ -222,11 +222,14 @@ function createHeadlightScreen() {
     const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(4000000/(w*h)));
     if(w!==width||h!==height||dpr!==ratio)layout(w,h,dpr);
     const elapsed=t*headlightScreenDuration;
-    const travel=still?(elapsed<1450?0:1):Math.max(0,Math.min(1,(elapsed-220)/1230));
-    const wink=still?0:ease(1550,2320,elapsed)*(1-ease(2550,3550,elapsed));
-    if(travel===lastTravel&&wink===lastWink)return;
-    const rightOnly=lastTravel===1 && travel===1;
-    lastTravel=travel; lastWink=wink;
+    const travel=still?(elapsed<1000?0:1):Math.max(0,Math.min(1,(elapsed-220)/1230));
+    const wink=ease(1660,2330,elapsed)*(1-ease(2550,3460,elapsed));
+    // With motion reduced, the two fixed silhouettes cross-dissolve and the
+    // right lamp dims in place. The opening still carries AP's signature.
+    const gain=still?(elapsed<1000?1-ease(690,1000,elapsed):ease(1000,1390,elapsed)):1;
+    if(travel===lastTravel&&wink===lastWink&&gain===lastGain)return;
+    const rightOnly=lastTravel===1 && travel===1 && lastGain===gain;
+    lastTravel=travel; lastWink=wink; lastGain=gain;
     ctx.setTransform(dpr,0,0,dpr,0,0);
     const clearFrom=rightOnly?Math.floor(w/2):0;
     ctx.fillStyle='#000'; ctx.fillRect(clearFrom,0,w-clearFrom,h);
@@ -241,8 +244,9 @@ function createHeadlightScreen() {
     }
     for(const {start,end,delay,bend} of (rightOnly ? rightPairs : pairs)) {
       const f=(travel===0 || travel===1) ? travel : ease(delay,.88+delay,travel);
-      let level=f===1?end.level:lerp(.98,end.level,f);
-      if(wink>0.000001 && end.lid) {
+      let level=(f===1?end.level:lerp(.98,end.level,f))*gain;
+      if(still && end.lid)level*=1-wink*.94;
+      if(!still && wink>0.000001 && end.lid) {
         const l=end.lid;
         const a=lerp(l.top,l.seam,wink),b=lerp(l.bottom,l.seam,wink);
         const visible=ease(-.6,.6,end.row-a)*ease(-.6,.6,b-end.row)*(1-ease(.88,1,wink));
@@ -252,7 +256,7 @@ function createHeadlightScreen() {
       led(lerp(start.x,end.x,f),lerp(start.y,end.y,f)+Math.sin(f*Math.PI)*bend,
         lerp(logoRadius,end.radius,f),level,start.accent?1-ease(.05,.85,f):0);
     }
-    if(wink>0.000001) {
+    if(!still && wink>0.000001) {
       // Only the intensity of neighbouring LEDs changes. The lid can travel
       // between rows without sliding the actual grid or flattening the optics.
       const lit=ease(0,.22,wink);

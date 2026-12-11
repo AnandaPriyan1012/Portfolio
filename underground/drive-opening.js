@@ -10,6 +10,7 @@
   const motionChoice = section.querySelector('.motion-choice');
   const tall = matchMedia('(max-aspect-ratio: 94/100)');
   const soundButton = section.querySelector('.departure-sound');
+  const roadSound = document.getElementById('road-sound');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const reducedData = matchMedia('(prefers-reduced-data: reduce)');
   const saveData = () => reducedData.matches || navigator.connection?.saveData === true;
@@ -34,8 +35,17 @@
 
   function soundLabel() {
     soundButton.hidden = !AudioContextClass || !section.hasAttribute('data-scroll');
-    soundButton.setAttribute('aria-pressed', String(soundOn));
-    soundButton.textContent = soundOn ? 'Sound on' : 'Sound off';
+    roadSound.hidden = !AudioContextClass;
+    for (const control of [soundButton, roadSound]) {
+      control.setAttribute('aria-pressed', String(soundOn));
+      control.textContent = soundOn ? 'Sound on' : 'Sound off';
+    }
+  }
+  // Keep a single distance coordinate on the apron and down the project road.
+  // Native scrolling supplies the velocity on either side of the garage door.
+  function soundDistance() {
+    const span = Math.max(1, section.offsetHeight - stage.offsetHeight);
+    return Math.max(0, -section.getBoundingClientRect().top / span) * 1.60;
   }
   function mute(cancelRev = true) {
     const change = ++soundChange;
@@ -61,7 +71,7 @@
       connecting ??= Promise.all([unlocked, import('./garage/original/drive-sound.js')])
         .then(([, {connectDeparture}]) => {
           if (change !== soundChange) return null;
-          audio = connectDeparture(audioContext, driveProgress * 1.60);
+          audio = connectDeparture(audioContext, soundDistance());
           return audio;
         }).catch(() => { if (change === soundChange) mute(false); return null; });
       return Promise.all([unlocked, connecting]).then(([, engine]) => engine);
@@ -70,7 +80,9 @@
       return Promise.resolve(null);
     }
   }
-  soundButton.addEventListener('click', () => { if (soundOn) mute(); else ensureSound().catch(() => mute()); });
+  for (const control of [soundButton, roadSound]) {
+    control.addEventListener('click', () => { if (soundOn) mute(); else ensureSound().catch(() => mute()); });
+  }
   const rev = window.bindParkedRev(section.querySelector('.parked-rev'), {
     enableSound:ensureSound,
     exhaust(on) {
@@ -177,7 +189,7 @@
     const distance = Math.max(1, section.offsetHeight - stage.offsetHeight);
     const progress = clamp(-box.top / distance);
     const active = section.hasAttribute('data-scroll');
-    const visible = box.bottom > 1 && box.top < innerHeight && !document.hidden && !document.querySelector('dialog[open]');
+    const visible = canSeePortrait(box);
     driveProgress = phase === 'rear' && active ? progress : 0;
     const u = driveProgress * 1.60;
     const parked = phase === 'rear' && active && visible && window.scrollY <= 1;
@@ -185,7 +197,11 @@
     replay.hidden = !parked;
     driveCue.hidden = !parked;
     if (audio) {
-      if (!visible || !active || u <= .36) audio.park(Math.max(0, u));
+      const road = window.APRoad;
+      const along = road?.progress();
+      if (along > 0 && along < road.arrivalProgress && !document.hidden && !document.querySelector('dialog[open]')) {
+        if (lastAudioY !== window.scrollY) audio.drive(soundDistance(), true);
+      } else if (!visible || !active || u <= .48 || along >= road?.arrivalProgress) audio.park(soundDistance());
       else if (lastAudioY !== window.scrollY) audio.drive(u);
     }
     lastAudioY = window.scrollY;
@@ -227,9 +243,9 @@
     scheduleDrive();
   }
 
-  function canSeePortrait() {
-    if (document.querySelector('dialog[open]')) return false;
-    return section.getBoundingClientRect().bottom > 1;
+  function canSeePortrait(box = section.getBoundingClientRect()) {
+    return box.bottom > 1 && box.top < innerHeight && !document.hidden &&
+      !document.querySelector('dialog[open]') && !window.APRoad?.coversGarage();
   }
   function selectedLook() {
     try {
@@ -292,7 +308,7 @@
   const heldKeys = new Set();
   function setPhase(next) {
     phase = section.dataset.phase = next;
-    const locked = automatic();
+    const locked = automatic() && !useStills();
     if (locked && !document.documentElement.hasAttribute('data-opening-lock')) {
       history.scrollRestoration = 'manual';
       window.scrollTo(0, 0);
@@ -307,10 +323,10 @@
       still.hidden = true;
       eyes.hidden = false;
       mountPortrait();
-      loadFilm(passFilm, 'pass');
+      if (!useStills()) loadFilm(passFilm, 'pass');
     } else if (next === 'portrait') {
       mountPortrait();
-      setTimeout(() => { if (phase === 'portrait') eyes.hidden = true; }, 300);
+      setTimeout(() => { if (phase === 'portrait') eyes.hidden = true; }, 540);
     } else {
       eyes.hidden = true;
     }
@@ -332,14 +348,17 @@
   });
   window.addEventListener('pageshow', event => {
     if (event.persisted) refreshOutfit();
-    if (automatic()) window.scrollTo(0, 0);
+    if (automatic() && !useStills()) window.scrollTo(0, 0);
     else if (!directWork && canSeePortrait()) mountPortrait();
     scheduleDrive();
   });
   window.addEventListener('scroll', () => {
     if (automatic()) {
-      if (window.scrollY !== 0) window.scrollTo(0, 0);
-      return;
+      if (useStills() && window.scrollY > 1) skipOpening();
+      else {
+        if (window.scrollY !== 0) window.scrollTo(0, 0);
+        return;
+      }
     }
     if (canSeePortrait()) mountPortrait();
     if (!location.hash && !new URLSearchParams(location.search).has('open')) {
@@ -352,14 +371,14 @@
   }, {passive:true});
   // Ignore the rest of a gesture that began before the rear camera settled.
   window.addEventListener('wheel', event => {
-    if (!event.deltaY || event.ctrlKey || event.metaKey) return;
+    if (!event.deltaY || event.ctrlKey || event.metaKey || useStills()) return;
     const now = performance.now();
     if (automatic() || (phase === 'rear' && now < wheelQuietUntil)) {
       wheelQuietUntil = now + 160;
       event.preventDefault();
     }
   }, {passive:false});
-  window.addEventListener('touchstart', () => { gatedTouch = automatic(); }, {passive:true});
+  window.addEventListener('touchstart', () => { gatedTouch = automatic() && !useStills(); }, {passive:true});
   window.addEventListener('touchmove', event => {
     if (gatedTouch && event.touches.length === 1) event.preventDefault();
   }, {passive:false});
@@ -369,7 +388,7 @@
   window.addEventListener('keydown', event => {
     if (!['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key) ||
         event.target.closest?.('button,a,input,select,textarea,[contenteditable]')) return;
-    if (automatic() || (event.repeat && heldKeys.has(event.key))) {
+    if ((automatic() && !useStills()) || (event.repeat && heldKeys.has(event.key))) {
       event.preventDefault();
       heldKeys.add(event.key);
     }
@@ -377,7 +396,7 @@
   window.addEventListener('keyup', event => heldKeys.delete(event.key));
   window.addEventListener('blur', () => { heldKeys.clear(); gatedTouch = false; });
   window.addEventListener('hashchange', () => {
-    if (coverHash() && !useStills()) playback.play();
+    if (coverHash()) playback.play(useStills());
     else if (automatic()) skipOpening();
     scheduleDrive();
   });
@@ -394,7 +413,7 @@
   navigator.connection?.addEventListener?.('change', changePreference);
   function resetDriveAudio() {
     lastAudioY = window.scrollY;
-    audio?.park(driveProgress * 1.60);
+    audio?.park(soundDistance());
     scheduleDrive();
   }
   window.addEventListener('resize', resetDriveAudio);
@@ -408,7 +427,7 @@
     playback.play();
   });
   syncTravel();
-  if (!directWork && !resumeReading && !useStills()) playback.play();
+  if (!directWork && !resumeReading) playback.play(useStills());
   else {
     skipOpening();
     if (!directWork && !resumeReading && canSeePortrait()) mountPortrait();

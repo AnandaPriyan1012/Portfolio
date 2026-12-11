@@ -14,7 +14,7 @@ html[data-opening-lock] .drive-frame{touch-action:pinch-zoom}
 .parked-pass,.departure-film{opacity:0;z-index:1;pointer-events:none;object-position:75% center}
 .drive-still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:75% center;z-index:1;pointer-events:none}
 .exhaust-film:not([hidden]){display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:75% center;z-index:1;mix-blend-mode:screen;pointer-events:none}
-#openingEyes{background:#000;z-index:2;pointer-events:none;transition:opacity .3s linear}
+#openingEyes{background:#000;z-index:2;pointer-events:none;transition:opacity .54s ease-in-out}
 .drive-intro[data-ready] #openingEyes{opacity:0}
 #openingEyes[hidden]{display:none}
 .portrait-links{position:absolute;right:max(clamp(18px,4vw,80px),env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:3;display:flex;align-items:center;gap:clamp(18px,2.5vw,34px)}

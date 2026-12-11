@@ -2,58 +2,40 @@
 <html lang="en"><head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#121311">
-  <meta name="description" content="AP SEVEN is Ananda Priyan’s independent portfolio. Read the CIRS website story, watch Vantara, and try the Hinge Display typeface.">
-  <meta property="og:title" content="AP SEVEN — Ananda Priyan">
+  <meta name="theme-color" content="#090b0f">
+  <meta name="description" content="Drive through Ananda Priyan’s portfolio in his matte-black M4. Eight stops along the way explore websites, film, original lettering and interactive photography.">
+  <meta property="og:title" content="AP Underground — Ananda Priyan">
   <meta property="og:description" content="An independent portfolio of websites, films and original type by Ananda Priyan.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://anandapriyan.vercel.app/">
   <meta property="og:image" content="https://anandapriyan.vercel.app/assets/ap-seven-social.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="AP SEVEN and the Hinge Display garment specimen on a chestnut wool coat.">
+  <meta property="og:image:alt" content="Ananda Priyan beside his matte-black M4 under the garage lights, with his name behind him.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://anandapriyan.vercel.app/">
-  <title>AP SEVEN — Ananda Priyan</title>
+  <title>AP Underground — Ananda Priyan</title>
   <link rel="icon" href="assets/ap.svg">
   <link rel="preload" href="assets/HingeDisplay.otf" as="font" type="font/otf" crossorigin>
-  <link id="cover-phone-hint" rel="preload" as="image" type="image/webp" media="not all" fetchpriority="high"
-        imagesrcset="assets/hinge-coat-phone-384.webp 384w, assets/hinge-coat-phone-720.webp 720w, assets/hinge-coat-phone.webp 840w"
-        imagesizes="76vw">
-  <link id="cover-wide-hint" rel="preload" as="image" type="image/webp" media="not all" fetchpriority="high"
-        imagesrcset="assets/hinge-coat-640.webp 640w, assets/hinge-coat-960.webp 960w, assets/hinge-coat.webp 1360w"
-        imagesizes="(max-width: 760px) 76vw, (max-width: 1920px) 37vw, 745px">
-  <script>
-    if (location.hash === '#work' || location.hash === '#project-index' ||
-        (!location.hash && new URLSearchParams(location.search).get('open') === 'work')) {
-      document.getElementById('cover-phone-hint').media = '(max-width: 600px)';
-      document.getElementById('cover-wide-hint').media = 'not all and (max-width: 600px)';
-    }
-  </script>
   <link rel="stylesheet" href="work.css">
-  <link rel="stylesheet" href="magazine.css">
-  <link rel="stylesheet" href="web-spreads.css">
-  <link rel="stylesheet" href="film-spread.css">
   <link rel="stylesheet" href="drive-opening.css">
   <link rel="stylesheet" href="project-studies.css">
   <link rel="stylesheet" href="film-programme.css">
   <link rel="stylesheet" href="case-edition.css">
   <link rel="stylesheet" href="edition-print.css">
-  <link rel="stylesheet" href="work-journey.css">
   <script src="project-studies.js" defer></script>
   <script src="film-programme.js" defer></script>
   <script src="type-label.js" defer></script>
-  <script src="coat-tag.js" defer></script>
-  <script src="project-index.js" defer></script>
   <script src="work.js" defer></script>
-  <script src="exhibition-media.js" defer></script>
   <script src="edition-print.js" defer></script>
   <script src="headlights.js" defer></script>
   <script src="opening-playback.js" defer></script>
   <script src="parked-rev.js" defer></script>
   <script src="exhaust-film.js" defer></script>
   <script src="drive-opening.js" defer></script>
-  <script src="work-journey.js" defer></script>
+  <link rel="stylesheet" href="night-drive.css">
+  <script src="gallery-road.js" defer></script>
+  <script src="night-drive.js" defer></script>
 </head>
 <body><a class="skip" href="#work">Skip to work</a><section id="drive" class="drive-intro" aria-label="Ananda Priyan’s underground garage and M4 departure">
   <span id="garage-cover" aria-hidden="true"></span>
@@ -78,7 +60,7 @@
   <path fill-rule="evenodd" d="M0 100 64 0H101L87 46 101 33 77 100H53L59 79H40L27 100ZM53 58H65L74 25ZM108 0H153L164 14 150 57 133 70H116L106 100H84L112 20 99 31ZM130 21 120 49H131L136 45 143 25 140 21Z"/>
 </svg>
 </template>
-    <span class="drive-cue" hidden>Scroll to drive <span aria-hidden="true">↓</span></span>
+    <span class="drive-cue" hidden>Scroll to open the garage <span aria-hidden="true">↓</span></span>
     <nav class="portrait-links" aria-label="Opening navigation">
       <a class="opening-drive" href="garage/?drive">Explore the garage <span aria-hidden="true">↗</span></a>
       <a class="opening-skip" id="drive-skip" href="#work">Work <span aria-hidden="true">↓</span></a>
@@ -91,181 +73,65 @@
     </div>
   </div>
 </section>
-<div class="page" id="top">
-  <div id="work" tabindex="-1">
-    <header class="site-header">
-      <a class="signature" href="#work" aria-label="Ananda Priyan, AP SEVEN cover">
-        <img src="assets/ap.svg" width="41" height="25" alt=""><span>Ananda Priyan</span>
-      </a>
-      <nav aria-label="Main"><a href="#project-index">Contents</a><a href="#about">About</a><a href="mailto:anandapriyan1012@gmail.com">Email <span aria-hidden="true">↗</span></a></nav>
+<main id="work" class="night-route" tabindex="-1" aria-label="Drive through selected work">
+  <span id="top" class="route-anchor"></span><span id="project-index" class="route-anchor"></span>
+  <span class="stop-anchor" id="stop-hinge"></span><span class="stop-anchor" id="stop-cirs"></span>
+  <span class="stop-anchor" id="stop-vantara"></span><span class="stop-anchor" id="stop-accuflow"></span>
+  <span class="stop-anchor" id="stop-outside-in"></span><span class="stop-anchor" id="stop-community"></span>
+  <span class="stop-anchor" id="stop-airkart"></span><span class="stop-anchor" id="stop-studio"></span>
+  <div class="gallery-stage">
+    <canvas class="road-world" aria-hidden="true"></canvas>
+    <div class="gallery-boards" aria-label="Roadside projects">
+        <a class="gallery-board board-hd" data-case="hinge" data-name="Hinge Display" data-kind="Original typeface" href="#hinge" aria-label="Open Hinge Display"><div class="board-face"><img data-file="assets/hinge-coat-960.webp" alt="Folded letterforms on the collar of a chestnut wool coat." decoding="async"><div class="board-ink"><span class="board-mark">Type specimen</span><strong>Hinge<br>Display</strong></div></div></a>
+        <a class="gallery-board board-ci" data-case="cirs" data-name="CIRS" data-kind="School website" href="#cirs" aria-label="Open CIRS"><div class="board-face"><img data-file="assets/cirs-field.webp" alt="A CIRS student on the school field." decoding="async"><div class="board-ink"><span class="board-mark">Admissions</span><strong>CIRS</strong></div></div></a>
+        <a class="gallery-board board-va" data-case="vantara" data-name="Vantara" data-kind="Masquerade trailer" href="#vantara" aria-label="Open Vantara"><div class="board-face"><img data-file="media/vantara-masquerade-poster.jpg" alt="Blue face paint and palm leaves from the Vantara trailer." decoding="async"><div class="board-ink"><span class="board-mark">02:46</span><strong>Vantara</strong></div></div></a>
+        <a class="gallery-board board-ac" data-case="accuflow" data-name="AcuFlow" data-kind="Product prototype" href="#accuflow" aria-label="Open AcuFlow"><div class="board-face"><img data-file="media/atlas-accuflow-home-desktop.webp" alt="The AcuFlow website and acupressure starter kit." decoding="async"><div class="board-ink"><span class="board-mark">Interface study</span><strong>AcuFlow</strong></div></div></a>
+        <a class="gallery-board board-oi" data-case="outside-in" data-name="Outside In" data-kind="Interactive photography" href="#outside-in" aria-label="Open Outside In"><div class="board-face"><img data-file="assets/camera.webp" alt="A translucent orange point-and-shoot camera." decoding="async"><div class="board-ink"><span class="board-mark">Camera study</span><strong>Outside<br>In</strong></div></div></a>
+        <a class="gallery-board board-vl" data-case="community" data-name="Vallalar Sathya Dharmasalai" data-kind="Bilingual website" href="#community" aria-label="Open Vallalar Sathya Dharmasalai"><div class="board-face"><img data-file="media/vallalar-language-ta-desktop.webp" alt="The community website in Tamil." decoding="async"><div class="board-ink"><span class="board-mark">தமிழ் / English</span><strong>Vallalar</strong></div></div></a>
+        <a class="gallery-board board-ak" data-case="airkart" data-name="AirKart" data-kind="Student venture" href="#airkart" aria-label="Open AirKart"><div class="board-face"><div class="air-dispatch" aria-hidden="true"><i>A</i><span>+</span><i>B</i><b>↗</b></div><div class="board-ink"><span class="board-mark">Delivery concept</span><strong>AirKart</strong></div></div></a>
+        <a class="gallery-board board-fa" data-case="studio" data-name="Film archive" data-kind="Five short films" href="#studio" aria-label="Open Film archive"><div class="board-face"><img data-file="assets/film-frames/teded-0009.webp" alt="Still from the TED-Ed auditions film." decoding="async"><div class="board-ink"><span class="board-mark">Selected cuts</span><strong>Film<br>archive</strong></div></div></a>
+    </div>
+    <header class="road-header">
+      <a class="road-signature" href="?opening=full" aria-label="Ananda Priyan, replay opening"><img src="assets/ap.svg" alt=""><span>Ananda Priyan</span></a>
+      <button id="road-sound" type="button" aria-label="Engine sound" aria-pressed="false" hidden>Sound off</button>
+      <button id="route-index" type="button" aria-haspopup="dialog" aria-controls="route-directory"><span class="index-glyph" aria-hidden="true"></span>Project index</button>
     </header>
-    <main>
-      <section class="mag-mast" aria-labelledby="work-title">
-        <h1 id="work-title" aria-label="AP Seven"><span>AP</span><i aria-hidden="true">/</i><span>Seven</span></h1>
-        <p>I’m AP, 17. I build with AI, cut films and draw letters. These are the ideas that made it out of my drafts folder.</p>
-      </section>
-      <div class="route-heading">
-        <div class="cover-running"><span>Selected work</span><span>Websites, film &amp; type</span></div>
-        <details class="route-contents" id="project-index">
-          <summary>Project index</summary>
-        <nav class="contents" aria-labelledby="index-title">
-          <h2 id="index-title" class="sr-only">Contents</h2>
-          <div class="index-links">
-              <a href="#hinge"><span>Hinge Display</span><small>Type</small></a>
-              <a href="#cirs"><span>CIRS</span><small>Website</small></a>
-              <a href="#vantara"><span>Vantara</span><small>Film</small></a>
-              <a href="#accuflow"><span>AcuFlow</span><small>Product</small></a>
-              <a href="#community"><span>Vallalar Sathya Dharmasalai</span><small>Community</small></a>
-              <a href="#airkart"><span>AirKart</span><small>Venture</small></a>
-              <a href="#outside-in"><span>Outside In</span><small>Photography</small></a>
-              <a href="#studio"><span>Film archive</span><small>Five films</small></a>
-          </div>
-          <figure class="index-proof" data-preview>
-            <div class="index-proof-frame" data-proof="hinge"><img data-src="assets/hinge-proof.webp" width="688" height="459" alt=""></div>
-            <figcaption>Hinge Display on woven fabric</figcaption>
-          </figure>
-        </nav>
-        <a class="route-credit" href="garage/art/model-credits.txt">M4 model credits</a>
-        </details>
-      </div>
-      <section class="work-journey" aria-label="Drive through selected work">
-        <div class="route-layer" aria-hidden="true" hidden><div class="route-window"><canvas></canvas><img class="route-car" data-file="assets/m4-overhead.webp" alt="" decoding="async"></div></div>
-        <div class="route-stops">
-        <article class="cover-story" aria-labelledby="hinge-cover-title">
-          <div class="garment-plate">
-            <a class="coat-photo" href="#hinge" data-preview aria-label="Hinge Display, open the type specimen">
-              <picture>
-                <source media="(max-width: 600px)"
-                        sizes="76vw"
-                        data-srcset="assets/hinge-coat-phone-384.webp 384w, assets/hinge-coat-phone-720.webp 720w, assets/hinge-coat-phone.webp 840w">
-                <img data-srcset="assets/hinge-coat-640.webp 640w, assets/hinge-coat-960.webp 960w, assets/hinge-coat.webp 1360w"
-                     sizes="(max-width: 760px) 76vw, (max-width: 1920px) 37vw, 745px"
-                     data-src="assets/hinge-coat.webp" fetchpriority="high" width="1360" height="907"
-                     alt="An AP 7 paper tag hangs from the lapel of a brown wool overcoat.">
-              </picture>
-              <noscript><img src="assets/hinge-coat.webp" width="1360" height="907" alt="An AP 7 swing tag on a tailored wool overcoat."></noscript>
-            </a>
-            <canvas class="tag-turn-art" aria-hidden="true" hidden></canvas>
-            <button class="tag-turn" type="button" aria-pressed="false" hidden>Turn the tag <span aria-hidden="true">↺</span></button>
-          </div>
-          <div class="cover-story-credit">
-            <div><p class="tag-caption" aria-live="polite">Cover story <span aria-hidden="true">/</span> Type design</p><h2 id="hinge-cover-title"><a href="#hinge">Hinge Display</a></h2></div>
-            <a class="cover-story-link" href="#hinge">Try the typeface <span aria-hidden="true">↗</span></a>
-          </div>
-        </article>
-        <article class="school-feature" aria-labelledby="field-story-title">
-          <div class="field-running-head"><span>School website</span><span>Chinmaya International Residential School</span></div>
-          <figure class="field-photo">
-            <a href="#cirs" class="school-cover lead-art" data-preview aria-labelledby="school-poster-word school-action">
-              <svg class="school-poster" viewBox="0 0 800 450" role="img" aria-label="A relay runner breaks across the CIRS lettering, in a frame from the school’s website launch film.">
-                <defs><clipPath id="runner"><path d="M256 450Q254 432 258 409Q262 389 266 369Q270 336 283 310L294 287 302 265 310 246 317 223Q331 185 340 181L372 176 391 168 393 162 389 148Q383 149 379 138L378 132 380 129 379 111Q375 81 397 66Q408 55 426 54L444 58Q463 61 469 78L474 112 473 120Q483 117 481 131Q478 145 468 148L463 169 465 179Q472 176 478 185L488 197 505 201 511 191 516 195 518 211 522 202 526 205 527 215 529 221 535 232 538 259 546 297 538 302Q548 335 543 358Q541 372 532 377Q509 383 503 361L502 315 496 331 494 344 497 354 494 380 496 393 497 407 501 432 504 450Z M300 450L330 450 338 431 339 415 343 395 345 379 349 369 348 347 345 331 345 302 347 274 339 281 330 300 321 319 315 340 305 365 293 391 283 412 280 421 287 428Z" fill-rule="evenodd"/></clipPath></defs>
-                <image data-href="assets/cirs-field.webp" width="800" height="450"/>
-                <rect class="school-wash" width="800" height="450"/>
-                <text id="school-poster-word" class="school-letters" x="397" y="340" text-anchor="middle" textLength="755" lengthAdjust="spacingAndGlyphs" aria-hidden="true">CIRS</text>
-                <image data-href="assets/cirs-field.webp" width="800" height="450" clip-path="url(#runner)"/>
-              </svg>
-              <noscript><img src="assets/cirs-field.webp" width="1250" height="703" alt="A runner in the CIRS launch film."></noscript>
-              <span id="school-action" class="sr-only">Open the website case study</span>
-            </a>
-            <figcaption><span>Relay, from the CIRS website launch film.</span><a href="#cirs-website-launch" data-film-play>Watch the film <span aria-hidden="true">↗</span></a></figcaption>
-          </figure>
-          <div class="field-story">
-            <h2 id="field-story-title"><a href="#cirs">The way in<span>.</span></a></h2>
-            <p>I pitched a website refresh to my school. I worked with the team on Admissions so a family on a phone could find the application, the steps and someone to call.</p>
-            <a class="web-jump" href="#cirs">Inside the CIRS redesign <span aria-hidden="true">↗</span></a>
-            <figure class="field-proof" data-preview>
-              <div class="field-proof-crop">
-                <img data-src="assets/project-studies/cirs-admissions-phone.webp" width="390" height="844" alt="The mobile Admissions Guide opens with a Registered Portal Login button and a link to the application process.">
-                <noscript><img src="assets/project-studies/cirs-admissions-phone.webp" width="390" height="844" alt="The mobile Admissions Guide and its application links."></noscript>
-              </div>
-              <figcaption>Admissions Guide <span>Mobile page detail</span></figcaption>
-            </figure>
-          </div>
-        </article>
-
-        <article class="feature-film">
-          <div class="vantara-spread">
-            <a class="vantara-opening" href="#vantara" data-preview data-film-play aria-labelledby="vantara-running-credit vantara-plate-name vantara-plate-action">
-              <img class="vantara-blue" data-src="media/vantara-masquerade-poster.jpg" width="1920" height="1080" alt="A performer with closed eyes and blue face paint, framed by palm leaves.">
-              <noscript><img class="vantara-blue" src="media/vantara-masquerade-poster.jpg" width="1920" height="1080" alt="A performer with closed eyes and blue face paint, framed by palm leaves."></noscript>
-              <div class="vantara-running-head" id="vantara-running-credit"><span>Masquerade trailer</span><time datetime="PT2M46S">02:46</time></div>
-              <div class="vantara-mast">
-                <h2 id="vantara-plate-name">Vantara</h2>
-                <span class="vantara-play" id="vantara-plate-action">Play the trailer <span aria-hidden="true">↗</span></span>
-              </div>
-            </a>
-            <figure class="vantara-leaf" data-preview>
-              <div class="vantara-amber-print">
-                <img data-src="assets/film-frames/vantara-0061.webp" width="1280" height="720" alt="A lone figure sits on curved steps in amber light.">
-                <noscript><img src="assets/film-frames/vantara-0061.webp" width="1280" height="720" alt="A lone figure sits on curved steps in amber light."></noscript>
-              </div>
-              <figcaption>
-                <a href="?frame=61#vantara" data-film-start="61" class="vantara-seek">
-                  <span class="vantara-frame-title">Amber steps</span>
-                  <span class="vantara-time"><span class="sr-only">View frame at </span><time datetime="PT1M1S">01:01</time> <span aria-hidden="true">↗</span></span>
-                </a>
-              </figcaption>
-            </figure>
-          </div>
-        </article>
-
-        <article class="acu-feature" aria-labelledby="acu-story-title">
-          <div class="acu-running-head"><span>Product study</span><span>Web &amp; interaction</span></div>
-          <figure class="acu-kit-print" data-preview>
-            <a class="acu-kit-detail" href="#accuflow" aria-label="Open AcuFlow’s product study">
-              <img data-src="media/atlas-accuflow-home-desktop.webp" width="1440" height="1000" alt="An open black AcuFlow starter kit from the prototype’s product page.">
-              <noscript><img src="media/atlas-accuflow-home-desktop.webp" width="1440" height="1000" alt="AcuFlow starter kit."></noscript>
-            </a>
-            <figcaption>Starter kit <span>Product page detail</span></figcaption>
-          </figure>
-          <div class="acu-story">
-            <h2 id="acu-story-title"><a href="#accuflow">AcuFlow</a></h2>
-            <p>I built a six-page prototype for an acupressure kit. Choose “Try the guide” on the product page and a conversation opens.</p>
-            <a class="web-jump" href="#accuflow">Follow the product flow <span aria-hidden="true">↗</span></a>
-            <figure class="acu-guide-print" data-preview>
-              <div class="acu-guide-crop">
-                <img data-src="media/accuflow-prototype-mobile.webp" width="390" height="844" alt="The AcuFlow guide’s original welcome message on mobile.">
-                <noscript><img src="media/accuflow-prototype-mobile.webp" width="390" height="844" alt="The mobile AcuFlow guide."></noscript>
-              </div>
-              <figcaption>The guide’s opening screen.</figcaption>
-            </figure>
-          </div>
-        </article>
-
-        <article class="route-print route-outside">
-          <a href="#outside-in" data-preview>
-            <div class="route-art"><img loading="lazy" src="assets/camera.webp" width="900" height="600" alt="The camera from the Outside In photography study."></div>
-            <div class="route-caption"><p>Interactive photography</p><h2>Outside In <span>↗</span></h2></div>
-          </a>
-        </article>
-        <article class="route-print route-community">
-          <a href="#community">
-            <div class="route-art"><img loading="lazy" src="media/vallalar-language-ta-desktop.webp" width="1440" height="1000" alt="The Tamil edition of the Vallalar community website."></div>
-            <div class="route-caption"><p>English &amp; Tamil website</p><h2>Vallalar Sathya Dharmasalai <span>↗</span></h2></div>
-          </a>
-        </article>
-        <article class="route-print route-airkart">
-          <a href="#airkart">
-            <div class="dispatch-print" aria-hidden="true"><span>A</span><i>+</i><span>B</span><b>↗</b></div>
-            <div class="route-caption"><p>Student venture &nbsp;/&nbsp; Delivery design</p><h2>AirKart <span>↗</span></h2></div>
-          </a>
-        </article>
-        <article class="route-print route-archive">
-          <a href="#studio">
-            <div class="route-art film-strip" aria-hidden="true">
-              <img loading="lazy" src="assets/film-frames/teded-0009.webp" width="1280" height="720" alt="">
-              <img loading="lazy" src="assets/film-frames/cirs-0025.webp" width="1280" height="720" alt="">
-              <img loading="lazy" src="assets/film-frames/vantara-0097.webp" width="1280" height="720" alt="">
-            </div>
-            <div class="route-caption"><p>Trailers, auditions &amp; school films</p><h2>Film archive <span>↗</span></h2></div>
-          </a>
-        </article>
-        </div>
-      </section>
-      <noscript>
-        <style>[data-preview] [data-src],.school-poster,.index-proof,.label-ink{display:none}.static-projects{margin:0 0 48px;padding-top:24px;border-top:1px solid}.static-projects h2{font:400 36px Hinge,Arial,sans-serif;text-transform:uppercase}.static-projects article{margin-top:18px;scroll-margin:70px}.static-projects a{display:inline-block;text-decoration:underline;text-underline-offset:3px;margin:4px 15px 4px 0}</style>
-        <section class="static-projects" aria-labelledby="direct-projects">
-          <h2 id="direct-projects">Open a project</h2>
+    <div class="road-caption"><div class="road-caption-inner">
+      <p class="road-kicker"><span id="road-folio">01 / 08</span><span id="road-category">Original typeface</span></p>
+      <h1><a id="route-open" href="#hinge"><span>Hinge Display</span><i aria-hidden="true">↗</i></a></h1>
+    </div><div class="drive-instruction" aria-hidden="true">Scroll to drive <span>↓</span></div></div>
+    <div class="road-meter" aria-hidden="true"><i></i></div>
+    <section id="arrival" class="road-arrival" aria-labelledby="arrival-title">
+      <p class="arrival-label">Ananda Priyan <span>/</span> Studio 07</p>
+      <h2 id="arrival-title">Call me AP.</h2>
+      <p>I’m 17. I build with AI, cut films and draw letters. I’d love to build a site for a streetwear label. Got something in mind?</p>
+      <div class="arrival-actions"><a href="mailto:anandapriyan1012@gmail.com">Email me <span aria-hidden="true">↗</span></a><a href="?opening=full">Replay the opening <span aria-hidden="true">↺</span></a></div>
+    </section>
+  </div>
+  <span id="about" class="destination-anchor"></span><span id="contact" class="destination-anchor"></span>
+  <dialog id="route-directory" aria-labelledby="directory-title"><div class="directory-head"><h2 id="directory-title">Project index</h2><button type="button" class="directory-close" aria-label="Close project index">Close <span aria-hidden="true">×</span></button></div>
+    <nav aria-label="Jump to a stop"><ol class="route-stops">
+        <li><a href="#stop-hinge"><span class="stop-number">01</span><span>Hinge Display</span><small>Original typeface</small><span aria-hidden="true">↗</span></a></li>
+        <li><a href="#stop-cirs"><span class="stop-number">02</span><span>CIRS</span><small>School website</small><span aria-hidden="true">↗</span></a></li>
+        <li><a href="#stop-vantara"><span class="stop-number">03</span><span>Vantara</span><small>Masquerade trailer</small><span aria-hidden="true">↗</span></a></li>
+        <li><a href="#stop-accuflow"><span class="stop-number">04</span><span>AcuFlow</span><small>Product prototype</small><span aria-hidden="true">↗</span></a></li>
+        <li><a href="#stop-outside-in"><span class="stop-number">05</span><span>Outside In</span><small>Interactive photography</small><span aria-hidden="true">↗</span></a></li>
+        <li><a href="#stop-community"><span class="stop-number">06</span><span>Vallalar Sathya Dharmasalai</span><small>Bilingual website</small><span aria-hidden="true">↗</span></a></li>
+        <li><a href="#stop-airkart"><span class="stop-number">07</span><span>AirKart</span><small>Student venture</small><span aria-hidden="true">↗</span></a></li>
+        <li><a href="#stop-studio"><span class="stop-number">08</span><span>Film archive</span><small>Five short films</small><span aria-hidden="true">↗</span></a></li>
+    </ol></nav>
+    <div class="directory-foot"><a href="#about">Meet AP ↗</a><button id="print-issue" type="button" hidden>Print portfolio</button><a href="garage/art/model-credits.txt">Model credits</a></div>
+  </dialog>
+<noscript>
+  <style>
+    .night-route { display:flex; flex-direction:column; }
+    .night-route .gallery-stage, .night-route > noscript { display:contents; }
+    .night-route :is(.gallery-boards,.road-caption,#route-index) { display:none; }
+    .night-route .static-projects { order:1; }
+    .night-route .road-arrival { order:2; }
+  </style>
+  <section class="static-projects" aria-labelledby="direct-projects">
+          <h1 id="direct-projects">Selected work</h1>
           <article id="cirs"><h3>CIRS website</h3><p>I worked with the school team on design and development, with a focus on Admissions.</p><a href="https://cirschool.org/admissions.html">Read the Admissions Guide</a><a href="#cirs-website-launch">Watch the launch film</a></article>
           <article id="vantara"><h3>Vantara Masquerade</h3><a href="media/vantara-masquerade-web-720p.mp4">Play the trailer</a></article>
           <article id="hinge"><h3>Hinge Display</h3><p>An original alphabet with folded terminals and a three-degree lean.</p></article>
@@ -274,26 +140,149 @@
           <article id="airkart"><h3>AirKart</h3><p>Our student competition team explored faster deliveries. I worked on the website and 3D model.</p></article>
           <article id="outside-in"><h3>Outside In</h3><a href="outside-in/">Open the camera study</a></article>
           <article id="studio"><h3>Film archive</h3><a href="#vantara">Vantara</a><a id="ted-ed-2026" href="media/teded-auditions-web.mp4">TED-Ed auditions</a><a id="cirs-website-launch" href="media/cirs-website-launch-web.mp4">CIRS website launch</a><a href="https://drive.google.com/file/d/1FXMI8GoosQllewx87S8_lJDXRULukrYA/view">CCK trailer</a><a href="https://drive.google.com/file/d/1zxuYX1UAG8FwYlfYhWP-SAnP4jaRx5MN/view">Farewell film</a></article>
-        </section>
-      </noscript>
-      <section class="about" id="about" aria-labelledby="about-title">
-        <div class="about-text">
-          <p class="eyebrow">Editor’s note</p>
-          <h2 id="about-title">Call me AP<span>.</span></h2>
-          <p>This site started with a question. How far could I push AI if I cared about every detail, right down to the letters on a coat tag? One day I want to run my own startup. First, I’d love to build a site for a streetwear label.</p>
-          <p>I started swimming in Class 10 and swam freestyle and breaststroke for CIRS from 2024 to 2026.</p>
-          <a class="textlink" id="contact" href="mailto:anandapriyan1012@gmail.com">anandapriyan1012@gmail.com <span aria-hidden="true">↗</span></a>
+        </section></noscript>
+</main>
+<template id="print-source">
+  <div id="edition-print-content">
+    <section class="ink-leaf ink-hinge" id="ink-hinge">
+      <header class="ink-rail">
+        <span>AP / SEVEN</span>
+        <span>Selected work</span>
+      </header>
+      <h2 class="ink-title"><span>AP</span><i>/</i><span>Seven</span></h2>
+      <div class="ink-story">
+        <p class="ink-intro">I’m AP, 17. I build with AI, cut films and draw letters. These are the ideas that made it out of my drafts folder.</p>
+        <figure>
+          <div class="ink-crop">
+            <img alt="An AP 7 paper tag hangs from the lapel of a brown wool overcoat." src="assets/hinge-coat.webp">
+          </div>
+          <figcaption>An AP 7 paper tag hangs from the lapel of a brown wool overcoat.</figcaption>
+        </figure>
+        <a href="#hinge" data-web="">Hinge Display</a>
+        <nav class="ink-contents">
+          <h3>Contents</h3>
+          <a href="#ink-cirs">CIRS<span>02</span></a>
+          <a href="#ink-vantara">Vantara<span>03</span></a>
+          <a href="#ink-accuflow">AcuFlow<span>04</span></a>
+          <a href="#ink-about">Call me AP.<span>05</span></a>
+        </nav>
+      </div>
+      <footer class="ink-folio">
+        <a href="#hinge" data-web="">anandapriyan.vercel.app/#hinge</a>
+        <span>01</span>
+      </footer>
+    </section>
+    <section class="ink-leaf ink-cirs" id="ink-cirs">
+      <header class="ink-rail">
+        <span>AP / SEVEN</span>
+        <span>Chinmaya International Residential School</span>
+      </header>
+      <h2 class="ink-title">The way in.</h2>
+      <div class="ink-story">
+        <figure class="ink-wide">
+          <div class="ink-crop">
+            <img alt="Relay, from the CIRS website launch film." src="assets/cirs-field.webp">
+          </div>
+          <figcaption>Relay, from the CIRS website launch film.</figcaption>
+        </figure>
+        <div class="ink-two">
+          <p class="ink-copy">I pitched a website refresh to my school. I worked with the team on Admissions so a family on a phone could find the application, the steps and someone to call.</p>
+          <figure class="ink-phone">
+            <div class="ink-crop">
+              <img alt="The mobile Admissions Guide opens with a Registered Portal Login button and a link to the application process." src="assets/project-studies/cirs-admissions-phone.webp">
+            </div>
+            <figcaption>Admissions Guide · Mobile page detail</figcaption>
+          </figure>
         </div>
-        <figure class="pool-print" data-preview><img data-src="assets/cirs-assembly.webp" data-srcset="assets/cirs-pool-small.webp 400w, assets/cirs-assembly.webp 1000w" sizes="(max-width: 740px) 92vw, 44vw" width="1000" height="563" alt="A swimmer between yellow and blue lane ropes, from the CIRS launch film."><noscript><img src="assets/cirs-assembly.webp" width="1000" height="563" alt="A swimmer in the CIRS launch film."></noscript><figcaption><span>In the pool, CIRS</span><a href="?frame=30#cirs-website-launch" data-film-start="30">See the frame at 00:30 ↗</a></figcaption></figure>
-      </section>
-    </main>
+      </div>
+      <footer class="ink-folio">
+        <a href="#cirs" data-web="">anandapriyan.vercel.app/#cirs</a>
+        <span>02</span>
+      </footer>
+    </section>
+    <section class="ink-leaf ink-vantara" id="ink-vantara">
+      <header class="ink-rail">
+        <span>AP / SEVEN</span>
+        <span>Masquerade trailer / 02:46</span>
+      </header>
+      <h2 class="ink-title">Vantara</h2>
+      <div class="ink-story">
+        <figure class="ink-wide">
+          <div class="ink-crop">
+            <img alt="A performer with closed eyes and blue face paint, framed by palm leaves." src="media/vantara-masquerade-poster.jpg">
+          </div>
+          <figcaption>Trailer poster  /  A performer with closed eyes and blue face paint, framed by palm leaves.</figcaption>
+        </figure>
+        <figure class="ink-film-second">
+          <div class="ink-crop">
+            <img alt="A lone figure sits on curved steps in amber light." src="assets/film-frames/vantara-0061.webp">
+          </div>
+          <figcaption>01:01  /  Amber steps</figcaption>
+        </figure>
+      </div>
+      <footer class="ink-folio">
+        <a href="#vantara" data-web="">anandapriyan.vercel.app/#vantara</a>
+        <span>03</span>
+      </footer>
+    </section>
+    <section class="ink-leaf ink-accuflow" id="ink-accuflow">
+      <header class="ink-rail">
+        <span>AP / SEVEN</span>
+        <span>Product study</span>
+      </header>
+      <h2 class="ink-title">AcuFlow</h2>
+      <div class="ink-story">
+        <p class="ink-copy">I built a six-page prototype for an acupressure kit. Choose “Try the guide” on the product page and a conversation opens.</p>
+        <div class="ink-two">
+          <figure class="ink-kit">
+            <div class="ink-crop">
+              <img alt="An open black AcuFlow starter kit from the prototype’s product page." src="media/atlas-accuflow-home-desktop.webp">
+            </div>
+            <figcaption>Starter kit · Product page detail</figcaption>
+          </figure>
+          <figure class="ink-guide">
+            <div class="ink-crop">
+              <img alt="The AcuFlow guide’s original welcome message on mobile." src="media/accuflow-prototype-mobile.webp">
+            </div>
+            <figcaption>The guide’s opening screen.</figcaption>
+          </figure>
+        </div>
+      </div>
+      <footer class="ink-folio">
+        <a href="#accuflow" data-web="">anandapriyan.vercel.app/#accuflow</a>
+        <span>04</span>
+      </footer>
+    </section>
+    <section class="ink-leaf ink-about" id="ink-about">
+      <header class="ink-rail">
+        <span>AP / SEVEN</span>
+        <span>Editor’s note</span>
+      </header>
+      <h2 class="ink-title">Call me AP.</h2>
+      <div class="ink-story">
+        <figure class="ink-wide">
+          <div class="ink-crop">
+            <img alt="A swimmer between yellow and blue lane ropes, from the CIRS launch film." src="assets/cirs-assembly.webp">
+          </div>
+          <figcaption>In the pool, CIRS  /  00:30</figcaption>
+        </figure>
+        <div class="ink-note">
+          <p class="ink-copy">This site started with a question. How far could I push AI if I cared about every detail, right down to the letters on a coat tag? One day I want to run my own startup. First, I’d love to build a site for a streetwear label.</p>
+          <p class="ink-copy">I started swimming in Class 10 and swam freestyle and breaststroke for CIRS from 2024 to 2026.</p>
+        </div>
+        <a href="mailto:anandapriyan1012@gmail.com">anandapriyan1012@gmail.com</a>
+      </div>
+      <footer class="ink-folio">
+        <a href="#about" data-web="">anandapriyan.vercel.app/#about</a>
+        <span>05</span>
+      </footer>
+    </section>
   </div>
-  <footer class="edition-footer"><span>AP / SEVEN</span><button type="button" id="print-issue" hidden>Print issue</button><a href="#work">Back to the cover ↑</a></footer>
-</div>
+</template>
 <dialog id="detail" aria-labelledby="case-title" aria-describedby="case-kind">
   <header class="dialog-bar">
-    <span class="edition-mast"><strong>AP</strong> <i>SEVEN</i></span>
-    <button type="button" class="close"><span aria-hidden="true">←</span> Back to work <kbd aria-hidden="true">Esc</kbd></button>
+    <span class="edition-mast"><strong>AP</strong></span>
+    <button type="button" class="close"><span aria-hidden="true">←</span> Back to drive <kbd aria-hidden="true">Esc</kbd></button>
   </header>
   <section class="case-body">
     <header class="edition-heading"><p id="case-kind"></p><h2 id="case-title">Project</h2></header>

@@ -1,12 +1,12 @@
 // The lamps and portrait use a visible-page clock. The filmed camera move
 // uses its own media clock so a slow frame cannot cut the shot short.
 function createOpeningPlayback({film, onPhase, paintPass}) {
-  const portraitHold = 2100;
-  const passDuration = 3040;
+  const portraitHold = 1370;
+  const passDuration = 4542;
   // A slow paint may cross an entire pose. Still show both open lamps,
   // the closed right lamp, and the reopened pair before leaving the canvas.
   const lampPoses = [.37, .61, .90];
-  let nextPose = 0;
+  let nextPose = 0, quiet = false;
   let phase = '', frame = 0, elapsed = 0, previousTime = null, lamps;
   let stalled = 0, lastMediaTime = 0, manual = false, manualPosition = 0;
   let generation = 0;
@@ -32,8 +32,11 @@ function createOpeningPlayback({film, onPhase, paintPass}) {
     if (phase === 'eyes') {
       let progress = Math.min(1, elapsed / headlightScreenDuration);
       if (nextPose < lampPoses.length && progress >= lampPoses[nextPose]) progress = lampPoses[nextPose++];
-      lamps?.draw(progress, false);
-      if (progress === 1 || !lamps) enter('portrait');
+      lamps?.draw(progress, quiet);
+      if (progress === 1 || !lamps) {
+        if (quiet) { stop(); onPhase('stills'); return; }
+        enter('portrait');
+      }
     } else if (phase === 'portrait') {
       if (elapsed >= portraitHold) {
         enter('pass');
@@ -52,7 +55,8 @@ function createOpeningPlayback({film, onPhase, paintPass}) {
       }
       if (manual) manualPosition = Math.min(1, Math.max(manualPosition, mediaPosition) + delta / passDuration);
       const position = manual ? manualPosition : mediaPosition;
-      paintPass(position, Math.min(1, elapsed / 320), manual);
+      const fade = Math.min(1, elapsed / 820);
+      paintPass(position, fade * fade * (3 - 2 * fade), manual);
       if (position >= 1 || (!manual && film.ended)) { finish(); return; }
     }
     frame = requestAnimationFrame(tick);
@@ -68,8 +72,9 @@ function createOpeningPlayback({film, onPhase, paintPass}) {
     stop();
     onPhase('rear');
   }
-  function play() {
+  function play(reduceMotion = false) {
     stop();
+    quiet = reduceMotion;
     stalled = lastMediaTime = manualPosition = 0;
     manual = false;
     nextPose = 0;
@@ -77,7 +82,7 @@ function createOpeningPlayback({film, onPhase, paintPass}) {
     if (!lamps) {
       try { lamps = createHeadlightScreen(); } catch { lamps = null; }
     }
-    lamps?.draw(0, false);
+    lamps?.draw(0, quiet);
     if (!document.hidden) frame = requestAnimationFrame(tick);
   }
   document.addEventListener('visibilitychange', () => {
