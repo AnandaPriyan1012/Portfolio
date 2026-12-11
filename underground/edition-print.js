@@ -18,7 +18,13 @@
 
   function link(label, href) {
     const element = make('a', '', label);
-    element.href = new URL(href, site).href;
+    const address = new URL(href, site);
+    // PDF readers need a web link here. Chromium treats a fragment on the
+    // printed document's own URL as a destination inside the PDF instead.
+    if (address.hash && address.href.split('#')[0] === location.href.split('#')[0]) {
+      address.pathname = site.pathname + 'index.html';
+    }
+    element.href = address.href;
     return element;
   }
 
