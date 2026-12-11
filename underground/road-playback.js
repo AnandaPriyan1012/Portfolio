@@ -15,7 +15,7 @@
     let profile = '', still, requested = 0, shown = null, failed = false;
     let fitWidth = 0, fitHeight = 0, shownStill = -1;
     let sheet, sheetReady = false, sheetFailed = false, context, tile = -1, displayedProgress = 0;
-    let changedAt = 0, movingUntil = 0, wake = 0;
+    let changedAt = 0, movingUntil = 0, wake = 0, sampledFrame = 0;
     function clearSheet() {
       sheet = null;
       sheetReady = sheetFailed = false;
@@ -44,7 +44,7 @@
     }
     function discardVideo() {
       clearTimeout(wake);
-      wake = changedAt = movingUntil = 0;
+      wake = changedAt = movingUntil = sampledFrame = 0;
       if (video.hasAttribute('src')) {
         video.pause();
         video.removeAttribute('src');
@@ -126,8 +126,15 @@
           const now = performance.now(), elapsed = now-changedAt;
           // Let the sheet follow a rapid swipe. Resume fine seeking as soon
           // as it slows or rests, instead of aborting requests for past rooms.
-          if (changedAt && elapsed < 240 && Math.abs(nextFrame-requested)*1000 > 28*elapsed) movingUntil = now+125;
-          changedAt = now;
+          // Individual frame crossings alternate between 16 and 33 ms on
+          // a 60 Hz screen. Measure across several frames so a steady pan
+          // doesn't continually drop back to the fast-swipe sheet.
+          const distance = Math.abs(nextFrame-sampledFrame);
+          if (changedAt && elapsed < 240 && distance >= 3 && distance*1000 > 30*elapsed) movingUntil = now+100;
+          if (!changedAt || elapsed >= 100 || distance >= 4) {
+            changedAt = now;
+            sampledFrame = nextFrame;
+          }
           requested = nextFrame;
         }
         if (!failed && !video.hasAttribute('src')) {
@@ -163,6 +170,12 @@
     function unavailable(lowMotion) {
       return Boolean((lowMotion || failed && sheetFailed) && still?.complete && !still.naturalWidth);
     }
-    return {sizeForCapture,display,release,unavailable,progress:() => displayedProgress,capture:() => captures[profile]};
+    // Decode the lightweight swipe frames without allocating a third video
+    // decoder while the garage camera is still running.
+    function warmEntrance(width,height) {
+      sizeForCapture(width,height);
+      prepareSheet();
+    }
+    return {warmEntrance,sizeForCapture,display,release,unavailable,progress:() => displayedProgress,capture:() => captures[profile]};
   };
 })();

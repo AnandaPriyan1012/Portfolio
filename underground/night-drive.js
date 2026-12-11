@@ -335,8 +335,9 @@
     if (road) {
       const layout = bounds();
       stops = boards.map((_, index) => road.stopProgress(index));
+      const offset = route.offsetTop;
       anchors.forEach((anchor, index) => {
-        anchor.style.top = (layout.start + stops[index] * layout.span - route.offsetTop) + 'px';
+        anchor.style.top = (layout.start + stops[index] * layout.span - offset) + 'px';
       });
     }
   }
@@ -364,14 +365,15 @@
     visibleRoutePosition = fade >= .96 ? p : undefined;
     if (flight && arrived && fade > 0 && !stage.hasAttribute('data-loading')) { paintFlight(now,quietFlight); return; }
     if (!arrived) endFlight();
-    if (!road && scrollY >= start - viewport * .5) prepare();
+    const approach = playback.capture() ? 1.35 : .5;
+    if (!road && scrollY >= start - viewport * approach) prepare();
     if (!road || fade === 0) {
       projectedFrame = '';
       if (!staticView) cinema?.setNearby(false, false, false);
       window.APDriveRoad?.leave();
       delete stage.dataset.native;
       medium = '';
-      if (road && scrollY > start - .45*viewport && !window.APDriveRoad?.ready()) {
+      if (road && scrollY > start - approach*viewport && !window.APDriveRoad?.ready()) {
         playback.sizeForCapture(viewportSize().width,viewport);
         playback.display(0,0,stops[0],isStill);
       }
@@ -409,8 +411,8 @@
       stage.removeAttribute('data-loading');
     }
     presentStage(fade,p);
-    // Use the last two project stops to stage the short film before the cliff.
-    const warmFlight = native ? p > .85 && !window.APDriveRoad.hasCoastBudget() : p >= stops[stops.length - 2];
+    // Leave an extra room of download time on the recorded route.
+    const warmFlight = native ? p > .85 && !window.APDriveRoad.hasCoastBudget() : p >= stops[stops.length - 3];
     if (warmFlight && !arrived) prepareFlight(quietFlight);
     const warmSeat = !native && index===1 && fade>=.96 && !warmed && !isStill;
     if (warmSeat && !warming && seatPlayer) warming = setTimeout(() => {
@@ -432,7 +434,7 @@
   }
   function paintBoards(index, fullyVisible, isStill, arrived, native) {
     for (const [i, board] of boards.entries()) {
-      const s = road.station(i);
+      const s = road.station(i,true);
       const visible = s.visible && s.opacity > .01 && (!isStill || i === index) && !arrived;
       const near = visible && s.focus > .23;
       if (board === cinemaBoard) {
@@ -450,8 +452,11 @@
       board.style.transform = s.transform;
     }
   }
+  let lastFade = -1;
   function presentStage(fade,p) {
     shadeCoastApproach(p);
+    if (fade === lastFade) return;
+    lastFade = fade;
     stage.style.visibility = fade > 0 ? 'visible' : 'hidden';
     stage.style.opacity = fade > 0 ? '1' : '0';
     stage.style.setProperty('--route-ui',String(fade * fade * (3 - 2 * fade)));
@@ -516,6 +521,11 @@
   });
   window.APRoad = {
     arrivalProgress,
+    warmEntrance() {
+      if (medium || staticView || progress() > 0) return;
+      const {width,height} = viewportSize();
+      playback.warmEntrance(width,height);
+    },
     coversGarage:position => !staticView && stageOpacity(bounds(), position) >= 1,
     progress:() => staticView ? undefined : progress(),
     listeningAt:p => road?.listeningAt(p) ?? 'garage',
@@ -555,7 +565,13 @@
     const {width,height} = entry.contentRect;
     if (stageSize && (Math.abs(stageSize.width - width) > .5 || Math.abs(stageSize.height - height) > .5)) resize();
   }).observe(stage);
-  window.addEventListener('resize', resize);
+  // Mobile browser chrome changes innerHeight throughout a swipe. Only
+  // rebuild projections when the measured scene itself has changed.
+  window.addEventListener('resize', () => {
+    if (window.ResizeObserver && stageSize && stage.clientWidth === stageSize.width &&
+        stage.clientHeight === stageSize.height) return;
+    resize();
+  });
   reduced.addEventListener('change', schedule);
   lowData.addEventListener('change', schedule);
   navigator.connection?.addEventListener?.('change', schedule);

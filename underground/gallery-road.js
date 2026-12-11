@@ -82,9 +82,15 @@
         transform:'matrix3d('+matrix.join(',')+')'
       };
     }
-    function station(index) {
+    function station(index, visibleOnly = false) {
       const side=index%2 ? 1 : -1, [span,sill]=bays[index];
-      return wallPlane(side,side*glazingX,firstWork+interval*index,span,sill,sill+span/windowRatio);
+      const z=firstWork+interval*index, x=side*glazingX;
+      // Apply wallPlane's depth rejection before projecting corners or
+      // serializing a CSS matrix. Other consumers can still request full poses.
+      if (visibleOnly && (z-distance>=49 || cameraDepth(x,z)-Math.abs(cosYaw)*span/2<=.55)) {
+        return {visible:false};
+      }
+      return wallPlane(side,x,z,span,sill,sill+span/windowRatio);
     }
     function screen() {
       return wallPlane(1,8.41,34.65,4.48,1.02,3.54);

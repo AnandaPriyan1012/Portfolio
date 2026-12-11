@@ -108,12 +108,20 @@
   }
   function seekDrive() {
     if (!Number.isFinite(film.duration) || film.seeking) return;
-    const time = driveProgress * Math.max(0, film.duration - 1 / 24);
-    if (Math.abs(film.currentTime - time) >= 1 / 48) film.currentTime = time;
+    // One seek per distinct 24 fps frame, even on a 120 Hz touch panel.
+    const frame = Math.round(driveProgress * Math.max(0, Math.round(film.duration * 24) - 1));
+    if (Math.round(film.currentTime * 24) !== frame) film.currentTime = frame / 24;
   }
   film.addEventListener('loadedmetadata', seekDrive);
   film.addEventListener('seeked', seekDrive);
-  film.addEventListener('loadeddata', () => { departureDecoded = true; scheduleDrive(); });
+  film.addEventListener('loadeddata', () => {
+    departureDecoded = true;
+    scheduleDrive();
+    if (sceneState === 'recorded' && !useStills() && !saveData() && !document.hidden &&
+        (phase === 'pass' || phase === 'rear') && window.scrollY <= 1) {
+      window.APRoad?.warmEntrance();
+    }
+  });
   function loadFilm(video, shot) {
     const source = 'garage/art/' + shot + '-' + (tall.matches ? 'tall' : 'wide');
     if (video.getAttribute('src') !== source + '.mp4') {
@@ -254,7 +262,14 @@
   function paintPass(position, opacity, manual) {
     // Let the movie decoder play the original camera move at its authored rate.
     // On devices that block video, animate the same parked camera coordinates.
+    // Start the next decoder only after the current take has buffered.
+    // The live GPU scene still waits until the end of the pass.
+    if (position > .35 && sceneState === 'idle' && matchMedia('(pointer: coarse)').matches) prepareScene();
     if (manual || position > .80) prepareScene();
+    if (sceneState === 'recorded' && !film.hasAttribute('src') && !saveData() &&
+        passFilm.buffered.length && passFilm.buffered.end(passFilm.buffered.length - 1) >= passFilm.duration - .1) {
+      loadFilm(film, 'departure');
+    }
     if (!manual) {
       still.hidden = true;
       if (passFilm.readyState < 2 || passFilm.seeking) return;
@@ -408,11 +423,18 @@
     scheduleDrive();
   });
   const playback = createOpeningPlayback({film:passFilm, onPhase:setPhase, paintPass, portraitReady:() => plateReady});
-  let wheelQuietUntil = 0, gatedTouch = false;
+  let wheelQuietUntil = 0, wheelTimer = 0, gatedTouch = false;
   const heldKeys = new Set();
   function setPhase(next) {
     phase = section.dataset.phase = next;
     const locked = automatic() && !useStills();
+    if (locked) {
+      window.addEventListener('wheel', guardWheel, {passive:false});
+      window.addEventListener('touchmove', guardTouch, {passive:false});
+    } else {
+      releaseWheel();
+      if (!gatedTouch) window.removeEventListener('touchmove', guardTouch);
+    }
     if (locked && !document.documentElement.hasAttribute('data-opening-lock')) {
       history.scrollRestoration = 'manual';
       window.scrollTo(0, 0);
@@ -466,8 +488,8 @@
       }
     }
     const covered = window.APRoad?.coversGarage(window.scrollY);
-    if (!covered && canSeePortrait(undefined, false)) mountPortrait();
-    if (!location.hash && !new URLSearchParams(location.search).has('open')) {
+    if (updateLook && !covered && canSeePortrait(undefined, false)) mountPortrait();
+    if (!location.hash && !entryParams.has('open')) {
       const reading = covered && Boolean(history.state?.apReadingIssue) || section.getBoundingClientRect().bottom <= 1;
       if (reading !== Boolean(history.state?.apReadingIssue)) {
         history.replaceState({...history.state, apReadingIssue:reading}, '');
@@ -476,19 +498,30 @@
     if (!covered || !garageSettled || audio) scheduleDrive();
   }, {passive:true});
   // Ignore the rest of a gesture that began before the rear camera settled.
-  window.addEventListener('wheel', event => {
+  function releaseWheel() {
+    clearTimeout(wheelTimer);
+    if (automatic() && !useStills()) return;
+    const remaining = wheelQuietUntil - performance.now();
+    if (remaining > 0) wheelTimer = setTimeout(releaseWheel, Math.ceil(remaining));
+    else window.removeEventListener('wheel', guardWheel);
+  }
+  function guardWheel(event) {
     if (!event.deltaY || event.ctrlKey || event.metaKey || useStills()) return;
     const now = performance.now();
     if (automatic() || (phase === 'rear' && now < wheelQuietUntil)) {
       wheelQuietUntil = now + 160;
       event.preventDefault();
     }
-  }, {passive:false});
+  }
   window.addEventListener('touchstart', () => { gatedTouch = automatic() && !useStills(); }, {passive:true});
-  window.addEventListener('touchmove', event => {
+  function guardTouch(event) {
     if (gatedTouch && event.touches.length === 1) event.preventDefault();
-  }, {passive:false});
-  function releaseTouch(event) { if (!event.touches.length) gatedTouch = false; }
+  }
+  function releaseTouch(event) {
+    if (event.touches.length || !gatedTouch) return;
+    gatedTouch = false;
+    if (!automatic() || useStills()) window.removeEventListener('touchmove', guardTouch);
+  }
   window.addEventListener('touchend', releaseTouch, {passive:true});
   window.addEventListener('touchcancel', releaseTouch, {passive:true});
   window.addEventListener('keydown', event => {
