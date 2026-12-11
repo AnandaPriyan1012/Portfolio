@@ -114,6 +114,13 @@
 }
 #detail #case-content { min-width: 0; }
 
+@media screen {
+  #detail .edition-heading {
+    border-bottom-color: transparent;
+    background: linear-gradient(var(--edition-rule), var(--edition-rule)) left bottom / 100% 1px no-repeat border-box;
+  }
+}
+
 .edition-missing {
   min-height: 100svh;
   margin: 0;

@@ -44,6 +44,10 @@
   const kind = document.getElementById('case-kind');
   const content = document.getElementById('case-content');
   const back = detail.querySelector('.close');
+  const heading = title.closest('.edition-heading');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const fullOpening = new URLSearchParams(location.search).get('opening') === 'full';
+  let entrance = [];
   const defaultTitle = document.title;
   let activeId = '';
   let pendingReturn = false;
@@ -109,6 +113,7 @@
     content.append(intro, actions, plate);
   }
   function clearMedia() {
+    cancelEntrance();
     teardownCase?.();
     teardownCase = undefined;
     for (const video of content.querySelectorAll('video,audio')) {
@@ -119,6 +124,22 @@
     }
     content.replaceChildren();
   }
+  function cancelEntrance() {
+    for (const animation of entrance) animation.cancel();
+    entrance = [];
+  }
+  function enterCase() {
+    if (document.hidden || !title.animate || matchMedia('print').matches || (reducedMotion.matches && !fullOpening)) return;
+    const easing = 'cubic-bezier(.2,.78,.25,1)';
+    entrance = [
+      title.animate([{opacity:.76, transform:'translateY(.115em)'}, {opacity:1, transform:'none'}],
+        {duration:260, easing}),
+      heading.animate([{backgroundSize:'4% 1px'}, {backgroundSize:'100% 1px'}],
+        {duration:320, easing})
+    ];
+  }
+  window.addEventListener('beforeprint', cancelEntrance);
+  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches && !fullOpening) cancelEntrance(); });
   function show(id) {
     if (activeId === id && detail.open) return;
     clearMedia();
@@ -146,7 +167,10 @@
       requestAnimationFrame(() => {
         if (detail.open && activeId === id) restoreReading(detail, reading, back);
       });
-    } else back.focus({preventScroll:true});
+    } else {
+      back.focus({preventScroll:true});
+      enterCase();
+    }
   }
   function storyLinks(region, hash) {
     return [...region.querySelectorAll(storySelector)].filter(link => link.hash === hash);
@@ -166,6 +190,9 @@
     const scroller = region === detail ? detail : window;
     const matches = saved?.hash ? storyLinks(region, saved.hash) : [];
     let opener = matches[saved?.occurrence];
+    // An index link can live inside a disclosure that closed on a reload.
+    const disclosure = opener?.closest('details');
+    if (disclosure && !disclosure.open) disclosure.open = true;
     if (!opener?.getClientRects().length) opener = matches.find(link => link.getClientRects().length);
     const target = opener || fallback;
     if (opener && (saved.width !== innerWidth || saved.height !== innerHeight)) {

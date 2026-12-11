@@ -19,10 +19,10 @@
   <link rel="preload" href="assets/HingeDisplay.otf" as="font" type="font/otf" crossorigin>
   <link id="cover-phone-hint" rel="preload" as="image" type="image/webp" media="not all" fetchpriority="high"
         imagesrcset="assets/hinge-coat-phone-384.webp 384w, assets/hinge-coat-phone-720.webp 720w, assets/hinge-coat-phone.webp 840w"
-        imagesizes="(max-width: 410px) calc(100vw - 32px), 92.2vw">
+        imagesizes="76vw">
   <link id="cover-wide-hint" rel="preload" as="image" type="image/webp" media="not all" fetchpriority="high"
         imagesrcset="assets/hinge-coat-640.webp 640w, assets/hinge-coat-960.webp 960w, assets/hinge-coat.webp 1360w"
-        imagesizes="(max-width: 650px) 92.2vw, (max-width: 850px) calc(60.95vw - 13.2px), (max-width: 1920px) 65.3vw, 1252px">
+        imagesizes="(max-width: 760px) 76vw, (max-width: 1920px) 37vw, 745px">
   <script>
     if (location.hash === '#work' || location.hash === '#project-index' ||
         (!location.hash && new URLSearchParams(location.search).get('open') === 'work')) {
@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="film-programme.css">
   <link rel="stylesheet" href="case-edition.css">
   <link rel="stylesheet" href="edition-print.css">
+  <link rel="stylesheet" href="work-journey.css">
   <script src="project-studies.js" defer></script>
   <script src="film-programme.js" defer></script>
   <script src="type-label.js" defer></script>
@@ -52,6 +53,7 @@
   <script src="parked-rev.js" defer></script>
   <script src="exhaust-film.js" defer></script>
   <script src="drive-opening.js" defer></script>
+  <script src="work-journey.js" defer></script>
 </head>
 <body><a class="skip" href="#work">Skip to work</a><section id="drive" class="drive-intro" aria-label="Ananda Priyan’s underground garage and M4 departure">
   <span id="garage-cover" aria-hidden="true"></span>
@@ -102,32 +104,12 @@
         <h1 id="work-title" aria-label="AP Seven"><span>AP</span><i aria-hidden="true">/</i><span>Seven</span></h1>
         <p>I’m AP, 17. I build with AI, cut films and draw letters. These are the ideas that made it out of my drafts folder.</p>
       </section>
-      <div class="cover-running"><span>An independent portfolio</span><span>Websites, film &amp; type</span></div>
-      <div class="cover-grid">
-        <article class="cover-story" aria-labelledby="hinge-cover-title">
-          <div class="garment-plate">
-            <a class="coat-photo" href="#hinge" data-preview aria-label="Hinge Display, open the type specimen">
-              <picture>
-                <source media="(max-width: 600px)"
-                        sizes="(max-width: 410px) calc(100vw - 32px), 92.2vw"
-                        data-srcset="assets/hinge-coat-phone-384.webp 384w, assets/hinge-coat-phone-720.webp 720w, assets/hinge-coat-phone.webp 840w">
-                <img data-srcset="assets/hinge-coat-640.webp 640w, assets/hinge-coat-960.webp 960w, assets/hinge-coat.webp 1360w"
-                     sizes="(max-width: 650px) 92.2vw, (max-width: 850px) calc(60.95vw - 13.2px), (max-width: 1920px) 65.3vw, 1252px"
-                     data-src="assets/hinge-coat.webp" fetchpriority="high" width="1360" height="907"
-                     alt="An AP 7 paper tag hangs from the lapel of a brown wool overcoat.">
-              </picture>
-              <noscript><img src="assets/hinge-coat.webp" width="1360" height="907" alt="An AP 7 swing tag on a tailored wool overcoat."></noscript>
-            </a>
-            <canvas class="tag-turn-art" aria-hidden="true" hidden></canvas>
-            <button class="tag-turn" type="button" aria-pressed="false" hidden>Turn the tag <span aria-hidden="true">↺</span></button>
-          </div>
-          <div class="cover-story-credit">
-            <div><p class="tag-caption" aria-live="polite">Cover story <span aria-hidden="true">/</span> Type design</p><h2 id="hinge-cover-title"><a href="#hinge">Hinge Display</a></h2></div>
-            <a class="cover-story-link" href="#hinge">Try the typeface <span aria-hidden="true">↗</span></a>
-          </div>
-        </article>
-        <nav class="contents" id="project-index" aria-labelledby="index-title">
-          <h2 id="index-title">Contents</h2>
+      <div class="route-heading">
+        <div class="cover-running"><span>Selected work</span><span>Websites, film &amp; type</span></div>
+        <details class="route-contents" id="project-index">
+          <summary>Project index</summary>
+        <nav class="contents" aria-labelledby="index-title">
+          <h2 id="index-title" class="sr-only">Contents</h2>
           <div class="index-links">
               <a href="#hinge"><span>Hinge Display</span><small>Type</small></a>
               <a href="#cirs"><span>CIRS</span><small>Website</small></a>
@@ -143,8 +125,34 @@
             <figcaption>Hinge Display on woven fabric</figcaption>
           </figure>
         </nav>
+        <a class="route-credit" href="garage/art/model-credits.txt">M4 model credits</a>
+        </details>
       </div>
-      <section class="inside-features" aria-label="Selected stories">
+      <section class="work-journey" aria-label="Drive through selected work">
+        <div class="route-layer" aria-hidden="true" hidden><div class="route-window"><canvas></canvas><img class="route-car" data-file="assets/m4-overhead.webp" alt="" decoding="async"></div></div>
+        <div class="route-stops">
+        <article class="cover-story" aria-labelledby="hinge-cover-title">
+          <div class="garment-plate">
+            <a class="coat-photo" href="#hinge" data-preview aria-label="Hinge Display, open the type specimen">
+              <picture>
+                <source media="(max-width: 600px)"
+                        sizes="76vw"
+                        data-srcset="assets/hinge-coat-phone-384.webp 384w, assets/hinge-coat-phone-720.webp 720w, assets/hinge-coat-phone.webp 840w">
+                <img data-srcset="assets/hinge-coat-640.webp 640w, assets/hinge-coat-960.webp 960w, assets/hinge-coat.webp 1360w"
+                     sizes="(max-width: 760px) 76vw, (max-width: 1920px) 37vw, 745px"
+                     data-src="assets/hinge-coat.webp" fetchpriority="high" width="1360" height="907"
+                     alt="An AP 7 paper tag hangs from the lapel of a brown wool overcoat.">
+              </picture>
+              <noscript><img src="assets/hinge-coat.webp" width="1360" height="907" alt="An AP 7 swing tag on a tailored wool overcoat."></noscript>
+            </a>
+            <canvas class="tag-turn-art" aria-hidden="true" hidden></canvas>
+            <button class="tag-turn" type="button" aria-pressed="false" hidden>Turn the tag <span aria-hidden="true">↺</span></button>
+          </div>
+          <div class="cover-story-credit">
+            <div><p class="tag-caption" aria-live="polite">Cover story <span aria-hidden="true">/</span> Type design</p><h2 id="hinge-cover-title"><a href="#hinge">Hinge Display</a></h2></div>
+            <a class="cover-story-link" href="#hinge">Try the typeface <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
         <article class="school-feature" aria-labelledby="field-story-title">
           <div class="field-running-head"><span>School website</span><span>Chinmaya International Residential School</span></div>
           <figure class="field-photo">
@@ -223,6 +231,36 @@
             </figure>
           </div>
         </article>
+
+        <article class="route-print route-outside">
+          <a href="#outside-in" data-preview>
+            <div class="route-art"><img loading="lazy" src="assets/camera.webp" width="900" height="600" alt="The camera from the Outside In photography study."></div>
+            <div class="route-caption"><p>Interactive photography</p><h2>Outside In <span>↗</span></h2></div>
+          </a>
+        </article>
+        <article class="route-print route-community">
+          <a href="#community">
+            <div class="route-art"><img loading="lazy" src="media/vallalar-language-ta-desktop.webp" width="1440" height="1000" alt="The Tamil edition of the Vallalar community website."></div>
+            <div class="route-caption"><p>English &amp; Tamil website</p><h2>Vallalar Sathya Dharmasalai <span>↗</span></h2></div>
+          </a>
+        </article>
+        <article class="route-print route-airkart">
+          <a href="#airkart">
+            <div class="dispatch-print" aria-hidden="true"><span>A</span><i>+</i><span>B</span><b>↗</b></div>
+            <div class="route-caption"><p>Student venture &nbsp;/&nbsp; Delivery design</p><h2>AirKart <span>↗</span></h2></div>
+          </a>
+        </article>
+        <article class="route-print route-archive">
+          <a href="#studio">
+            <div class="route-art film-strip" aria-hidden="true">
+              <img loading="lazy" src="assets/film-frames/teded-0009.webp" width="1280" height="720" alt="">
+              <img loading="lazy" src="assets/film-frames/cirs-0025.webp" width="1280" height="720" alt="">
+              <img loading="lazy" src="assets/film-frames/vantara-0097.webp" width="1280" height="720" alt="">
+            </div>
+            <div class="route-caption"><p>Trailers, auditions &amp; school films</p><h2>Film archive <span>↗</span></h2></div>
+          </a>
+        </article>
+        </div>
       </section>
       <noscript>
         <style>[data-preview] [data-src],.school-poster,.index-proof,.label-ink{display:none}.static-projects{margin:0 0 48px;padding-top:24px;border-top:1px solid}.static-projects h2{font:400 36px Hinge,Arial,sans-serif;text-transform:uppercase}.static-projects article{margin-top:18px;scroll-margin:70px}.static-projects a{display:inline-block;text-decoration:underline;text-underline-offset:3px;margin:4px 15px 4px 0}</style>

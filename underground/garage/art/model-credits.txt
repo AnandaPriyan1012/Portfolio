@@ -10,6 +10,7 @@ The version in assets/m4.glb comes from lukaizj/car-mod-saas. It uses Meshopt
 compression and WebP textures capped at 1024 px, with the original geometry.
 https://github.com/lukaizj/car-mod-saas/blob/main/public/models/ATTRIBUTION.md
 AP Underground adjusts the model’s scale, materials, paint and lighting.
+The overhead M4 in the project route is an orthographic render of this model.
 
 BMW M4 engine field recording
 “AUDIO M4 WAV.wav” by Andreabarata, 4 February 2016
