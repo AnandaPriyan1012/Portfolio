@@ -24,6 +24,10 @@
   const caption = stage.querySelector('.road-caption');
   const open = document.getElementById('route-open');
   const arrival = document.getElementById('arrival');
+  const contactCard = arrival.querySelector('.arrival-card');
+  if (window.ResizeObserver) new ResizeObserver(([entry]) => {
+    if (entry.contentRect.height) arrival.style.setProperty('--card-half',(entry.contentRect.height / 2) + 'px');
+  }).observe(contactCard);
   const arrivalProgress = .996;
   const flightButton = document.getElementById('cliff-replay');
   const flightLayer = document.createElement('div');
@@ -37,7 +41,7 @@
   const fullOpening = new URLSearchParams(location.search).get('opening') === 'full';
   const clamp = value => Math.max(0, Math.min(1, value));
   let road, frame = 0, current = -1, stops = [], lastHash = '', staticView = false;
-  let stageSize;
+  let stageSize, visibleRoutePosition;
   let medium = '';
   const flightDuration = 7000;
   const contactDissolve = 1400;
@@ -345,6 +349,7 @@
     const isStill = (reduced.matches && !fullOpening) || lowData.matches || navigator.connection?.saveData;
     const quietFlight = reduced.matches || lowData.matches || Boolean(navigator.connection?.saveData);
     const arrived = p >= arrivalProgress;
+    visibleRoutePosition = fade >= .96 ? p : undefined;
     if (flight && arrived && fade > 0 && !stage.hasAttribute('data-loading')) { paintFlight(now,quietFlight); return; }
     if (!arrived) endFlight();
     if (!road && scrollY >= start - viewport * .5) prepare();
@@ -503,9 +508,14 @@
   window.addEventListener('popstate', () => { if (seat && location.hash !== seatHash) startReturn(); });
   window.addEventListener('ap-road-context-lost', schedule);
   function resize() {
+    const before = stageSize;
+    const position = seat?.p ?? visibleRoutePosition;
     stageSize = null;
     if (road) {
       const {width,height} = viewportSize();
+      if (before && (width !== before.width || height !== before.height) && position !== undefined) {
+        scrollToProgress(position);
+      }
       if (medium === 'recorded') playback.sizeForCapture(width,height);
       road.position(progress());
       prepare();

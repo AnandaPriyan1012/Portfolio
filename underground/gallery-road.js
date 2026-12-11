@@ -5,6 +5,10 @@
   const routeLength = 157, firstWork = 18, interval = 15;
   const windowRatio = 1.74, glazingX = 5.86, gazeLead = 7.15;
   const cabinCut = 6.15, exitCut = 129.5;
+  // The disc spans .211 radians in the sky shader. The ratios are the
+  // world-space bearing and elevation from coast-light.js.
+  const moonBearing=.17, moonElevation=Math.atan2(.242,Math.hypot(1,moonBearing));
+  const roofElevation=moonElevation-.60*Math.asin(.211*.5);
   const listeningPosition = distance => distance<cabinCut?'garage':distance<exitCut?'cabin':'street';
   // Each room's street frontage and sill height, measured in scene metres.
   const bays = [
@@ -114,8 +118,8 @@
       horizon+=(height*.47+(2.28-seatEye)*seatFocal/seatDistance-horizon)*settle;
     }
 
-    // Carry the tracking camera beyond the crest. Its height lags the fall
-    // so that the M4 passes below the horizon as the bluff recedes.
+    // Beyond the crest the camera cranes beneath the descending coupe until
+    // the roof is silhouetted against the lower third of the fixed moon.
     function flyCoast(){
       const u=flightProgress;
       const travel=92*easedTravel(u,.28)-27*easedTravel(u-.46,.19);
@@ -133,6 +137,18 @@
       cameraZ=carZ-8.35+swing*(7.0-2.35*falling);
       eye+=.28*smooth(0,9,travel)+3.00*smooth(7,27,travel)+1.48*smooth(26,41,travel);
       if(beyond>16.48)eye-=.70*(6.102-carHeight);
+      const lineup=smooth(.43,.755,u);
+      if(lineup>0){
+        // The crown of the scanned cabin is 44 cm behind the axles' midpoint.
+        // Rotate the reference with the body as its nose drops, then solve
+        // the camera position from the lunar bearing and the roof's elevation.
+        const crownY=1.415*Math.cos(carRoll),crownX=-1.415*Math.sin(carRoll);
+        const roofY=carHeight+crownY*Math.cos(carPitch)+.44*Math.sin(carPitch);
+        const roofZ=carZ+crownY*Math.sin(carPitch)-.44*Math.cos(carPitch);
+        const across=cameraX+crownX;
+        cameraZ+=(roofZ-moonBearing*across-cameraZ)*lineup;
+        eye+=(roofY-across*Math.hypot(1,moonBearing)*Math.tan(roofElevation)-eye)*lineup;
+      }
       const targetAngle=Math.atan2(-cameraX,carZ-cameraZ);
       const follow=smooth(0,10,travel);
       yaw+=(targetAngle-yaw)*follow;
