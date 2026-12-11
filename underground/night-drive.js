@@ -7,7 +7,7 @@
   const anchors = boards.map(board => document.getElementById('stop-' + board.dataset.case));
   const cinemaBoard = stage.querySelector('.board-va');
   const cinema = window.createScreeningRoom?.(cinemaBoard, document.getElementById('screen-control'));
-  const walls = window.createRoadPlaces(boards, schedule);
+  const places = window.createRoadPlaces(boards);
   const playback = window.createRoadPlayback(stage, schedule);
   const lowData = matchMedia('(prefers-reduced-data: reduce)');
   const directory = document.getElementById('route-directory');
@@ -24,7 +24,6 @@
   const clamp = value => Math.max(0, Math.min(1, value));
   let road, frame = 0, current = -1, stops = [], lastHash = '', staticView = false;
   let medium = '';
-  const requestedWalls = new Set();
   cinemaBoard.addEventListener('click', () => {
     const film = cinemaBoard.querySelector('video');
     if (film?.readyState >= 2) cinemaBoard.dataset.filmStart = Math.floor(film.currentTime);
@@ -50,11 +49,6 @@
   }
   function loadArt(board) {
     for (const image of board.querySelectorAll('img[data-file]:not([src])')) image.src = image.dataset.file;
-  }
-  function prepareWall(i) {
-    if (requestedWalls.has(i)) return;
-    requestedWalls.add(i);
-    walls.prepare(i).catch(() => { requestedWalls.delete(i); });
   }
   function schedule() {
     if (!frame && !document.hidden) frame = requestAnimationFrame(paint);
@@ -138,8 +132,7 @@
     const arrived = p >= arrivalProgress;
     let native = false;
     if (medium === 'native') {
-      for (let i = Math.max(0,index-1); i <= Math.min(boards.length-1,index+2); i++) prepareWall(i);
-      native = window.APDriveRoad.show(road.pose(), walls.places);
+      native = window.APDriveRoad.show(road.pose(), places);
       if (!native) {
         medium = 'recorded';
         window.APDriveRoad.leave();
@@ -164,6 +157,7 @@
       const near = visible && s.focus > .23;
       if (board === cinemaBoard) {
         const focused = fade >= .96 && index === i && near;
+        cinema?.placeScreen(visible && !native ? road.screen() : null, s, playback.progress());
         cinema?.setNearby(visible && fade >= .96 && s.depth < 24 && s.depth > 3, focused, visible);
       }
       board.style.visibility = visible ? 'visible' : 'hidden';
@@ -177,7 +171,8 @@
       board.style.transform = s.transform;
     }
     setCaption(index);
-    caption.hidden = arrived;
+    caption.hidden = arrived || (!isStill && p > stops[stops.length-1] + .045);
+    arrival.style.setProperty('--arrival-reveal', String(isStill ? 1 : clamp((p-arrivalProgress)/.019)));
     arrival.hidden = !arrived;
     meter.style.transform = 'scaleX(' + p + ')';
   }
@@ -232,6 +227,7 @@
     arrivalProgress,
     coversGarage:() => !staticView && stageOpacity(bounds()) >= 1,
     progress:() => staticView ? undefined : progress(),
+    listeningAt:p => road?.listeningAt(p) ?? 'garage',
     restore(value) {
       scrollToProgress(value);
       paint();

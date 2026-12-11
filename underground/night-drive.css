@@ -64,8 +64,10 @@
 .static-projects article { margin:1.4em 0; }
 .static-projects a { display:inline-block; padding:.5em .8em .5em 0; text-decoration:underline; }
 @media screen {
-  .road-enabled .night-route { height:930vh; height:930svh; scroll-margin-top:100svh; overflow-anchor:none; }
-  .road-enabled .gallery-stage { position:fixed; z-index:4; inset:0; height:100%; background:#0b0d11; opacity:0; visibility:hidden; pointer-events:none; overflow:hidden; isolation:isolate; }
+  .road-enabled .night-route { height:1080vh; height:1080svh; scroll-margin-top:100svh; overflow-anchor:none; }
+  /* A projected wall link can extend beyond the window. Clipping without a
+     scroll container keeps focusing that link from panning the entire HUD. */
+  .road-enabled .gallery-stage { position:fixed; z-index:4; inset:0; height:100%; background:#0b0d11; opacity:0; visibility:hidden; pointer-events:none; overflow:clip; isolation:isolate; }
   .road-enabled .gallery-stage :is(.road-header,.road-caption,.road-meter) { opacity:var(--route-ui,1); }
   .road-enabled .road-viewport { position:absolute; inset:0; }
   .road-enabled .road-viewport[data-capture] { inset:50% auto auto 50%; transform:translate(-50%,-50%) scale(var(--camera-fit)); }
@@ -107,6 +109,7 @@
   .road-meter i { display:block; background:#d2b58b; height:100%; transform:scaleX(0); transform-origin:left; }
   .road-enabled .road-arrival { position:absolute; z-index:2; inset:0; padding:10vh var(--edge) max(34px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; background:linear-gradient(56deg,#090a11e6 0%,#090b125d 28%,transparent 57%); }
   .road-enabled .road-arrival[hidden],.road-enabled .road-caption[hidden] { display:none; }
+  .road-enabled .road-arrival { opacity:var(--arrival-reveal,1); }
 }
 @media(max-width:630px) {
   .road-enabled .road-header { padding-top:max(9px,env(safe-area-inset-top)); }

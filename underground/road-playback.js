@@ -21,7 +21,7 @@
       const w = stage.clientWidth, h = stage.clientHeight;
       const tall = w / Math.max(1,h) < .87;
       const next = tall ? 'tall' : 'wide';
-      const filmW = tall ? 480 : 1088, filmH = tall ? 880 : 680;
+      const filmW = tall ? 576 : 1280, filmH = tall ? 1056 : 800;
       if (profile !== next) {
         discardVideo();
         profile = next;
@@ -89,6 +89,6 @@
     function unavailable(lowMotion) {
       return Boolean((lowMotion || failed) && still?.complete && !still.naturalWidth);
     }
-    return {sizeForCapture,display,release,unavailable};
+    return {sizeForCapture,display,release,unavailable,progress:() => shown ?? 0};
   };
 })();

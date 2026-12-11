@@ -11,6 +11,7 @@
     facade.decoding = 'async';
     const screen = document.createElement('div');
     screen.className = 'screening-aperture';
+    const viewport = board.closest('.road-viewport');
     const video = document.createElement('video');
     video.id = 'vantara-wall-film';
     video.playsInline = true;
@@ -49,6 +50,28 @@
     function mountFacade() {
       if (!facade.hasAttribute('src')) facade.src = new URL('assets/screening-room.webp', base).href;
       if (!poster.hasAttribute('src')) poster.src = new URL(poster.dataset.file, base).href;
+    }
+    // A window on the pavement and the projector inside its room sit on
+    // different planes. Express the projector in the window's coordinates
+    // so one real video works for the filmed drive, its hit area and the 3D scene.
+    function placeScreen(projection, entrance, progress) {
+      if (!projection?.visible || !viewport?.dataset.layer || !entrance.visible) {
+        if (screen.hasAttribute('data-filmed')) {
+          screen.removeAttribute('data-filmed');
+          screen.style.removeProperty('width');
+          screen.style.removeProperty('transform');
+          screen.style.removeProperty('mask-position');
+        }
+        return;
+      }
+      screen.setAttribute('data-filmed', '');
+      screen.style.width = projection.width + 'px';
+      const relative = new DOMMatrix(entrance.transform).inverse().multiply(new DOMMatrix(projection.transform));
+      screen.style.transform = relative.toString();
+      // The photographed foreground (including the front seats and window pillars)
+      // occludes the projection in exactly the same places as the live renderer.
+      const tile = viewport.dataset.layer === 'stills' ? 289 : Math.round(288 * progress);
+      screen.style.maskPosition = (100 * (tile % 18) / 17) + '% ' + (100 * Math.floor(tile / 18) / 16) + '%';
     }
     function wantsFilm() {
       return nearby && visible && !document.hidden && !pageAway && !dialogOpen() && !blocked &&
@@ -161,6 +184,7 @@
       modals.observe(dialog, {attributes:true, attributeFilter:['open']});
     }
     return {
+      placeScreen,
       setNearby(nextNear, nextFocus = nextNear, nextVisible = nextNear) {
         if (nearby === nextNear && focused === nextFocus && visible === nextVisible) return;
         nearby = nextNear;

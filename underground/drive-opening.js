@@ -222,7 +222,7 @@
       const road = window.APRoad;
       const along = road?.progress();
       if (along > 0 && along < road.arrivalProgress && !document.hidden && !document.querySelector('dialog[open]')) {
-        if (lastAudioY !== window.scrollY) audio.drive(soundDistance(), true);
+        if (lastAudioY !== window.scrollY) audio.drive(soundDistance(), true, road.listeningAt?.(along));
       } else if (!visible || !active || u <= .48 || along >= road?.arrivalProgress) audio.park(soundDistance());
       else if (lastAudioY !== window.scrollY) audio.drive(u);
     }

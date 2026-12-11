@@ -2,8 +2,10 @@
 // X increases toward screen-right when travelling forward along positive Z.
 (() => {
   'use strict';
-  const eye = 1.66, routeLength = 132, firstWork = 18, interval = 15;
-  const windowRatio = 1.74, glazingX = 5.86, gazeLead = 6.2;
+  const routeLength = 157, firstWork = 18, interval = 15;
+  const windowRatio = 1.74, glazingX = 5.86, gazeLead = 7.15;
+  const cabinCut = 6.15, exitCut = 129.5;
+  const listeningPosition = distance => distance<cabinCut?'garage':distance<exitCut?'cabin':'street';
   // Each room's street frontage and sill height, measured in scene metres.
   const bays = [
     [6.42,.30], [6.74,.41], [5.76,.58], [5.94,.58],
@@ -18,7 +20,8 @@
   window.createGalleryRoad = function createGalleryRoad(canvas) {
     if (!canvas.getContext('2d', {alpha:false})) return null;
     let width=0, height=0, focal=1, restFocal=1, horizon=1, center=1;
-    let distance=0, cameraX=0, cameraZ=0, yaw=0, sinYaw=0, cosYaw=1;
+    let distance=0, cameraX=0, cameraZ=0, carZ=0, eye=1.66, cabin=false;
+    let yaw=0, sinYaw=0, cosYaw=1;
     let compact=false, disposed=false;
     function measure() {
       const w=canvas.clientWidth, h=canvas.clientHeight;
@@ -37,18 +40,14 @@
       return (x - cameraX) * sinYaw + (z - cameraZ) * cosYaw;
     }
     function pose() {
-      const apron = 1-smooth(3.4,11.3,distance);
-      return {width,height,focal,center,horizon,eye,cameraX,cameraZ,yaw,distance,
-        carX:0,carZ:distance+(compact?5.32:5.52)-apron*.96};
+      return {width,height,focal,center,horizon,eye,cameraX,cameraZ,yaw,distance,carX:0,carZ,cabin};
     }
     function project(x, y, z) {
       const k = focal / Math.max(.08, cameraDepth(x,z));
       return [center + ((x - cameraX) * cosYaw - (z - cameraZ) * sinYaw) * k, horizon + (eye - y) * k];
     }
-    function station(index) {
-      const z = firstWork + interval * index;
-      const side = index % 2 ? 1 : -1, d = z - distance;
-      const [span, sill] = bays[index], x = side * glazingX, top = sill + span / windowRatio;
+    function wallPlane(side,x,z,span,sill,top) {
+      const d = z - distance;
       const start = z + side * span / 2, end = z - side * span / 2;
       const placeDepth = cameraDepth(x,z), firstDepth = cameraDepth(x,start);
       const p = project(x,(sill+top)/2,z);
@@ -71,26 +70,60 @@
         transform:'matrix3d('+matrix.join(',')+')'
       };
     }
+    function station(index) {
+      const side=index%2 ? 1 : -1, [span,sill]=bays[index];
+      return wallPlane(side,side*glazingX,firstWork+interval*index,span,sill,sill+span/windowRatio);
+    }
+    function screen() {
+      return wallPlane(1,8.41,34.65,4.48,1.02,3.54);
+    }
 
     function position(value = 0) {
       if (disposed || !measure()) return false;
       distance = clamp(Number(value) || 0) * routeLength;
-      // Turn toward the approaching room and look forward again between the two facades.
+      // Cut on the first concrete pier from the garage tracking shot to an eye
+      // inside the M4. The shoulder turns toward each room while the car passes.
       const stage = (distance+gazeLead-firstWork)/interval;
       const stop = Math.round(stage);
       const offset = stage-stop;
       const glance = stop<0 || stop>=bays.length ? 0 :
-        smooth(-.5,-.07,offset)*(1-smooth(.07,.50,offset));
-      yaw = (stop%2?1:-1) * glance * (compact?45:36) * Math.PI/180;
-      sinYaw=Math.sin(yaw);cosYaw=Math.cos(yaw);
+        smooth(-.50,-.10,offset)*(1-smooth(.12,.50,offset));
       const apron=1-smooth(3.4,11.3,distance);
-      focal=restFocal*(1-(compact?.08:.04)*glance);
-      center=width*(.50-apron*(compact?.35:.23));
-      cameraX = -2.8*sinYaw - apron*(compact?2.34:2.95);
-      cameraZ = distance + 2.8*(1-cosYaw);
+      carZ=distance+(compact?5.32:5.52)-apron*.96;
+      const shot= listeningPosition(distance);
+      cabin=shot==='cabin';
+      if(cabin){
+        const side=stop%2?1:-1;
+        cameraX=.055+side*(compact?.49:.35)*glance;
+        cameraZ=carZ-.27+.09*glance;
+        eye=1.10-.025*glance;
+        const mark=firstWork+interval*stop+(stop===1?1.3:.65);
+        const pan=Math.atan2(7.15,mark-cameraZ);
+        yaw=side*pan*glance;
+        focal=Math.min(height*.82,width*(compact?1.04:.64));
+        center=width*.5;
+        horizon=height*(compact?.53:.54);
+      }else if(shot==='street'){
+        // Pick the M4 up on the far side of the last pier and let it lead
+        // the eye out. The lens holds its focal length across the threshold.
+        const outside=smooth(132,157,distance);
+        cameraX=-(compact?1.8:2.65)+outside*(compact?.7:1.15);
+        cameraZ=carZ-6.6-outside*1.75;
+        eye=1.38+outside*.78;
+        yaw=Math.atan2(-cameraX,13+12*outside);
+        center=width*(.50+outside*(compact?.045:.10));
+        focal=Math.min(height*.93,width*.92);
+        horizon=height*(.46+outside*.01);
+      }else{
+        eye=1.66; yaw=0; cameraX=-apron*(compact?2.34:2.95);
+        cameraZ=distance; focal=restFocal; center=width*(.50-apron*(compact?.35:.23));
+        horizon=height*(compact?.456:.418);
+      }
+      sinYaw=Math.sin(yaw);cosYaw=Math.cos(yaw);
       return true;
     }
     // The film capture calls draw() to sample the same camera used by the live scene.
-    return {position, draw:position, station, stopProgress, pose, dispose() { disposed=true; }};
+    return {position, draw:position, station, screen, stopProgress, pose,
+      listeningAt:progress=>listeningPosition(clamp(progress)*routeLength), dispose() { disposed=true; }};
   };
 })();

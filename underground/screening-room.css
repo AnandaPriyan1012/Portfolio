@@ -40,6 +40,27 @@
 }
 .screening-aperture video { opacity: 0; }
 .screening-aperture[data-projecting] video { opacity: 1; }
+.road-viewport[data-layer] .board-va .screening-aperture[data-filmed] {
+  inset: 0 auto auto 0;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  transform-origin: 0 0;
+  mask-size: 1800% 1700%;
+  mask-repeat: no-repeat;
+  box-shadow: none;
+}
+/* The photographed opening, chairs and car frame are encoded in the mask.
+   A second rectangular clip at the clickable frontage would cut into the film. */
+.road-viewport[data-layer] .board-va .screening-facade-wall { overflow:visible; }
+.road-viewport[data-layer] .screening-aperture:not([data-filmed]) { visibility:hidden; }
+.road-viewport[data-capture="wide"] .screening-aperture[data-filmed] {
+  mask-image: url("garage/art/projector-mask-wide.webp");
+}
+.road-viewport[data-capture="tall"] .screening-aperture[data-filmed] {
+  mask-image: url("garage/art/projector-mask-tall.webp");
+}
+.road-viewport[data-layer] .screening-facade-wall::after,
+.road-viewport[data-layer] .screening-aperture[data-filmed]::after { display:none; }
 .screening-aperture::after {
   content: '';
   position: absolute;
