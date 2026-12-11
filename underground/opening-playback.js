@@ -1,12 +1,12 @@
 // The lamps and portrait use a visible-page clock. The filmed camera move
 // uses its own media clock so a slow frame cannot cut the shot short.
-function createOpeningPlayback({film, onPhase, paintPass}) {
+function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
   const portraitHold = 1370;
   const passDuration = 4542;
   // A slow paint may cross an entire pose. Still show both open lamps,
   // the closed right lamp, and the reopened pair before leaving the canvas.
   const lampPoses = [.37, .61, .90];
-  let nextPose = 0, quiet = false;
+  let nextPose = 0, quiet = false, awaitingPlate = true;
   let phase = '', frame = 0, elapsed = 0, previousTime = null, lamps;
   let stalled = 0, lastMediaTime = 0, manual = false, manualPosition = 0;
   let generation = 0;
@@ -30,10 +30,16 @@ function createOpeningPlayback({film, onPhase, paintPass}) {
     previousTime = now;
     elapsed += delta;
     if (phase === 'eyes') {
+      // If the connection is unusually slow, wait with both lamps open before
+      // the wink. Once it starts, the decoded photograph is ready to fly in.
+      if (awaitingPlate && elapsed >= 1520) {
+        if (quiet || portraitReady()) awaitingPlate = false;
+        else elapsed = 1520;
+      }
       let progress = Math.min(1, elapsed / headlightScreenDuration);
       if (nextPose < lampPoses.length && progress >= lampPoses[nextPose]) progress = lampPoses[nextPose++];
       lamps?.draw(progress, quiet);
-      if (progress === 1 || !lamps) {
+      if (progress === 1 || (!lamps && (quiet || portraitReady()))) {
         if (quiet) { stop(); onPhase('stills'); return; }
         enter('portrait');
       }
@@ -77,6 +83,7 @@ function createOpeningPlayback({film, onPhase, paintPass}) {
     quiet = reduceMotion;
     stalled = lastMediaTime = manualPosition = 0;
     manual = false;
+    awaitingPlate = true;
     nextPose = 0;
     enter('eyes');
     if (!lamps) {

@@ -15,6 +15,35 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://anandapriyan.vercel.app/">
   <title>AP Underground — Ananda Priyan</title>
+  <script>
+    // Request the selected photographic plate before styles, scripts and the pass film compete for bandwidth.
+    function openingPortraitFiles() {
+      let look;
+      try {
+        const saved = JSON.parse(localStorage.getItem('ap-underground.look.v1'));
+        if (saved && [0,1,2,3].includes(saved.colour)) {
+          if (saved.index === 0) look = 'crew-' + saved.colour;
+          else if (saved.index === 1) look = 'overcoat';
+          else if (saved.index === 2) look = 'formal';
+        }
+      } catch { /* The original photograph is also available without storage. */ }
+      const base = look ? 'garage/looks/' + look : 'garage/original/cover';
+      return {wide:base + '-wide.webp', tall:base + '-portrait.webp'};
+    }
+    (() => {
+      const nav = performance.getEntriesByType('navigation')[0]?.type;
+      if (new URLSearchParams(location.search).has('open') ||
+          (location.hash && !['#drive','#garage-cover'].includes(location.hash)) ||
+          nav === 'back_forward' || (nav === 'reload' && history.state?.apReadingIssue)) return;
+      const files = openingPortraitFiles();
+      const preload = document.createElement('link');
+      preload.rel = 'preload';
+      preload.as = 'image';
+      preload.fetchPriority = 'high';
+      preload.href = matchMedia('(max-aspect-ratio: 94/100)').matches ? files.tall : files.wide;
+      document.head.append(preload);
+    })();
+  </script>
   <link rel="icon" href="assets/ap.svg">
   <link rel="preload" href="assets/HingeDisplay.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="work.css">
@@ -42,12 +71,16 @@
   <script src="cinema-seat-film.js" defer></script>
   <script src="route-surfaces.js" defer></script>
   <script src="road-playback.js" defer></script>
+  <script src="cliff-film.js" defer></script>
   <script src="night-drive.js" defer></script>
 </head>
 <body><a class="skip" href="#work">Skip to work</a><section id="drive" class="drive-intro" aria-label="Ananda Priyan’s underground garage and M4 departure">
   <span id="garage-cover" aria-hidden="true"></span>
   <div class="drive-frame">
-    <picture class="garage-poster"><source media="(max-aspect-ratio:94/100)" data-srcset="garage/original/cover-portrait.webp"><img data-src="garage/original/cover-wide.webp" alt="Ananda Priyan beside the matte-black M4 in his underground garage."></picture>
+    <div class="garage-poster">
+      <picture><source media="(max-aspect-ratio:94/100)"><img decoding="async" fetchpriority="high" alt="Ananda Priyan beside the matte-black M4 in his underground garage."></picture>
+      <div class="garage-practicals" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
     <iframe class="garage-cover" data-src="garage/?cinematic&amp;native" title="The parked M4 seen from front to rear before it drives out" tabindex="-1" aria-hidden="true" inert></iframe>
     <video class="parked-pass" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
     <video class="departure-film" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
@@ -131,10 +164,10 @@
       <p class="arrival-label">Exit 07 <span>/</span> Waterfront</p>
       <h2 id="arrival-title">Call me AP.</h2>
       <p>I’m 17. I build with AI, cut films and draw letters. I’d love to build a site for a streetwear label. Got something in mind?</p>
-      <div class="arrival-actions"><a href="mailto:anandapriyan1012@gmail.com">Email me <span aria-hidden="true">↗</span></a><a href="?opening=full">Replay the opening <span aria-hidden="true">↺</span></a></div>
+      <div class="arrival-actions"><a href="mailto:anandapriyan1012@gmail.com">Email me <span aria-hidden="true">↗</span></a><button id="cliff-replay" type="button" hidden>Replay the jump</button><a href="?opening=full">Replay the opening <span aria-hidden="true">↺</span></a></div>
     </section>
   </div>
-  <span id="about" class="destination-anchor"></span><span id="contact" class="destination-anchor"></span>
+  <span id="about" class="destination-anchor"></span><span id="contact" class="destination-anchor"></span><span id="finale" class="destination-anchor"></span>
   <dialog id="route-directory" aria-labelledby="directory-title"><div class="directory-head"><h2 id="directory-title">Project index</h2><button type="button" class="directory-close" aria-label="Close project index">Close <span aria-hidden="true">×</span></button></div>
     <nav aria-label="Jump to a stop"><ol class="route-stops">
         <li><a href="#stop-hinge"><span class="stop-number">01</span><span>Hinge Display</span><small>Original typeface</small><span aria-hidden="true">↗</span></a></li>

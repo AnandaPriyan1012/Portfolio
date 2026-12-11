@@ -2,6 +2,8 @@
   const section = document.getElementById('drive');
   const portrait = section.querySelector('.garage-cover');
   const poster = section.querySelector('.garage-poster');
+  const posterImage = poster.querySelector('img');
+  const posterSource = poster.querySelector('source');
   const eyes = section.querySelector('#openingEyes');
   const stage = section.querySelector('.drive-frame');
   const film = section.querySelector('.departure-film');
@@ -21,7 +23,7 @@
   const navigation = performance.getEntriesByType('navigation')[0]?.type;
   const resumeReading = navigation === 'back_forward' || (navigation === 'reload' && history.state?.apReadingIssue);
   const outfitKey = 'ap-underground.look.v1';
-  let updateLook = true;
+  let updateLook = true, plateReady = false, plateVersion = 0;
   let phase = '', driveFrame = 0, driveProgress = 0, lastScenePosition = -1, lastAudioY = window.scrollY;
   let bridge, sceneState = 'idle', sceneVisible = false;
   let audioContext, audio, connecting, soundOn = false, soundChange = 0;
@@ -137,8 +139,18 @@
     finally { context?.getExtension('WEBGL_lose_context')?.loseContext(); }
   }
   function prepareScene() {
-    if (!bridge || sceneState !== 'idle' || /2g|3g/.test(navigator.connection?.effectiveType || '')) return;
-    if (saveData() || !hasAcceleratedGraphics()) { sceneState='recorded'; return; }
+    if (sceneState !== 'idle' || useStills()) return;
+    if (!portrait.hasAttribute('src')) {
+      if (saveData() || /2g|3g/.test(navigator.connection?.effectiveType || '') || !hasAcceleratedGraphics()) {
+        sceneState = 'recorded';
+        return;
+      }
+      // The iframe owns the native garage. The opening photograph and recorded
+      // camera run in the parent, so phones never build the hidden canvas scene.
+      portrait.src = portrait.dataset.src + (fullOpening ? '&full-motion' : '');
+      return;
+    }
+    if (!bridge) return;
     sceneState = 'loading';
     bridge.prepare().then(() => {
       if (sceneState === 'loading') sceneState = 'ready';
@@ -149,7 +161,7 @@
     if (sceneVisible) bridge.cover();
     sceneVisible = false;
     lastScenePosition = -1;
-    bridge?.animatePortrait(true);
+    bridge?.animatePortrait(false);
     delete portrait.dataset.scene;
     delete section.dataset.driving;
     passFilm.style.opacity = '0';
@@ -184,6 +196,7 @@
     still.hidden = true;
   }
   window.APDriveRoad = {
+    coastReady:() => portrait.contentDocument?.documentElement.hasAttribute('data-coast-ready') === true,
     ready:() => sceneState === 'ready' && Boolean(bridge?.roadFrame) && !useStills(),
     show(pose, places) {
       if (!this.ready() || !bridge.roadFrame(pose, places)) return false;
@@ -287,34 +300,50 @@
     return box.bottom > 1 && box.top < innerHeight && !document.hidden &&
       !document.querySelector('dialog[open]') && !window.APRoad?.coversGarage();
   }
-  function selectedLook() {
-    try {
-      const choice = JSON.parse(localStorage.getItem(outfitKey));
-      if (![0, 1, 2, 3].includes(choice?.colour)) return;
-      if (choice.index === 0) return 'crew-' + choice.colour;
-      if (choice.index === 1) return 'overcoat';
-      if (choice.index === 2) return 'formal';
-    } catch { /* The default portrait also works with storage disabled. */ }
+  function decodePlate() {
+    const version = ++plateVersion;
+    plateReady = false;
+    const ready = () => {
+      if (version !== plateVersion || !posterImage.naturalWidth) return;
+      plateReady = true;
+      if (phase === 'eyes' && !useStills()) loadFilm(passFilm, 'pass');
+    };
+    if (posterImage.decode) posterImage.decode().then(ready, () => {
+      if (posterImage.complete) ready();
+    });
+    else if (posterImage.complete) ready();
   }
   function mountPortrait() {
-    if (updateLook) {
-      const image = poster.querySelector('img'), source = poster.querySelector('source');
-      const look = selectedLook();
-      const wide = look ? 'garage/looks/' + look + '-wide.webp' : image.dataset.src;
-      if (image.getAttribute('src') !== wide) {
-        source.srcset = look ? 'garage/looks/' + look + '-portrait.webp' : source.dataset.srcset;
-        image.src = wide;
-      }
-      updateLook = false;
-    }
-    if (phase !== 'eyes' && !useStills() && !portrait.hasAttribute('src')) {
-      portrait.src = portrait.dataset.src + (fullOpening ? '&full-motion' : '');
-    }
+    if (!updateLook) return;
+    updateLook = false;
+    const {wide,tall} = openingPortraitFiles();
+    if (posterImage.getAttribute('src') === wide) return;
+    posterSource.srcset = tall;
+    posterImage.src = wide;
+    decodePlate();
   }
+  posterImage.addEventListener('load', decodePlate);
+  posterImage.addEventListener('error', () => {
+    ++plateVersion;
+    const failed = posterImage.getAttribute('src');
+    if (failed.startsWith('garage/looks/')) {
+      posterSource.srcset = 'garage/original/cover-portrait.webp';
+      posterImage.src = 'garage/original/cover-wide.webp';
+    } else if (failed === 'garage/original/cover-wide.webp') {
+      // Both photographs are unavailable. Use the opening camera's actual
+      // first frame as the plate, with the same decode gate before the wink.
+      posterSource.srcset = 'garage/art/pass-tall.webp';
+      posterImage.src = 'garage/art/pass-wide.webp';
+    } else {
+      plateReady = true;
+      if (automatic()) skipOpening();
+    }
+  });
   portrait.addEventListener('load', () => {
     const liveStage = portrait.contentDocument?.getElementById('stage');
     if (!liveStage) return;
     bridge = portrait.contentWindow.apGarageDrive;
+    bridge?.animatePortrait(false);
     portrait.contentWindow.addEventListener('ap-drive-context-lost', () => {
       if (sceneVisible) bridge.cover();
       sceneState = 'failed';
@@ -324,27 +353,8 @@
       scheduleDrive();
     });
     scheduleDrive();
-    // This photographic foreground changes from a combined person/car mask
-    // to the car mask when the live figure is ready. Keep its clip composited
-    // in Chromium so the full photograph cannot cover the name and plate.
-    liveStage.querySelector('#foreground').style.willChange = 'clip-path';
-    let revealFrame = 0;
-    function present() {
-      cancelAnimationFrame(revealFrame);
-      if (!liveStage.classList.contains('portrait-figure-live')) {
-        delete portrait.dataset.live;
-        return;
-      }
-      // Keep the finished photograph visible until the clipped foreground
-      // and lettering have painted together in the embedded portrait.
-      revealFrame = requestAnimationFrame(() => {
-        revealFrame = requestAnimationFrame(() => { portrait.dataset.live = ''; });
-      });
-    }
-    new MutationObserver(present).observe(liveStage, {attributes:true, attributeFilter:['class']});
-    present();
   });
-  const playback = createOpeningPlayback({film:passFilm, onPhase:setPhase, paintPass});
+  const playback = createOpeningPlayback({film:passFilm, onPhase:setPhase, paintPass, portraitReady:() => plateReady});
   let wheelQuietUntil = 0, gatedTouch = false;
   const heldKeys = new Set();
   function setPhase(next) {
@@ -359,12 +369,13 @@
       history.scrollRestoration = 'auto';
     }
     section.toggleAttribute('data-ready', next !== 'eyes');
+    section.toggleAttribute('data-portrait-shot', (next === 'portrait' || next === 'pass') && !useStills());
     if (next === 'eyes') {
       showCover();
       still.hidden = true;
       eyes.hidden = false;
       mountPortrait();
-      if (!useStills()) loadFilm(passFilm, 'pass');
+      if (plateReady && !useStills()) loadFilm(passFilm, 'pass');
     } else if (next === 'portrait') {
       mountPortrait();
       setTimeout(() => { if (phase === 'portrait') eyes.hidden = true; }, 540);

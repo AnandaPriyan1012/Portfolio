@@ -24,7 +24,12 @@
   const caption = stage.querySelector('.road-caption');
   const open = document.getElementById('route-open');
   const arrival = document.getElementById('arrival');
-  const arrivalProgress = .959;
+  const arrivalProgress = .996;
+  const flightButton = document.getElementById('cliff-replay');
+  const flightLayer = document.createElement('div');
+  flightLayer.className = 'cliff-film';
+  flightLayer.setAttribute('aria-hidden','true');
+  arrival.before(flightLayer);
   const folio = document.getElementById('road-folio');
   const category = document.getElementById('road-category');
   const meter = stage.querySelector('.road-meter i');
@@ -33,8 +38,96 @@
   const clamp = value => Math.max(0, Math.min(1, value));
   let road, frame = 0, current = -1, stops = [], lastHash = '', staticView = false;
   let medium = '';
+  const flightDuration = 5500;
+  let cliffFilm, filmSetup, filmRequest, filmReady = false, flight, skipArrival = false;
   let seat = null, warming = 0, warmed = false;
   const seatHash = '#cinema-seat';
+
+  function prepareFlight(still, explicit = false) {
+    const setup = (stage.clientWidth < stage.clientHeight * .87 ? 'tall' : 'wide') + (still ? '-still' : '-film');
+    if (setup === filmSetup) return;
+    filmSetup = setup;
+    filmReady = false;
+    cliffFilm ??= window.createCliffFilm?.(flightLayer);
+    if (!cliffFilm) return;
+    const request = cliffFilm.prepare(still,explicit);
+    filmRequest = request;
+    request.then(ready => {
+      if (request !== filmRequest) return;
+      filmReady = ready;
+      schedule();
+    }).catch(() => {});
+  }
+  function endFlight() {
+    if (!flight) return;
+    flight = null;
+    skipArrival = false;
+    cliffFilm?.hide();
+    delete arrival.dataset.shot;
+    flightButton.hidden = true;
+  }
+  function paintFlight(now, still) {
+    if (!flight) flight = {
+      u:skipArrival || still ? 1 : 0, last:0, requestedMotion:false,
+      // Keep a single camera for the whole take if a fast scroll outruns the native scenery.
+      filmed:medium !== 'native' || !window.APDriveRoad?.coastReady()
+    };
+    const quiet = still && !flight.requestedMotion;
+    if (quiet) flight.u = 1;
+    if (medium === 'native' && !window.APDriveRoad?.ready()) {
+      window.APDriveRoad?.leave();
+      delete stage.dataset.native;
+      medium = 'recorded';
+      flight.filmed = true;
+      flight.last = 0;
+    }
+    let photoOnly = false;
+    if (flight.filmed) {
+      prepareFlight(quiet || (skipArrival && flight.u===1),flight.requestedMotion);
+      if (!filmReady) {
+        // The existing waterfront frame and its contact link stay usable on a slow connection.
+        arrival.dataset.shot = 'waiting';
+        flight.last = 0;
+        flightButton.hidden = !flight.requestedMotion;
+        if (flight.requestedMotion) flightButton.textContent = 'Skip cinematic';
+        return;
+      }
+      photoOnly = !quiet && !skipArrival && cliffFilm.canPlayMotion?.() === false;
+      if (photoOnly) flight.u = 1;
+    }
+    const held = document.hidden || directory.open;
+    if (!held && flight.last) flight.u = clamp(flight.u + Math.max(0,now-flight.last)/flightDuration);
+    flight.last = held ? 0 : now;
+    if (!flight.filmed) {
+      road.position(1,0,flight.u);
+      if (!window.APDriveRoad.show(road.pose(),places)) {
+        window.APDriveRoad.leave();
+        delete stage.dataset.native;
+        medium = 'recorded';
+        flight.filmed = true;
+        flight.last = 0;
+        schedule();
+        return;
+      }
+    } else {
+      cliffFilm.show(flight.u, flight.u < 1 && !held ? 1 : 0);
+    }
+    const phase = flight.u === 1 ? 'held' : 'playing';
+    const label = phase === 'playing' ? 'Skip cinematic' : quiet || skipArrival ? 'Play the jump' : 'Replay the jump';
+    if (arrival.dataset.shot !== phase) arrival.dataset.shot = phase;
+    if (flightButton.textContent !== label) flightButton.textContent = label;
+    flightButton.hidden = photoOnly;
+    if (flight.u < 1 && !held) schedule();
+  }
+  flightButton.addEventListener('click', () => {
+    if (!flight) return;
+    const replaying = flight.u >= 1;
+    skipArrival = !replaying && flight.filmed && !filmReady;
+    flight.requestedMotion = replaying;
+    flight.u = replaying ? 0 : 1;
+    flight.last = 0;
+    schedule();
+  });
 
   function enterSeat(opener, linked = false) {
     if (seat || !seatPlayer || !road || staticView || !prepareProjector()) return false;
@@ -213,6 +306,10 @@
     const fade = stageOpacity(layout);
     const p = clamp((scrollY - start) / span);
     const isStill = (reduced.matches && !fullOpening) || lowData.matches || navigator.connection?.saveData;
+    const quietFlight = reduced.matches || lowData.matches || Boolean(navigator.connection?.saveData);
+    const arrived = p >= arrivalProgress;
+    if (flight && arrived && fade > 0 && !stage.hasAttribute('data-loading')) { paintFlight(now,quietFlight); return; }
+    if (!arrived) endFlight();
     stage.style.visibility = fade > 0 ? 'visible' : 'hidden';
     stage.style.opacity = fade > 0 ? '1' : '0';
     stage.style.setProperty('--route-ui',String(fade * fade * (3 - 2 * fade)));
@@ -238,7 +335,6 @@
     } else playback.release();
     road.position(p);
     const index = stops.reduce((best, stop, i) => Math.abs(stop - p) < Math.abs(stops[best] - p) ? i : best, 0);
-    const arrived = p >= arrivalProgress;
     let native = false;
     if (medium === 'native') {
       native = window.APDriveRoad.show(road.pose(), places);
@@ -260,6 +356,7 @@
     } else {
       stage.removeAttribute('data-loading');
     }
+    if (!native && p > .80 && !arrived) prepareFlight(quietFlight);
     const warmSeat = !native && index===1 && fade>=.96 && !warmed && !isStill;
     if (warmSeat && !warming && seatPlayer) warming = setTimeout(() => {
       warming = 0;
@@ -287,9 +384,9 @@
     }
     setCaption(index);
     caption.hidden = arrived || (!isStill && p > stops[stops.length-1] + .045);
-    arrival.style.setProperty('--arrival-reveal', String(isStill ? 1 : clamp((p-arrivalProgress)/.019)));
     arrival.hidden = !arrived;
     meter.style.transform = 'scaleX(' + p + ')';
+    if (arrived) paintFlight(now,quietFlight);
   }
   function jumpTo(index) {
     prepare();
@@ -301,11 +398,13 @@
   function openDirectory() {
     if (!directory.open) directory.showModal();
     directory.querySelector('.directory-close').focus();
+    if (flight) { flight.last = 0; schedule(); }
   }
   function closeDirectory() {
     directory.close();
     indexButton.focus({preventScroll:true});
     if (location.hash === '#project-index') history.replaceState(history.state, '', '#work');
+    if (flight) { flight.last = 0; schedule(); }
   }
   function followFragment() {
     const hash = location.hash;
@@ -317,7 +416,9 @@
     } else if (hash === '#project-index') {
       if (!staticView) { prepare(); scrollToProgress(stops[0] || 0); paintNow(); }
       openDirectory();
-    } else if (hash === '#about' || hash === '#contact' || hash === '#arrival') {
+    } else if (hash === '#about' || hash === '#contact' || hash === '#arrival' || hash === '#finale') {
+      skipArrival = hash !== '#finale';
+      if (flight) { flight.u = skipArrival ? 1 : 0; flight.last = 0; }
       if (staticView) arrival.scrollIntoView();
       else { scrollToProgress(1); paintNow(); }
     } else if (hash.startsWith('#stop-')) {
@@ -370,7 +471,14 @@
   reduced.addEventListener('change', schedule);
   lowData.addEventListener('change', schedule);
   navigator.connection?.addEventListener?.('change', schedule);
-  document.addEventListener('visibilitychange', () => { if (seat) seat.time=0; schedule(); });
+  document.addEventListener('visibilitychange', () => {
+    if (seat) seat.time=0;
+    if (flight) {
+      flight.last=0;
+      if (document.hidden && filmReady && flight.filmed) cliffFilm.show(flight.u,0);
+    }
+    schedule();
+  });
   window.addEventListener('hashchange', () => {
     if (seat || (lastHash !== location.hash && !history.state?.apListing)) followFragment();
     schedule();

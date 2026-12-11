@@ -31,3 +31,18 @@ wall-rough.jpg
 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concrete_wall_007_rough_1k.jpg
 wall-nor_gl.jpg
 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concrete_wall_007_nor_gl_1k.jpg
+
+Coastal environment for the closing shot
+Greg Zaal · Cannon · CC0 1.0 Universal
+https://polyhaven.com/a/cannon
+coastal-overlook.webp is a resized WebP of Poly Haven's tonemapped photograph.
+https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/cannon.jpg
+
+Coastal rock and cliff profile
+Coastal Cliff 01 — Rob Tuytel (photography and processing), Rico Cilliers (cleanup), CC0.
+https://polyhaven.com/a/coastal_cliff_01
+coastal-bluff.glb uses a simplified version of the scan with its original colour photograph.
+
+Rock Face — Greg Zaal (photography), Dario Barresi (processing), CC0.
+https://polyhaven.com/a/rock_face
+coastal-strata.webp is a reduced-resolution colour texture for the adjoining headland.

@@ -21,7 +21,8 @@
     if (!canvas.getContext('2d', {alpha:false})) return null;
     let width=0, height=0, focal=1, restFocal=1, horizon=1, center=1;
     let distance=0, cameraX=0, cameraZ=0, carZ=0, eye=1.66, cabin=false;
-    let yaw=0, sinYaw=0, cosYaw=1, seatProgress=0;
+    let yaw=0, sinYaw=0, cosYaw=1, seatProgress=0, flightProgress=0;
+    let carHeight=0, carPitch=0, carRoll=0, air=0, cameraPitch=0;
     let compact=false, disposed=false;
     function measure() {
       const w=canvas.clientWidth, h=canvas.clientHeight;
@@ -40,7 +41,8 @@
       return (x - cameraX) * sinYaw + (z - cameraZ) * cosYaw;
     }
     function pose() {
-      return {width,height,focal,center,horizon,eye,cameraX,cameraZ,yaw,distance,carX:0,carZ,cabin,seatProgress};
+      return {width,height,focal,center,horizon,eye,cameraX,cameraZ,yaw,distance,carX:0,carZ,cabin,seatProgress,
+        flightProgress,carHeight,carPitch,carRoll,air,cameraPitch};
     }
     function project(x, y, z) {
       const k = focal / Math.max(.08, cameraDepth(x,z));
@@ -106,10 +108,36 @@
       horizon+=(height*.47+(2.28-seatEye)*seatFocal/seatDistance-horizon)*settle;
     }
 
-    function position(value = 0, seat = 0) {
+    // Keep the final lens with the M4. The headland falls away on the left
+    // as the camera swings alongside and rises above the breakers.
+    function flyCoast(){
+      const u=flightProgress, travel=smooth(0,1,u), swing=smooth(.12,.94,u);
+      carZ+=41.8*travel+9.0*smooth(.59,.98,u);
+      const climb=clamp(carZ-171,0,17.8), beyond=Math.max(0,carZ-188.8);
+      carHeight=.010*climb*climb+.356*beyond-.0082*beyond*beyond;
+      carPitch=-Math.atan(.020*climb-.0164*beyond);
+      air=smooth(0,2.4,beyond);
+      carRoll=-.050*air*Math.sin(.58+u*1.77);
+      const radius=compact?9.25:12.90;
+      cameraX+=(radius-cameraX)*swing;
+      cameraZ=carZ-8.35+swing*(compact?11.1:11.8);
+      // Travel above the shoulder until its edge passes the camera, then
+      // crane alongside the M4. The line of sight clears the near crest.
+      eye+=.26*smooth(0,.25,u)+2.45*smooth(.32,.58,u)+2.65*smooth(.57,.94,u);
+      const targetAngle=Math.atan2(-cameraX,carZ-cameraZ);
+      const follow=smooth(0,.32,u);
+      yaw+=(targetAngle-yaw)*follow;
+      cameraPitch=Math.atan2(carHeight+.70-eye,Math.hypot(cameraX,carZ-cameraZ))*follow;
+      center+=(width*(compact?.55:.625)-center)*swing;
+      horizon+=(height*(compact?.38:.42)-horizon)*swing;
+      focal*=1+.07*swing;
+    }
+    function position(value = 0, seat = 0, flight = 0) {
       if (disposed || !measure()) return false;
       distance = clamp(Number(value) || 0) * routeLength;
       seatProgress=clamp(Number(seat)||0);
+      flightProgress=distance===routeLength?clamp(Number(flight)||0):0;
+      carHeight=carPitch=carRoll=air=cameraPitch=0;
       // Cut on the first concrete pier from the garage tracking shot to an eye
       // inside the M4. The shoulder turns toward each room while the car passes.
       const stage = (distance+gazeLead-firstWork)/interval;
@@ -149,6 +177,7 @@
         horizon=height*(compact?.456:.418);
       }
       if(seatProgress>0)takeSeat();
+      else if(flightProgress>0)flyCoast();
       sinYaw=Math.sin(yaw);cosYaw=Math.cos(yaw);
       return true;
     }

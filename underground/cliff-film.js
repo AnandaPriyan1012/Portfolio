@@ -1,0 +1,143 @@
+// A camera take rendered from the same waterfront scene as the live drive.
+// The clip plays on the media clock. The page clock only sets its starting
+// point and parks it on the final full-resolution photograph.
+(() => {
+  'use strict';
+  const media = new URL('garage/art/', document.currentScript.src);
+  const duration = 5.5;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const lowData = matchMedia('(prefers-reduced-data: reduce)');
+
+  window.createCliffFilm = function createCliffFilm(host) {
+    let current, active = false, progress = 0, direction = 0;
+    let requestedStill = motion.matches, explicitlyPlaying = false;
+    host.setAttribute('aria-hidden', 'true');
+    host.style.pointerEvents = 'none';
+    host.style.visibility = 'hidden';
+
+    function profile() {
+      return (host.clientWidth || innerWidth) / (host.clientHeight || innerHeight) < .87 ? 'tall' : 'wide';
+    }
+    function play() {
+      const state = current, video = state.video;
+      if (state.starting || state.blocked || !video.paused || video.ended) return;
+      state.starting = true;
+      video.play().catch(error => {
+        if (error.name !== 'AbortError') state.blocked = true;
+      }).finally(() => { state.starting = false; });
+    }
+    function present() {
+      if (!current || !active) return;
+      const {video, image} = current;
+      const hold = current.still || progress >= 1 || current.failed;
+      if (video && hold) video.pause();
+      if (hold && image.complete && image.naturalWidth) {
+        image.hidden = false;
+        if (video) video.hidden = true;
+        host.style.visibility = 'visible';
+        return;
+      }
+      if (!video || video.readyState < 2 || current.failed) return;
+      const target = progress * duration;
+      const stopped = direction === 0 || current.blocked || hold;
+      const tolerance = stopped ? .5/24 : .32;
+      if (!video.seeking && Math.abs(video.currentTime - target) > tolerance) video.currentTime = target;
+      if (stopped) video.pause();
+      else play();
+      if (!video.seeking) {
+        image.hidden = true;
+        video.hidden = false;
+        host.style.visibility = 'visible';
+      }
+    }
+    function prepare(still = motion.matches, explicit = false) {
+      requestedStill = Boolean(still);
+      explicitlyPlaying = explicit && !requestedStill;
+      const saveData = lowData.matches || navigator.connection?.saveData === true;
+      const name = profile(), low = requestedStill || ((motion.matches || saveData) && !explicitlyPlaying);
+      if (current && current.name === name && current.still === low) return current.ready;
+      const previous = current;
+      if (previous?.video) {
+        previous.video.pause();
+        previous.video.removeAttribute('src');
+        previous.video.load();
+      }
+      const state = current = {name, still:low, starting:false, blocked:false, failed:false};
+      const image = state.image = new Image();
+      image.alt = '';
+      image.decoding = 'async';
+      const style = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;';
+      image.style.cssText = style;
+      image.hidden = true;
+      host.replaceChildren(image);
+      host.style.visibility = 'hidden';
+      image.src = new URL('cliff-' + name + '.webp', media).href;
+      const posterReady = image.decode().then(() => {
+        if (current === state) present();
+        return current === state;
+      }, () => false);
+      if (low) { state.ready = posterReady; return state.ready; }
+
+      const video = state.video = document.createElement('video');
+      video.style.cssText = style;
+      video.hidden = true;
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = 'auto';
+      video.disablePictureInPicture = true;
+      video.tabIndex = -1;
+      host.append(video);
+      state.ready = new Promise(resolve => {
+        let settled = false;
+        const done = ok => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timeout);
+          resolve(current === state && ok);
+        };
+        // A platform may suppress video loads until a gesture. The photograph
+        // still gives direct contact links and reduced-data visitors a destination.
+        const timeout = setTimeout(() => {
+          if (video.readyState < 2) state.failed = true;
+          posterReady.then(done);
+          if (current === state) present();
+        }, 4800);
+        video.addEventListener('loadeddata', () => {
+          state.failed = false;
+          done(true);
+          if (current === state) present();
+        }, {once:true});
+        video.addEventListener('error', () => {
+          state.failed = true;
+          posterReady.then(done);
+          if (current === state) present();
+        }, {once:true});
+        video.addEventListener('seeked', () => { if (current === state) present(); });
+      });
+      video.src = new URL('cliff-' + name + '.mp4', media).href;
+      return state.ready;
+    }
+    function show(value, travel = 1) {
+      active = true;
+      if (value === 0 && progress > 0 && current) current.blocked = false;
+      progress = Math.max(0, Math.min(1, Number(value) || 0));
+      direction = travel;
+      if (!current || current.name !== profile()) prepare(requestedStill, explicitlyPlaying);
+      present();
+    }
+    function hide() {
+      if (!active) return;
+      active = false;
+      host.style.visibility = 'hidden';
+      if (current?.video) {
+        current.video.pause();
+        if (current.video.readyState >= 1) current.video.currentTime = 0;
+        current.blocked = false;
+      }
+    }
+    function canPlayMotion() {
+      return Boolean(current && !current.still && !current.failed && !current.blocked && current.video?.readyState >= 2);
+    }
+    return {prepare, show, hide, canPlayMotion};
+  };
+})();
