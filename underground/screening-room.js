@@ -1,0 +1,157 @@
+(() => {
+  'use strict';
+  const base = new URL('.', document.currentScript.src);
+
+  window.createScreeningRoom = function createScreeningRoom(board, control) {
+    const face = board.querySelector('.board-face');
+    const poster = face.querySelector('img[data-file]');
+    const facade = new Image();
+    facade.className = 'screening-facade';
+    facade.alt = '';
+    facade.decoding = 'async';
+    const screen = document.createElement('div');
+    screen.className = 'screening-aperture';
+    const video = document.createElement('video');
+    video.id = 'vantara-wall-film';
+    video.playsInline = true;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.loop = true;
+    video.preload = 'none';
+    video.disableRemotePlayback = true;
+    video.disablePictureInPicture = true;
+    video.setAttribute('aria-hidden', 'true');
+    video.tabIndex = -1;
+    const sign = document.createElement('span');
+    sign.className = 'screening-sign';
+    sign.textContent = 'Vantara';
+    sign.setAttribute('aria-hidden', 'true');
+    screen.append(poster, video);
+    face.replaceChildren(facade, screen, sign);
+    face.classList.add('screening-facade-wall');
+    control?.setAttribute('aria-controls', video.id);
+
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const data = matchMedia('(prefers-reduced-data: reduce)');
+    const fullOpening = new URLSearchParams(location.search).get('opening') === 'full';
+    const connection = navigator.connection;
+    const mayAutoplay = () => (fullOpening || !motion.matches) && !data.matches && !connection?.saveData;
+    const dialogOpen = () => Boolean(document.querySelector('dialog[open]'));
+    const sampler = document.createElement('canvas');
+    sampler.width = 6;
+    sampler.height = 4;
+    const paint = sampler.getContext('2d', {willReadFrequently:true});
+    let nearby = false, focused = false, visible = false;
+    let manual = null, blocked = false, attempting = false, pageAway = false;
+    let presentation = 0, playhead = 8.7, sampleEnabled = Boolean(paint);
+    let lastLightSample = -1000;
+
+    function mountFacade() {
+      if (!facade.hasAttribute('src')) facade.src = new URL('assets/screening-room.webp', base).href;
+      if (!poster.hasAttribute('src')) poster.src = new URL(poster.dataset.file, base).href;
+    }
+    function wantsFilm() {
+      return nearby && visible && !document.hidden && !pageAway && !dialogOpen() && !blocked &&
+        (manual === 'play' || (manual === null && mayAutoplay()));
+    }
+    function label() {
+      if (!control) return;
+      control.hidden = !focused || !nearby || document.hidden || pageAway || dialogOpen();
+      const action = wantsFilm() ? 'Pause' : 'Play';
+      control.textContent = action + ' screen';
+      control.setAttribute('aria-label', action + ' Vantara on the screening-room wall');
+    }
+    function releaseStream() {
+      if (!video.hasAttribute('src')) return;
+      if (video.currentTime > 0) playhead = video.currentTime;
+      video.removeAttribute('src');
+      video.load();
+      screen.removeAttribute('data-projecting');
+    }
+    function sync() {
+      label();
+      if (!wantsFilm()) {
+        presentation++;
+        attempting = false;
+        if (!video.paused) video.pause();
+        if (!nearby || !visible || document.hidden || pageAway || !mayAutoplay() && manual !== 'play') releaseStream();
+        return;
+      }
+      if (attempting || !video.paused) return;
+      if (!video.hasAttribute('src')) {
+        // Select the source against the projected screen's pixel footprint.
+        const pixels = screen.getBoundingClientRect().width * (window.devicePixelRatio || 1);
+        const file = pixels > 680 && !data.matches && !connection?.saveData
+          ? 'vantara-masquerade-web-720p.mp4' : 'vantara-masquerade-480p.mp4';
+        video.src = new URL('media/' + file + '#t=' + playhead.toFixed(2), base).href;
+      }
+      const version = ++presentation;
+      attempting = true;
+      video.play().then(() => {
+        if (version === presentation) attempting = false;
+      }).catch(() => {
+        if (version !== presentation) return;
+        attempting = false;
+        blocked = true;
+        screen.removeAttribute('data-projecting');
+        label();
+      });
+    }
+    function showFrame() {
+      if (!video.paused && wantsFilm()) screen.setAttribute('data-projecting', '');
+    }
+    video.addEventListener('playing', () => {
+      if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(showFrame);
+      else showFrame();
+    });
+    // Sample only the projected film. Native timeupdates stop with playback.
+    video.addEventListener('timeupdate', () => {
+      const now = performance.now();
+      if (!sampleEnabled || !nearby || motion.matches || video.paused || video.readyState < 2 ||
+          now - lastLightSample < 390 || !screen.hasAttribute('data-projecting')) return;
+      lastLightSample = now;
+      try {
+        paint.drawImage(video, 0, 0, 6, 4);
+        const rgba = paint.getImageData(0, 0, 6, 4).data;
+        let r = 0, g = 0, b = 0;
+        for (let i = 0; i < rgba.length; i += 4) {
+          r += rgba[i]; g += rgba[i + 1]; b += rgba[i + 2];
+        }
+        const peak = Math.max(r, g, b, 1);
+        const channel = value => Math.round(42 + 183 * value / peak);
+        face.style.setProperty('--projector-rgb', [r,g,b].map(channel).join(' '));
+        face.style.setProperty('--spill-strength', (.07 + .26 * peak / (24 * 255)).toFixed(3));
+      } catch { sampleEnabled = false; }
+    });
+    control?.addEventListener('click', () => {
+      manual = wantsFilm() ? 'pause' : 'play';
+      blocked = false;
+      sync();
+    });
+    function preferenceChanged() {
+      manual = null;
+      blocked = false;
+      sync();
+    }
+    motion.addEventListener('change', preferenceChanged);
+    data.addEventListener('change', preferenceChanged);
+    connection?.addEventListener('change', preferenceChanged);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pagehide', () => { pageAway = true; sync(); });
+    window.addEventListener('pageshow', () => { pageAway = false; sync(); });
+    const modals = new MutationObserver(sync);
+    for (const dialog of document.querySelectorAll('dialog')) {
+      modals.observe(dialog, {attributes:true, attributeFilter:['open']});
+    }
+    return {
+      setNearby(nextNear, nextFocus = nextNear, nextVisible = nextNear) {
+        if (nearby === nextNear && focused === nextFocus && visible === nextVisible) return;
+        nearby = nextNear;
+        focused = nextFocus;
+        visible = nextVisible;
+        if (visible) mountFacade();
+        sync();
+      }
+    };
+  };
+})();

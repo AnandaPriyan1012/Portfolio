@@ -166,6 +166,28 @@
     passFilm.style.opacity = film.style.opacity = '0';
     still.hidden = true;
   }
+  window.APDriveRoad = {
+    ready:() => sceneState === 'ready' && Boolean(bridge?.roadFrame) && !useStills(),
+    show(pose, places) {
+      if (!this.ready() || !bridge.roadFrame(pose, places)) return false;
+      section.dataset.galleryMode = '';
+      stage.inert = true;
+      bridge.blend(1);
+      portrait.dataset.scene = '';
+      sceneVisible = true;
+      lastScenePosition = -1;
+      passFilm.style.opacity = film.style.opacity = '0';
+      still.hidden = true;
+      return true;
+    },
+    leave() {
+      if (!section.hasAttribute('data-gallery-mode')) return;
+      delete section.dataset.galleryMode;
+      stage.inert = false;
+      lastScenePosition = -1;
+      scheduleDrive();
+    }
+  };
   function paintPass(position, opacity, manual) {
     // Let the movie decoder play the original camera move at its authored rate.
     // On devices that block video, animate the same parked camera coordinates.
@@ -205,6 +227,7 @@
       else if (lastAudioY !== window.scrollY) audio.drive(u);
     }
     lastAudioY = window.scrollY;
+    if (section.hasAttribute('data-gallery-mode') && window.APRoad?.progress() > 0) return;
     if (automatic()) return;
     if (!active) {
       showCover();
@@ -279,6 +302,7 @@
       if (sceneVisible) bridge.cover();
       sceneState = 'failed';
       sceneVisible = false;
+      window.dispatchEvent(new Event('ap-road-context-lost'));
       delete portrait.dataset.scene;
       scheduleDrive();
     });

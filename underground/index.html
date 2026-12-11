@@ -34,7 +34,11 @@
   <script src="exhaust-film.js" defer></script>
   <script src="drive-opening.js" defer></script>
   <link rel="stylesheet" href="night-drive.css">
+  <link rel="stylesheet" href="screening-room.css">
   <script src="gallery-road.js" defer></script>
+  <script src="screening-room.js" defer></script>
+  <script src="route-surfaces.js" defer></script>
+  <script src="road-playback.js" defer></script>
   <script src="night-drive.js" defer></script>
 </head>
 <body><a class="skip" href="#work">Skip to work</a><section id="drive" class="drive-intro" aria-label="Ananda Priyan’s underground garage and M4 departure">
@@ -75,21 +79,39 @@
 </section>
 <main id="work" class="night-route" tabindex="-1" aria-label="Drive through selected work">
   <span id="top" class="route-anchor"></span><span id="project-index" class="route-anchor"></span>
-  <span class="stop-anchor" id="stop-hinge"></span><span class="stop-anchor" id="stop-cirs"></span>
-  <span class="stop-anchor" id="stop-vantara"></span><span class="stop-anchor" id="stop-accuflow"></span>
+  <span class="stop-anchor" id="stop-hinge"></span><span class="stop-anchor" id="stop-vantara"></span>
+  <span class="stop-anchor" id="stop-cirs"></span><span class="stop-anchor" id="stop-accuflow"></span>
   <span class="stop-anchor" id="stop-outside-in"></span><span class="stop-anchor" id="stop-community"></span>
   <span class="stop-anchor" id="stop-airkart"></span><span class="stop-anchor" id="stop-studio"></span>
   <div class="gallery-stage">
-    <canvas class="road-world" aria-hidden="true"></canvas>
-    <div class="gallery-boards" aria-label="Roadside projects">
-        <a class="gallery-board board-hd" data-case="hinge" data-name="Hinge Display" data-kind="Original typeface" href="#hinge" aria-label="Open Hinge Display"><div class="board-face"><img data-file="assets/hinge-coat-960.webp" alt="Folded letterforms on the collar of a chestnut wool coat." decoding="async"><div class="board-ink"><span class="board-mark">Type specimen</span><strong>Hinge<br>Display</strong></div></div></a>
-        <a class="gallery-board board-ci" data-case="cirs" data-name="CIRS" data-kind="School website" href="#cirs" aria-label="Open CIRS"><div class="board-face"><img data-file="assets/cirs-field.webp" alt="A CIRS student on the school field." decoding="async"><div class="board-ink"><span class="board-mark">Admissions</span><strong>CIRS</strong></div></div></a>
-        <a class="gallery-board board-va" data-case="vantara" data-name="Vantara" data-kind="Masquerade trailer" href="#vantara" aria-label="Open Vantara"><div class="board-face"><img data-file="media/vantara-masquerade-poster.jpg" alt="Blue face paint and palm leaves from the Vantara trailer." decoding="async"><div class="board-ink"><span class="board-mark">02:46</span><strong>Vantara</strong></div></div></a>
-        <a class="gallery-board board-ac" data-case="accuflow" data-name="AcuFlow" data-kind="Product prototype" href="#accuflow" aria-label="Open AcuFlow"><div class="board-face"><img data-file="media/atlas-accuflow-home-desktop.webp" alt="The AcuFlow website and acupressure starter kit." decoding="async"><div class="board-ink"><span class="board-mark">Interface study</span><strong>AcuFlow</strong></div></div></a>
-        <a class="gallery-board board-oi" data-case="outside-in" data-name="Outside In" data-kind="Interactive photography" href="#outside-in" aria-label="Open Outside In"><div class="board-face"><img data-file="assets/camera.webp" alt="A translucent orange point-and-shoot camera." decoding="async"><div class="board-ink"><span class="board-mark">Camera study</span><strong>Outside<br>In</strong></div></div></a>
-        <a class="gallery-board board-vl" data-case="community" data-name="Vallalar Sathya Dharmasalai" data-kind="Bilingual website" href="#community" aria-label="Open Vallalar Sathya Dharmasalai"><div class="board-face"><img data-file="media/vallalar-language-ta-desktop.webp" alt="The community website in Tamil." decoding="async"><div class="board-ink"><span class="board-mark">தமிழ் / English</span><strong>Vallalar</strong></div></div></a>
-        <a class="gallery-board board-ak" data-case="airkart" data-name="AirKart" data-kind="Student venture" href="#airkart" aria-label="Open AirKart"><div class="board-face"><div class="air-dispatch" aria-hidden="true"><i>A</i><span>+</span><i>B</i><b>↗</b></div><div class="board-ink"><span class="board-mark">Delivery concept</span><strong>AirKart</strong></div></div></a>
-        <a class="gallery-board board-fa" data-case="studio" data-name="Film archive" data-kind="Five short films" href="#studio" aria-label="Open Film archive"><div class="board-face"><img data-file="assets/film-frames/teded-0009.webp" alt="Still from the TED-Ed auditions film." decoding="async"><div class="board-ink"><span class="board-mark">Selected cuts</span><strong>Film<br>archive</strong></div></div></a>
+    <div class="road-viewport">
+      <canvas class="road-world" aria-hidden="true"></canvas>
+      <video class="road-recording" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+      <div class="road-photograph" aria-hidden="true"></div>
+      <div class="gallery-boards" aria-label="Roadside projects">
+        <a class="gallery-board board-hd" data-case="hinge" data-name="Hinge Display" data-kind="Original typeface" href="#hinge" aria-label="Open Hinge Display">
+          <div class="board-face"><img data-file="assets/hinge-window.webp" decoding="async" alt="A lit clothing shop. AP’s Hinge lettering is printed across a charcoal sweatshirt beside a brown overcoat with his AP 7 hangtag."></div>
+        </a>
+        <a class="gallery-board board-va" data-case="vantara" data-name="Vantara" data-kind="Masquerade trailer" href="#vantara" aria-label="Watch the Vantara trailer" data-film-play><div class="board-face"><img data-file="media/vantara-masquerade-poster.jpg" alt="Blue face paint and palm leaves from the Vantara trailer." decoding="async"><div class="board-ink"><span class="board-mark">02:46</span><strong>Vantara</strong></div></div></a>
+        <a class="gallery-board board-ci" data-case="cirs" data-name="CIRS" data-kind="School website" href="#cirs" aria-label="Open CIRS">
+          <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="The admissions desk, with a school photograph pinned beside it." decoding="async"><img class="school-print" data-file="assets/cirs-field.webp" alt="" decoding="async"></div>
+        </a>
+        <a class="gallery-board board-ac" data-case="accuflow" data-name="AcuFlow" data-kind="Product prototype" href="#accuflow" aria-label="Open AcuFlow">
+          <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="A product workshop with a display case and the AcuFlow prototype on its back-wall monitor." decoding="async"><img class="lab-monitor" data-file="media/atlas-accuflow-home-desktop.webp" alt="" decoding="async"></div>
+        </a>
+        <a class="gallery-board board-oi" data-case="outside-in" data-name="Outside In" data-kind="Interactive photography" href="#outside-in" aria-label="Open Outside In">
+          <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="A red-lit photographic darkroom, with an orange camera on the print table." decoding="async"><img class="darkroom-proof" data-file="assets/camera.webp" alt="" decoding="async"></div>
+        </a>
+        <a class="gallery-board board-vl" data-case="community" data-name="Vallalar Sathya Dharmasalai" data-kind="Bilingual website" href="#community" aria-label="Open Vallalar Sathya Dharmasalai">
+          <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="The serving hatch of a community kitchen, with the Tamil edition of the website beside the door." decoding="async"><img class="hall-notice" data-file="media/vallalar-language-ta-desktop.webp" alt="" decoding="async"></div>
+        </a>
+        <a class="gallery-board board-ak" data-case="airkart" data-name="AirKart" data-kind="Student venture" href="#airkart" aria-label="Open AirKart">
+          <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="Two parcels marked A and B sit on the roller conveyor in the AirKart dispatch bay." decoding="async"><span class="parcel parcel-a" aria-hidden="true">A</span><span class="parcel parcel-b" aria-hidden="true">B</span></div>
+        </a>
+        <a class="gallery-board board-fa" data-case="studio" data-name="Film archive" data-kind="Five short films" href="#studio" aria-label="Open Film archive">
+          <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="An editing suite with film reels and one of AP’s shots on the grading monitor." decoding="async"><img class="edit-monitor" data-file="assets/film-frames/teded-0009.webp" alt="" decoding="async"></div>
+        </a>
+      </div>
     </div>
     <header class="road-header">
       <a class="road-signature" href="?opening=full" aria-label="Ananda Priyan, replay opening"><img src="assets/ap.svg" alt=""><span>Ananda Priyan</span></a>
@@ -99,6 +121,7 @@
     <div class="road-caption"><div class="road-caption-inner">
       <p class="road-kicker"><span id="road-folio">01 / 08</span><span id="road-category">Original typeface</span></p>
       <h1><a id="route-open" href="#hinge"><span>Hinge Display</span><i aria-hidden="true">↗</i></a></h1>
+      <button id="screen-control" type="button" hidden>Pause screen</button>
     </div><div class="drive-instruction" aria-hidden="true">Scroll to drive <span>↓</span></div></div>
     <div class="road-meter" aria-hidden="true"><i></i></div>
     <section id="arrival" class="road-arrival" aria-labelledby="arrival-title">
@@ -112,8 +135,8 @@
   <dialog id="route-directory" aria-labelledby="directory-title"><div class="directory-head"><h2 id="directory-title">Project index</h2><button type="button" class="directory-close" aria-label="Close project index">Close <span aria-hidden="true">×</span></button></div>
     <nav aria-label="Jump to a stop"><ol class="route-stops">
         <li><a href="#stop-hinge"><span class="stop-number">01</span><span>Hinge Display</span><small>Original typeface</small><span aria-hidden="true">↗</span></a></li>
-        <li><a href="#stop-cirs"><span class="stop-number">02</span><span>CIRS</span><small>School website</small><span aria-hidden="true">↗</span></a></li>
-        <li><a href="#stop-vantara"><span class="stop-number">03</span><span>Vantara</span><small>Masquerade trailer</small><span aria-hidden="true">↗</span></a></li>
+        <li><a href="#stop-vantara"><span class="stop-number">02</span><span>Vantara</span><small>Masquerade trailer</small><span aria-hidden="true">↗</span></a></li>
+        <li><a href="#stop-cirs"><span class="stop-number">03</span><span>CIRS</span><small>School website</small><span aria-hidden="true">↗</span></a></li>
         <li><a href="#stop-accuflow"><span class="stop-number">04</span><span>AcuFlow</span><small>Product prototype</small><span aria-hidden="true">↗</span></a></li>
         <li><a href="#stop-outside-in"><span class="stop-number">05</span><span>Outside In</span><small>Interactive photography</small><span aria-hidden="true">↗</span></a></li>
         <li><a href="#stop-community"><span class="stop-number">06</span><span>Vallalar Sathya Dharmasalai</span><small>Bilingual website</small><span aria-hidden="true">↗</span></a></li>

@@ -10,8 +10,9 @@ The version in assets/m4.glb comes from lukaizj/car-mod-saas. It uses Meshopt
 compression and WebP textures capped at 1024 px, with the original geometry.
 https://github.com/lukaizj/car-mod-saas/blob/main/public/models/ATTRIBUTION.md
 AP Underground adjusts the model’s scale, materials, paint and lighting.
-The overhead M4 and the rear view in gallery-m4-rear.webp are renders of this
-model. The rear view uses the portfolio's satin paint, lights and AS·007 plate.
+The overhead and rear M4 images use this model. The two road films and still
+atlases are recordings of the original garage, tunnel and M4 with its AS·007
+plate. The project windows and their wet-road reflections share that scene.
 
 BMW M4 engine field recording
 “AUDIO M4 WAV.wav” by Andreabarata, 4 February 2016
@@ -55,7 +56,9 @@ https://creativecommons.org/publicdomain/zero/1.0/
 
 The gallery-concrete.webp surface atlas includes relit samples of the floor
 and concrete materials below. Its service-bay wall and the photographic
-Studio 07 set in gallery-studio.webp were generated for this portfolio.
+Studio 07 set in gallery-studio.webp were generated for this portfolio. The
+clothing shop, screening-room facade and six other interiors are virtual
+sets. The Hinge lettering, AP hangtag, project screens and film are AP’s work.
 
 These 1024 × 1024 JPEG files are unmodified originals with shorter filenames.
 The normal maps use the OpenGL convention. Each file was verified against the

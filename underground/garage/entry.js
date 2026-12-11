@@ -36,6 +36,7 @@
         return loading;
       },
       show(u) { window.apNativeScene.show(u); },
+      roadFrame(pose,places) { return window.apNativeScene?.roadFrame(pose,places) === true; },
       rev(on, blue) { window.apNativeScene?.rev(on, blue); },
       pop(strength, blue) { window.apNativeScene?.pop(strength, blue); },
       clearRev() { window.apNativeScene?.clearRev(); },
