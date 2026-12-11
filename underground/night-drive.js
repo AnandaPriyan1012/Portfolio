@@ -37,6 +37,7 @@
   const fullOpening = new URLSearchParams(location.search).get('opening') === 'full';
   const clamp = value => Math.max(0, Math.min(1, value));
   let road, frame = 0, current = -1, stops = [], lastHash = '', staticView = false;
+  let stageSize;
   let medium = '';
   const flightDuration = 7000;
   const contactDissolve = 1400;
@@ -45,8 +46,12 @@
   let seat = null, warming = 0, warmed = false;
   const seatHash = '#cinema-seat';
 
+  function viewportSize() {
+    return stageSize ??= {width:stage.clientWidth, height:stage.clientHeight || innerHeight};
+  }
   function prepareFlight(still, explicit = false) {
-    const setup = (stage.clientWidth < stage.clientHeight * .87 ? 'tall' : 'wide') + (still ? '-still' : '-film');
+    const {width,height} = viewportSize();
+    const setup = (width < height * .87 ? 'tall' : 'wide') + (still ? '-still' : '-film');
     if (setup === filmSetup) return;
     filmSetup = setup;
     filmStatus = 'pending';
@@ -261,7 +266,7 @@
 
   // The dissolve takes place while the garage camera is still pinned in its doorway.
   function bounds() {
-    const viewport = stage.clientHeight || innerHeight;
+    const {height:viewport} = viewportSize();
     const start = route.offsetTop - viewport * 1.42;
     return {start, span:Math.max(1, route.offsetTop + route.offsetHeight - viewport - start), viewport};
   }
@@ -342,12 +347,6 @@
     const arrived = p >= arrivalProgress;
     if (flight && arrived && fade > 0 && !stage.hasAttribute('data-loading')) { paintFlight(now,quietFlight); return; }
     if (!arrived) endFlight();
-    shadeCoastApproach(p);
-    stage.style.visibility = fade > 0 ? 'visible' : 'hidden';
-    stage.style.opacity = fade > 0 ? '1' : '0';
-    stage.style.setProperty('--route-ui',String(fade * fade * (3 - 2 * fade)));
-    stage.style.pointerEvents = fade >= .96 ? 'auto' : 'none';
-    stage.inert = fade < .96;
     if (!road && scrollY >= start - viewport * .5) prepare();
     if (!road || fade === 0) {
       if (!staticView) cinema?.setNearby(false, false, false);
@@ -355,26 +354,27 @@
       delete stage.dataset.native;
       medium = '';
       if (road && scrollY > start - .45*viewport && !window.APDriveRoad?.ready()) {
-        playback.sizeForCapture();
+        playback.sizeForCapture(viewportSize().width,viewport);
         playback.display(0,0,stops[0],isStill);
       }
+      presentStage(fade,p);
       return;
     }
     if (!medium) medium = window.APDriveRoad?.ready() && !isStill ? 'native' : 'recorded';
     if (medium === 'native' && (!window.APDriveRoad.ready() || isStill)) medium = 'recorded';
     if (medium === 'recorded') {
       window.APDriveRoad?.leave();
-      playback.sizeForCapture();
+      playback.sizeForCapture(viewportSize().width,viewport);
     } else playback.release();
-    road.position(p);
     const index = stops.reduce((best, stop, i) => Math.abs(stop - p) < Math.abs(stops[best] - p) ? i : best, 0);
     let native = false;
     if (medium === 'native') {
+      road.position(p);
       native = window.APDriveRoad.show(road.pose(), places);
       if (!native) {
         medium = 'recorded';
         window.APDriveRoad.leave();
-        playback.sizeForCapture();
+        playback.sizeForCapture(viewportSize().width,viewport);
         schedule();
       }
     }
@@ -385,10 +385,11 @@
       if (playback.unavailable(isStill)) { useStaticView(); return; }
       // Only the real exit shot is visible while the tunnel frames decode.
       stage.toggleAttribute('data-loading', displayed === null);
-      if (displayed !== null) road.position(displayed);
+      road.position(displayed ?? p);
     } else {
       stage.removeAttribute('data-loading');
     }
+    presentStage(fade,p);
     const warmFlight = native ? p > .85 && !window.APDriveRoad.hasCoastBudget() : p > .80;
     if (warmFlight && !arrived) prepareFlight(quietFlight);
     const warmSeat = !native && index===1 && fade>=.96 && !warmed && !isStill;
@@ -421,6 +422,14 @@
     arrival.hidden = !arrived;
     meter.style.transform = 'scaleX(' + p + ')';
     if (arrived) paintFlight(now,quietFlight);
+  }
+  function presentStage(fade,p) {
+    shadeCoastApproach(p);
+    stage.style.visibility = fade > 0 ? 'visible' : 'hidden';
+    stage.style.opacity = fade > 0 ? '1' : '0';
+    stage.style.setProperty('--route-ui',String(fade * fade * (3 - 2 * fade)));
+    stage.style.pointerEvents = fade >= .96 ? 'auto' : 'none';
+    stage.inert = fade < .96;
   }
   function jumpTo(index) {
     prepare();
@@ -494,13 +503,19 @@
   window.addEventListener('popstate', () => { if (seat && location.hash !== seatHash) startReturn(); });
   window.addEventListener('ap-road-context-lost', schedule);
   function resize() {
+    stageSize = null;
     if (road) {
-      if (medium === 'recorded') playback.sizeForCapture();
+      const {width,height} = viewportSize();
+      if (medium === 'recorded') playback.sizeForCapture(width,height);
       road.position(progress());
       prepare();
     }
     schedule();
   }
+  if (window.ResizeObserver) new ResizeObserver(([entry]) => {
+    const {width,height} = entry.contentRect;
+    if (stageSize && (Math.abs(stageSize.width - width) > .5 || Math.abs(stageSize.height - height) > .5)) resize();
+  }).observe(stage);
   window.addEventListener('resize', resize);
   reduced.addEventListener('change', schedule);
   lowData.addEventListener('change', schedule);

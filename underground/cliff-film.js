@@ -17,6 +17,12 @@
     function profile() {
       return (host.clientWidth || innerWidth) / (host.clientHeight || innerHeight) < .87 ? 'tall' : 'wide';
     }
+    const resize = window.ResizeObserver && new ResizeObserver(([entry]) => {
+      if (!active || !current) return;
+      const {width, height} = entry.contentRect;
+      if (height && current.name !== (width / height < .87 ? 'tall' : 'wide')) prepare(requestedStill, explicitlyPlaying);
+    });
+    resize?.observe(host);
     function play() {
       const state = current, video = state.video;
       if (state.starting || state.blocked || !video.paused || video.ended) return;
@@ -127,7 +133,7 @@
       if (value === 0 && progress > 0 && current) current.blocked = false;
       progress = Math.max(0, Math.min(1, Number(value) || 0));
       direction = travel;
-      if (!current || current.name !== profile()) prepare(requestedStill, explicitlyPlaying);
+      if (!current || (!resize && current.name !== profile())) prepare(requestedStill, explicitlyPlaying);
       present();
     }
     function hide() {

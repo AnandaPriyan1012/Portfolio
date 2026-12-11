@@ -18,8 +18,7 @@
       shown = null;
       failed = false;
     }
-    function sizeForCapture() {
-      const w = stage.clientWidth, h = stage.clientHeight;
+    function sizeForCapture(w = stage.clientWidth, h = stage.clientHeight) {
       if (profile && fitWidth === w && fitHeight === h) return;
       fitWidth = w;
       fitHeight = h;
