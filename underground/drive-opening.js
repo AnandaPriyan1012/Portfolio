@@ -5,6 +5,7 @@
   const eyes = section.querySelector('#openingEyes');
   const stage = section.querySelector('.drive-frame');
   const film = section.querySelector('.departure-film');
+  const passFilm = section.querySelector('.parked-pass');
   const still = section.querySelector('.drive-still');
   const motionChoice = section.querySelector('.motion-choice');
   const tall = matchMedia('(max-aspect-ratio: 94/100)');
@@ -21,7 +22,7 @@
   const outfitKey = 'ap-underground.look.v1';
   let updateLook = true;
   let frame = 0, deadline = 0, opening, finished = false, lastY = window.scrollY;
-  let driveFrame = 0, driveProgress = 0, lastScenePosition = -1, lastAudioY = window.scrollY;
+  let driveFrame = 0, passProgress = 0, driveProgress = 0, lastScenePosition = -1, lastAudioY = window.scrollY;
   let bridge, sceneState = 'idle', sceneVisible = false;
   let audioContext, audio, soundOn = false, soundChange = 0;
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -61,22 +62,28 @@
   function scheduleDrive() {
     if (!driveFrame) driveFrame = requestAnimationFrame(paintDrive);
   }
-  function seekFilm() {
-    if (!Number.isFinite(film.duration) || film.seeking) return;
-    const time = driveProgress * Math.max(0, film.duration - 1 / 24);
-    if (Math.abs(film.currentTime - time) >= 1 / 48) film.currentTime = time;
+  function seekFilm(video) {
+    if (!Number.isFinite(video.duration) || video.seeking) return;
+    const position = video === passFilm ? passProgress : driveProgress;
+    const time = position * Math.max(0, video.duration - 1 / 24);
+    if (Math.abs(video.currentTime - time) >= 1 / 48) video.currentTime = time;
   }
-  film.addEventListener('loadedmetadata', seekFilm);
-  film.addEventListener('seeked', seekFilm);
-  function showFilm(opacity) {
-    const source = 'garage/art/departure-' + (tall.matches ? 'tall' : 'wide');
-    if (film.getAttribute('src') !== source + '.mp4') {
-      film.poster = source + '.webp';
-      film.src = source + '.mp4';
-      film.load();
+  for (const video of [passFilm, film]) {
+    video.addEventListener('loadedmetadata', () => seekFilm(video));
+    video.addEventListener('seeked', () => seekFilm(video));
+  }
+  function showFilm(onPass, opacity) {
+    const video = onPass ? passFilm : film;
+    const previous = onPass ? film : passFilm;
+    const source = 'garage/art/' + (onPass ? 'pass-' : 'departure-') + (tall.matches ? 'tall' : 'wide');
+    if (video.getAttribute('src') !== source + '.mp4') {
+      video.poster = source + '.webp';
+      video.src = source + '.mp4';
+      video.load();
     }
-    seekFilm();
-    film.style.opacity = String(opacity);
+    seekFilm(video);
+    video.style.opacity = String(opacity);
+    previous.style.opacity = '0';
   }
   function prepareScene() {
     if (!bridge || sceneState !== 'idle' || /2g|3g/.test(navigator.connection?.effectiveType || '')) return;
@@ -93,14 +100,22 @@
     bridge?.animatePortrait(true);
     delete portrait.dataset.scene;
     delete section.dataset.driving;
+    passFilm.style.opacity = '0';
     film.style.opacity = '0';
   }
+  const stills = [
+    [.10, 'pass', 'The headlights and front quarter of the parked M4.'],
+    [.30, 'profile', 'The parked M4 in profile.'],
+    [.53, 'departure', 'The M4 at the garage shutter, seen from behind.'],
+    [.78, 'exit', 'The M4 beyond the raised garage door.']
+  ];
   function showStill(progress) {
-    if (progress < .12) { still.hidden = true; return; }
-    const exiting = progress >= .59;
-    const name = 'garage/art/' + (exiting ? 'exit-' : 'departure-') + (tall.matches ? 'tall' : 'wide') + '.webp';
+    const shot = stills.filter(([start]) => progress >= start).pop();
+    if (!shot) { still.hidden = true; return; }
+    const [, file, description] = shot;
+    const name = 'garage/art/' + file + '-' + (tall.matches ? 'tall' : 'wide') + '.webp';
     if (still.getAttribute('src') !== name) {
-      still.alt = exiting ? 'The M4 beyond the raised garage door.' : 'The M4 at the garage shutter.';
+      still.alt = description;
       still.src = name;
     }
     still.hidden = false;
@@ -112,10 +127,12 @@
     const progress = clamp(-box.top / distance);
     const active = section.hasAttribute('data-scroll');
     const visible = box.bottom > 1 && box.top < innerHeight && !document.hidden && !document.querySelector('dialog[open]');
-    driveProgress = active ? clamp((progress - .055) / .945) : 0;
-    const u = driveProgress * 1.60;
+    passProgress = clamp((progress - .07) / (.43 - .07));
+    driveProgress = active ? clamp((progress - .46) / (1 - .46)) : 0;
+    const onPass = progress < .46;
+    const u = onPass ? passProgress - 1 : driveProgress * 1.60;
     if (audio) {
-      if (!visible || !active || u <= .36) audio.park(u);
+      if (!visible || !active || u <= .36) audio.park(Math.max(0, u));
       else if (lastAudioY !== window.scrollY) audio.drive(u);
     }
     lastAudioY = window.scrollY;
@@ -128,8 +145,8 @@
     still.hidden = true;
     // A deep link can open the issue while the portrait is still unmounted.
     if (!visible || !poster.querySelector('img[src]') || !eyes.hidden) return;
-    const dissolve = clamp(progress / .075);
-    section.toggleAttribute('data-driving', dissolve === 1);
+    const dissolve = clamp(progress / .055);
+    section.toggleAttribute('data-driving', !onPass);
     prepareScene();
     if (sceneState === 'ready') {
       if (!sceneVisible || u !== lastScenePosition) bridge.show(u);
@@ -137,10 +154,11 @@
       sceneVisible = true;
       lastScenePosition = u;
       portrait.dataset.scene = '';
+      passFilm.style.opacity = '0';
       film.style.opacity = '0';
     } else {
       // Both the film and the live scene follow the same camera and scroll position.
-      showFilm(dissolve);
+      showFilm(onPass, dissolve);
       bridge?.animatePortrait(dissolve < 1);
     }
   }

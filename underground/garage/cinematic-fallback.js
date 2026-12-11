@@ -1,14 +1,28 @@
 (() => {
   const scriptURL = document.currentScript.src;
   const assetURL = name => new URL('art/' + name, scriptURL).href;
+  const tall = matchMedia('(max-aspect-ratio: 94/100)');
   const max = 1000;
   let screen, video, slider, back, status;
   let fraction = 0, seekFrame = 0, touch = null;
 
   function seek() {
     seekFrame = 0;
-    if (!screen.open || video.seeking || !Number.isFinite(video.duration)) return;
-    const time = fraction * Math.max(0, video.duration - 1 / 30);
+    if (!screen.open) return;
+    const tour = fraction * 1.60;
+    const onPass = tour < .42;
+    const aspect = tall.matches ? 'tall' : 'wide';
+    const name = onPass ? 'pass-' + aspect : tall.matches ? 'departure-tall' : 'cinematic-007';
+    const src = assetURL(name + '.mp4');
+    if (video.src !== src) {
+      video.poster = assetURL((name === 'cinematic-007' ? name + '-cover' : name) + '.webp');
+      video.src = src;
+      video.load();
+    }
+    if (video.seeking || !Number.isFinite(video.duration)) return;
+    // The free garage dedicates the first .42 of its first chapter to the parked camera.
+    const progress = onPass ? tour / .42 : (tour < 1 ? (tour - .42) / .58 : tour) / 1.60;
+    const time = progress * Math.max(0, video.duration - 1 / 24);
     if (Math.abs(video.currentTime - time) > 1 / 60) video.currentTime = time;
   }
 
@@ -95,7 +109,7 @@
       touch = null;
       video.pause();
     });
-    video.poster = assetURL('cinematic-007-cover.webp');
+    tall.addEventListener('change', seek);
     video.addEventListener('loadedmetadata', seek);
     video.addEventListener('seeked', seek);
     video.addEventListener('error', () => {
@@ -149,12 +163,7 @@
     status.hidden = true;
     slider.disabled = false;
     screen.showModal();
-    if (!video.hasAttribute('src') || video.error) {
-      video.src = assetURL('cinematic-007.mp4');
-      video.load();
-    }
-    // This film records the native camera from garage position 0 to 1.60.
-    // Beyond that, the tour is already presenting the two project exhibits.
+    if (video.error) video.removeAttribute('src');
     const continuing = Number.isFinite(tourPosition);
     const projects = screen.querySelector('.cin-nav a');
     const exhibit = continuing && tourPosition > 1.6
