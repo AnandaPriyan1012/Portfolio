@@ -43,7 +43,7 @@
     const paint = sampler.getContext('2d', {willReadFrequently:true});
     let nearby = false, focused = false, visible = false;
     let manual = null, blocked = false, attempting = false, pageAway = false;
-    let presentation = 0, playhead = 8.7, sampleEnabled = Boolean(paint);
+    let presentation = 0, playhead = 8.7, startAt = null, sampleEnabled = Boolean(paint);
     let lastLightSample = -1000;
 
     function mountFacade() {
@@ -63,7 +63,8 @@
     }
     function releaseStream() {
       if (!video.hasAttribute('src')) return;
-      if (video.currentTime > 0) playhead = video.currentTime;
+      if (startAt === null && video.currentTime > 0) playhead = video.currentTime;
+      startAt = null;
       video.removeAttribute('src');
       video.load();
       screen.removeAttribute('data-projecting');
@@ -77,13 +78,15 @@
         if (!nearby || !visible || document.hidden || pageAway || !mayAutoplay() && manual !== 'play') releaseStream();
         return;
       }
+      if (video.error) releaseStream();
       if (attempting || !video.paused) return;
       if (!video.hasAttribute('src')) {
         // Select the source against the projected screen's pixel footprint.
         const pixels = screen.getBoundingClientRect().width * (window.devicePixelRatio || 1);
         const file = pixels > 680 && !data.matches && !connection?.saveData
           ? 'vantara-masquerade-web-720p.mp4' : 'vantara-masquerade-480p.mp4';
-        video.src = new URL('media/' + file + '#t=' + playhead.toFixed(2), base).href;
+        startAt = playhead;
+        video.src = new URL('media/' + file, base).href;
       }
       const version = ++presentation;
       attempting = true;
@@ -97,13 +100,26 @@
         label();
       });
     }
-    function showFrame() {
-      if (!video.paused && wantsFilm()) screen.setAttribute('data-projecting', '');
+    video.addEventListener('loadedmetadata', () => {
+      if (startAt === null || !Number.isFinite(video.duration)) return;
+      startAt = Math.min(startAt, Math.max(0, video.duration - .25));
+      video.currentTime = startAt;
+    });
+    function showFrame(now, frame) {
+      if (video.paused || video.seeking || video.readyState < 2 || !wantsFilm()) return;
+      if (startAt !== null && (frame?.mediaTime ?? video.currentTime) < startAt - .10) {
+        if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(showFrame);
+        return;
+      }
+      startAt = null;
+      screen.setAttribute('data-projecting', '');
     }
-    video.addEventListener('playing', () => {
+    function presentFrame() {
       if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(showFrame);
       else showFrame();
-    });
+    }
+    video.addEventListener('playing', presentFrame);
+    video.addEventListener('seeked', presentFrame);
     // Sample only the projected film. Native timeupdates stop with playback.
     video.addEventListener('timeupdate', () => {
       const now = performance.now();
