@@ -62,7 +62,7 @@
         previous.video.removeAttribute('src');
         previous.video.load();
       }
-      const state = current = {name, still:low, starting:false, blocked:false, failed:false};
+      const state = current = {name, still:low, decoded:false, starting:false, blocked:false, failed:false};
       const image = state.image = new Image();
       image.alt = '';
       image.decoding = 'async';
@@ -98,11 +98,13 @@
         // A platform may suppress video loads until a gesture. The photograph
         // still gives direct contact links and reduced-data visitors a destination.
         const timeout = setTimeout(() => {
-          if (video.readyState < 2) state.failed = true;
+          state.decoded = video.readyState >= 2;
+          state.failed = !state.decoded;
           posterReady.then(done);
           if (current === state) present();
         }, 4800);
         video.addEventListener('loadeddata', () => {
+          state.decoded = true;
           state.failed = false;
           done(true);
           if (current === state) present();
@@ -136,7 +138,8 @@
       }
     }
     function canPlayMotion() {
-      return Boolean(current && !current.still && !current.failed && !current.blocked && current.video?.readyState >= 2);
+      // A healthy video can briefly have metadata only while seeking back to frame zero.
+      return Boolean(current?.decoded && !current.failed && !current.blocked);
     }
     return {prepare, show, hide, canPlayMotion};
   };
