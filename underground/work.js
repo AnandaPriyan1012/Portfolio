@@ -46,7 +46,6 @@
   const back = detail.querySelector('.close');
   const heading = title.closest('.edition-heading');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const fullOpening = new URLSearchParams(location.search).get('opening') === 'full';
   let entrance = [];
   const defaultTitle = document.title;
   let activeId = '';
@@ -129,7 +128,7 @@
     entrance = [];
   }
   function enterCase() {
-    if (document.hidden || !title.animate || matchMedia('print').matches || (reducedMotion.matches && !fullOpening)) return;
+    if (document.hidden || !title.animate || matchMedia('print').matches || (reducedMotion.matches && !fullDrive)) return;
     const easing = 'cubic-bezier(.2,.78,.25,1)';
     entrance = [
       title.animate([{opacity:.76, transform:'translateY(.115em)'}, {opacity:1, transform:'none'}],
@@ -139,7 +138,7 @@
     ];
   }
   window.addEventListener('beforeprint', cancelEntrance);
-  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches && !fullOpening) cancelEntrance(); });
+  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches && !fullDrive) cancelEntrance(); });
   function show(id) {
     if (activeId === id && detail.open) return;
     clearMedia();

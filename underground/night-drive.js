@@ -38,7 +38,6 @@
   const category = document.getElementById('road-category');
   const meter = stage.querySelector('.road-meter i');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const fullOpening = new URLSearchParams(location.search).get('opening') === 'full';
   const clamp = value => Math.max(0, Math.min(1, value));
   let road, frame = 0, current = -1, stops = [], lastHash = '', staticView = false;
   let stageSize, routeBounds, visibleRoutePosition;
@@ -62,7 +61,7 @@
     filmStatus = 'pending';
     cliffFilm ??= window.createCliffFilm?.(flightLayer, flightDuration / 1000);
     if (!cliffFilm) { filmStatus = 'unavailable'; return; }
-    const request = cliffFilm.prepare(still,explicit || fullOpening || location.hash === '#finale',retry);
+    const request = cliffFilm.prepare(still,explicit || fullDrive || location.hash === '#finale',retry);
     filmRequest = request;
     function settle(ready) {
       if (request !== filmRequest) return;
@@ -359,7 +358,7 @@
     const {start, span, viewport} = layout;
     const fade = stageOpacity(layout);
     const p = clamp((scrollY - start) / span);
-    const isStill = !fullOpening && (reduced.matches || lowData.matches || Boolean(navigator.connection?.saveData));
+    const isStill = openingMode === 'stills' || (!fullDrive && (reduced.matches || lowData.matches || Boolean(navigator.connection?.saveData)));
     const quietFlight = isStill && location.hash !== '#finale';
     const arrived = p >= arrivalProgress;
     visibleRoutePosition = fade >= .96 ? p : undefined;

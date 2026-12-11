@@ -16,12 +16,11 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const reducedData = matchMedia('(prefers-reduced-data: reduce)');
   const saveData = () => reducedData.matches || navigator.connection?.saveData === true;
-  const fullOpening = new URLSearchParams(location.search).get('opening') === 'full';
-  const useStills = () => !fullOpening && (reduced.matches || saveData());
+  const useStills = () => openingMode === 'stills' || (!fullDrive && (reduced.matches || saveData()));
   const coverHash = () => ['#drive', '#garage-cover'].includes(location.hash);
-  const directWork = Boolean((location.hash && !coverHash()) || new URLSearchParams(location.search).has('open'));
+  const directWork = !opensDrive;
   const navigation = performance.getEntriesByType('navigation')[0]?.type;
-  const resumeReading = navigation === 'back_forward' || (navigation === 'reload' && history.state?.apReadingIssue);
+  const resumeReading = navigation === 'back_forward';
   const outfitKey = 'ap-underground.look.v1';
   let updateLook = true, plateReady = false, plateVersion = 0;
   let phase = '', driveFrame = 0, driveProgress = 0, lastScenePosition = -1, lastAudioY = window.scrollY;
@@ -150,7 +149,7 @@
       }
       // The iframe owns the native garage. The opening photograph and recorded
       // camera run in the parent, so phones never build the hidden canvas scene.
-      portrait.src = portrait.dataset.src + (fullOpening ? '&full-motion' : '');
+      portrait.src = portrait.dataset.src + (fullDrive ? '&full-motion' : '');
       return;
     }
     if (!bridge) return;
@@ -342,9 +341,9 @@
     const quiet = useStills();
     section.toggleAttribute('data-stills', quiet);
     section.toggleAttribute('data-scroll', !quiet);
-    motionChoice.hidden = !(reduced.matches || saveData());
-    motionChoice.href = fullOpening ? './' : '?opening=full';
-    motionChoice.textContent = fullOpening ? 'Use stills' : 'Play full opening';
+    motionChoice.hidden = !(quiet || reduced.matches || saveData());
+    motionChoice.href = quiet ? '?opening=full' : '?opening=stills';
+    motionChoice.textContent = quiet ? 'Play full opening' : 'Use stills';
     if (quiet && soundOn) mute();
     soundLabel();
     scheduleDrive();
@@ -537,9 +536,6 @@
     section.querySelector('.opening-skip').focus({preventScroll:true});
     playback.play(useStills());
   });
-  if (fullOpening) {
-    for (const link of document.querySelectorAll('a[href="?opening=replay"]')) link.href = '?opening=full';
-  }
   syncTravel();
   if (!directWork && !resumeReading) playback.play(useStills());
   else {
