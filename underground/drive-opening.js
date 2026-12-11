@@ -12,7 +12,7 @@
   const soundButton = section.querySelector('.departure-sound');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const reducedData = matchMedia('(prefers-reduced-data: reduce)');
-  const saveData = () => reducedData.matches || navigator.connection?.saveData;
+  const saveData = () => reducedData.matches || navigator.connection?.saveData === true;
   const fullOpening = new URLSearchParams(location.search).get('opening') === 'full';
   const useStills = () => !fullOpening && (reduced.matches || saveData());
   const coverHash = () => ['#drive', '#garage-cover'].includes(location.hash);
