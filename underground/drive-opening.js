@@ -240,14 +240,16 @@
           if (approachFrames.length > 8) approachFrames.shift();
         });
       }
-      section.dataset.galleryMode = '';
-      stage.inert = true;
-      bridge.blend(1);
-      portrait.dataset.scene = '';
+      if (!section.hasAttribute('data-gallery-mode')) {
+        section.dataset.galleryMode = '';
+        stage.inert = true;
+        bridge.blend(1);
+        portrait.dataset.scene = '';
+        passFilm.style.opacity = film.style.opacity = '0';
+        still.hidden = true;
+      }
       sceneVisible = true;
       lastScenePosition = -1;
-      passFilm.style.opacity = film.style.opacity = '0';
-      still.hidden = true;
       return true;
     },
     leave() {

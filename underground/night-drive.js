@@ -179,6 +179,7 @@
 
   function enterSeat(opener, linked = false) {
     if (seat || !seatPlayer || !road || staticView || !prepareProjector()) return false;
+    playback.stopCruise();
     seat = {p:progress(), u:0, goal:1, time:0, opener, waiting:false, backing:false};
     const entry = seat;
     if (!linked) history.pushState({apSeat:true}, '', seatHash);
@@ -368,6 +369,7 @@
     const approach = playback.capture() ? 1.35 : .5;
     if (!road && scrollY >= start - viewport * approach) prepare();
     if (!road || fade === 0) {
+      playback.stopCruise();
       projectedFrame = '';
       if (!staticView) cinema?.setNearby(false, false, false);
       window.APDriveRoad?.leave();
@@ -406,7 +408,6 @@
       if (playback.unavailable(isStill)) { useStaticView(); return; }
       // Only the real exit shot is visible while the tunnel frames decode.
       stage.toggleAttribute('data-loading', displayed === null);
-      road.position(displayed ?? p,0,0,playback.capture());
     } else {
       stage.removeAttribute('data-loading');
     }
@@ -423,8 +424,11 @@
     // A video seek can span several scroll events. Keep the hit areas and
     // Vantara screen on the actual displayed frame until a new one arrives.
     const key = native || displayed == null ? '' :
-      [displayed, playback.progress(), index, fade >= .96, isStill, arrived].join('/');
-    if (!key || projectedFrame !== key) paintBoards(index, fade >= .96, isStill, arrived, native);
+      [displayed, index, fade >= .96, isStill, arrived].join('/');
+    if (!key || projectedFrame !== key) {
+      if (!native) road.position(displayed ?? p,0,0,playback.capture());
+      paintBoards(index, fade >= .96, isStill, arrived, native);
+    }
     projectedFrame = key;
     setCaption(index);
     caption.hidden = arrived || (!isStill && p > stops[stops.length-1] + .045);

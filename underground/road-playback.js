@@ -16,6 +16,57 @@
     let fitWidth = 0, fitHeight = 0, shownStill = -1;
     let sheet, sheetReady = false, sheetFailed = false, context, tile = -1, displayedProgress = 0;
     let changedAt = 0, movingUntil = 0, wake = 0, sampledFrame = 0;
+    // WebKit can stall a reverse seek immediately after a playbackRate
+    // change. Keep its scroll-controlled decoder in paused frame mode.
+    const sequential = !/AppleWebKit/.test(navigator.userAgent) || /Chrome\//.test(navigator.userAgent);
+    let cruising = false, blocked = false, lastScroll = 0, lastPosition = 0, speed = 0;
+    let playGeneration = 0;
+    function stopCruise() {
+      if (!cruising) return;
+      cruising = false;
+      playGeneration++;
+      video.pause();
+      video.playbackRate = 1;
+    }
+    // Decode sequentially during a sustained forward pan. The scroll position
+    // remains authoritative on stops, direction changes and large swipes.
+    function followScroll(p) {
+      const now = performance.now();
+      const delta = p - lastPosition;
+      const elapsed = now - lastScroll;
+      if (delta) {
+        const rate = delta * lastFrame * 1000 / (fps * Math.max(1,elapsed));
+        speed = elapsed > 90 || delta < 0 ? 0 : speed*.72 + rate*.28;
+        lastScroll = now;
+        lastPosition = p;
+      }
+      const error = p*lastFrame - video.currentTime*fps;
+      if (blocked || document.hidden || video.readyState < 2 || video.seeking ||
+          speed < .45 || speed > 2 || (!delta && elapsed > 38) || Math.abs(error) > 2 ||
+          p >= .99 || (cruising && video.paused)) {
+        stopCruise();
+        return false;
+      }
+      const rate = Math.max(.35, Math.min(2.25, speed + error*.24));
+      if (Math.abs(rate - video.playbackRate) > .12) video.playbackRate = rate;
+      if (!cruising) {
+        cruising = true;
+        const generation = ++playGeneration;
+        video.play().catch(() => {
+          if (generation === playGeneration) {
+            blocked = true;
+            stopCruise();
+            schedule();
+          }
+        });
+      }
+      shown = Math.round(video.currentTime*fps)/lastFrame;
+      schedule();
+      return true;
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopCruise();
+    });
     function clearSheet() {
       sheet = null;
       sheetReady = sheetFailed = false;
@@ -43,6 +94,9 @@
       return frame;
     }
     function discardVideo() {
+      stopCruise();
+      blocked = false;
+      speed = lastPosition = lastScroll = 0;
       clearTimeout(wake);
       wake = changedAt = movingUntil = sampledFrame = 0;
       if (video.hasAttribute('src')) {
@@ -91,7 +145,7 @@
       still = null;
     }
     function seek() {
-      if (!profile || failed || video.readyState < 1 || video.seeking) return;
+      if (cruising || !profile || failed || video.readyState < 1 || video.seeking) return;
       const target = requested/fps;
       if (Math.abs(video.currentTime-target) > .42/fps) {
         const wait = movingUntil - performance.now();
@@ -141,7 +195,7 @@
           video.preload = 'auto';
           video.src = new URL('road-' + profile + '.mp4',media).href;
         }
-        seek();
+        if (!sequential || !followScroll(p)) seek();
         if (shown !== null && Math.abs(shown-p) < (sheetReady ? 2/lastFrame : .12)) {
           return layer('film',shown);
         }
@@ -176,6 +230,6 @@
       sizeForCapture(width,height);
       prepareSheet();
     }
-    return {warmEntrance,sizeForCapture,display,release,unavailable,progress:() => displayedProgress,capture:() => captures[profile]};
+    return {warmEntrance,stopCruise,sizeForCapture,display,release,unavailable,progress:() => displayedProgress,capture:() => captures[profile]};
   };
 })();

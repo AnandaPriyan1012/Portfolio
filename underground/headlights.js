@@ -109,7 +109,7 @@ function createHeadlightScreen() {
     return u*u*(3-2*u);
   }
   let width, height, ratio, pairs, lids, rows, pitch, logoRadius;
-  let rightPairs;
+  let rightPairs, lampTop, lampBottom;
   let lastTravel = -1, lastWink = -1, lastGain = -1, time = 0;
   let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -182,6 +182,8 @@ function createHeadlightScreen() {
     const top=h*.49-lampHeight*.46;
     const colCount=Math.max(16,Math.round(lampWidth / Math.max(3.3,Math.min(7.3,w*.0065))));
     pitch=lampWidth/colCount;
+    lampTop=Math.floor(top-2*pitch);
+    lampBottom=Math.ceil(top+lampHeight+2*pitch);
     rows=Math.max(4,Math.round(lampHeight/pitch));
     const rowPitch=lampHeight/rows;
     const sample=document.createElement('canvas');
@@ -234,15 +236,18 @@ function createHeadlightScreen() {
     lastTravel=travel; lastWink=wink; lastGain=gain;
     ctx.setTransform(dpr,0,0,dpr,0,0);
     const clearFrom=rightOnly?Math.floor(w/2):0;
-    ctx.fillStyle='#000'; ctx.fillRect(clearFrom,0,w-clearFrom,h);
-    const batches=[];
+    const clearTop=rightOnly?lampTop:0;
+    ctx.fillStyle='#000'; ctx.fillRect(clearFrom,clearTop,w-clearFrom,rightOnly?lampBottom-clearTop:h);
+    const lidFade=1-ease(.88,1,wink), lidMix=ease(0,.08,wink);
     function led(x,y,r,brightness,accent=0) {
       const value=Math.min(31,Math.round(brightness*31));
       if(value<1)return;
-      const bucket=value+32*Math.round(7*accent)+(x>w*.5?256:0);
-      let path=batches[bucket];
-      if(!path){path=new Path2D();batches[bucket]=path}
-      path.moveTo(x+r,y); path.arc(x,y,r,0,Math.PI*2);
+      // A single circle takes the canvas fast path. Combining thousands of
+      // arcs into compound paths forces tessellation on every morph frame.
+      ctx.fillStyle=palette[value+32*Math.round(7*accent)];
+      ctx.beginPath();
+      ctx.arc(x,y,r,0,Math.PI*2);
+      ctx.fill();
     }
     for(const {start,end,delay,bend} of (rightOnly ? rightPairs : pairs)) {
       const f=(travel===0 || travel===1) ? travel : ease(delay,.88+delay,travel);
@@ -250,9 +255,13 @@ function createHeadlightScreen() {
       if(still && end.lid)level*=1-wink*.94;
       if(!still && wink>0.000001 && end.lid) {
         const l=end.lid;
-        const a=lerp(l.top,l.seam,wink),b=lerp(l.bottom,l.seam,wink);
-        const visible=ease(-.6,.6,end.row-a)*ease(-.6,.6,b-end.row)*(1-ease(.88,1,wink));
-        level*=lerp(1,visible,ease(0,.08,wink));
+        if(l.wink!==wink) {
+          l.wink=wink;
+          l.a=lerp(l.top,l.seam,wink);
+          l.b=lerp(l.bottom,l.seam,wink);
+        }
+        const visible=ease(-.6,.6,end.row-l.a)*ease(-.6,.6,l.b-end.row)*lidFade;
+        level*=lerp(1,visible,lidMix);
       }
       if(f===1) { led(end.x,end.y,end.radius,level); continue; }
       led(lerp(start.x,end.x,f),lerp(start.y,end.y,f)+Math.sin(f*Math.PI)*bend,
@@ -274,10 +283,6 @@ function createHeadlightScreen() {
         rim(lerp(l.top,l.seam,wink),lit*.85);
         rim(lerp(l.bottom,l.seam,wink),lit*.26*(1-ease(.77,1,wink)));
       }
-    }
-    for(let index=0;index<batches.length;index++){
-      if(!batches[index])continue;
-      ctx.fillStyle=palette[index%256]; ctx.fill(batches[index]);
     }
   }
   window.addEventListener('resize',()=>{if(!canvas.hidden)draw(time,still)});

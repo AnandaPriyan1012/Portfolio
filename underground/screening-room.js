@@ -67,7 +67,7 @@
         }
         return;
       }
-      screen.setAttribute('data-filmed', '');
+      if (!screen.hasAttribute('data-filmed')) screen.setAttribute('data-filmed', '');
       screen.style.width = projection.width + 'px';
       const relative = new DOMMatrix(entrance.transform).inverse().multiply(new DOMMatrix(projection.transform));
       screen.style.transform = relative.toString();
@@ -157,7 +157,9 @@
       }
       if (!video.requestVideoFrameCallback && !screen.hasAttribute('data-projecting')) showFrame();
       const now = performance.now();
-      if (!sampleEnabled || !nearby || motion.matches || video.paused || video.readyState < 2 ||
+      // The recorded wall has baked lighting. Both live spill surfaces are
+      // hidden in this mode, so avoid a synchronous video-to-CPU readback.
+      if (viewport?.dataset.layer || !sampleEnabled || !nearby || motion.matches || video.paused || video.readyState < 2 ||
           now - lastLightSample < 390 || !screen.hasAttribute('data-projecting')) return;
       lastLightSample = now;
       try {
