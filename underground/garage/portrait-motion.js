@@ -2,6 +2,7 @@
   if (!document.documentElement.classList.contains('garage-cinematic')) return;
   const outer=window.frameElement, room=document.getElementById('garage3d');
   const parentEyes=outer?.ownerDocument.getElementById('openingEyes');
+  const parentDetail=outer?.ownerDocument.getElementById('detail');
   const light=window.createPortraitLight(plate);
   const water=window.createPortraitWater(plate);
   const figure=window.createPortraitFigure(plate,stage);
@@ -41,14 +42,20 @@
   function sync() {
     const eligible=ready && progress===1 && visible && !document.hidden && !reduced.matches &&
       room.hidden && !stage.inert && !photoMode && !document.querySelector('dialog[open]') &&
-      (!parentEyes || parentEyes.hidden);
+      (!parentEyes || parentEyes.hidden) && !parentDetail?.open;
     if(!eligible){stop();return;}
     if(!running){running=true;stage.classList.add('portrait-live');raf=requestAnimationFrame(tick);}
   }
   if(outer){
-    new parent.IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();},
-      {threshold:0}).observe(outer);
+    // At the magazine anchor the two screens touch along a zero-area edge.
+    // Observe a positive ratio so the parked scene sleeps at that exact stop.
+    const wakeRatio = .001;
+    new parent.IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= wakeRatio;
+      sync();
+    }, {threshold: wakeRatio}).observe(outer);
     if(parentEyes) new MutationObserver(sync).observe(parentEyes,{attributes:true,attributeFilter:['hidden']});
+    if(parentDetail) new MutationObserver(sync).observe(parentDetail,{attributes:true,attributeFilter:['open']});
   }
   // Changes to rig/background, layout, printing, scrubbing or the 3D mode
   // reuse the native scene state. Never run a second animation behind them.

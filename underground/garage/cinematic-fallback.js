@@ -26,6 +26,10 @@
   function restoreCover() {
     if (!screen?.open) return;
     screen.close();
+    if (document.documentElement.classList.contains('garage-room')) {
+      location.replace('../#garage-cover');
+      return;
+    }
     const room = document.getElementById('garage3d');
     const stage = document.getElementById('stage');
     const returnCover = document.getElementById('returnCover');
@@ -76,9 +80,9 @@
     projects.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       const work = document.getElementById('insideWork');
-      restoreCover();
       if (document.documentElement.classList.contains('garage-cinematic') && typeof work?.onclick === 'function') {
         event.preventDefault();
+        restoreCover();
         work.click();
       }
     });
@@ -137,8 +141,9 @@
     });
   }
 
-  function show() {
-    if (!new URLSearchParams(location.search).has('cinematic')) return false;
+  function show(tourPosition) {
+    const params = new URLSearchParams(location.search);
+    if (!params.has('cinematic') && !params.has('drive')) return false;
     if (!screen) create();
     if (screen.open) return true;
     status.hidden = true;
@@ -148,7 +153,16 @@
       video.src = assetURL('cinematic-007.mp4');
       video.load();
     }
-    setProgress(0);
+    // This film records the native camera from garage position 0 to 1.60.
+    // Beyond that, the tour is already presenting the two project exhibits.
+    const continuing = Number.isFinite(tourPosition);
+    const projects = screen.querySelector('.cin-nav a');
+    const exhibit = continuing && tourPosition > 1.6
+      ? (tourPosition < 2.5 ? ['outside-in', 'Open Outside In'] : ['hinge', 'Open Hinge Display'])
+      : ['work', 'Selected work'];
+    projects.href = '../#' + exhibit[0];
+    projects.textContent = exhibit[1] + ' ↗';
+    setProgress(continuing ? tourPosition / 1.6 : 0);
     back.focus({preventScroll:true});
     return true;
   }

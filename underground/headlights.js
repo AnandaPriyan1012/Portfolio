@@ -90,8 +90,8 @@ function createHeadlightScreen() {
   stencil.fill(new Path2D(emblem.querySelector('path').getAttribute('d')), 'evenodd');
   const mask = stencil.getImageData(0, 0, logo.width, logo.height).data;
   let filled = 0;
-  for (let i = 3; i < mask.length; i += 4) filled += mask[i] / 255;
-  const coverage = filled / (logo.width * logo.height);
+  for (let i = 3; i < mask.length; i += 4) filled += mask[i];
+  const coverage = filled / (255 * logo.width * logo.height);
 
   const columns = [29,80,180,340,520,650,720,770];
   const upper = [61,22,36,64,99,130,141,157];
@@ -107,6 +107,7 @@ function createHeadlightScreen() {
     return u*u*(3-2*u);
   }
   let width, height, ratio, pairs, lids, rows, pitch, logoRadius;
+  let rightPairs;
   let lastTravel = -1, lastWink = -1, time = 0;
   let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -134,19 +135,39 @@ function createHeadlightScreen() {
     return Array.from({length:count}, (_,i) => points[Math.floor((i+.5)*points.length/count)]);
   }
 
-  function match(sources, targets, axis) {
-    if (sources.length === 1) {
-      const start = sources[0], end = targets[0];
-      const outer = Math.abs(end.x-width*.5)/width;
-      pairs.push({start,end, delay:.14*outer+.06*start.y/height,
-        bend:height*(.024+.047*outer)*start.sweep});
-      return;
+  const byX = (a,b) => a.x-b.x, byY = (a,b) => a.y-b.y;
+  // Keep tied coordinates in order so each AP dot reaches its original LED.
+  // Sort the short branches in place rather than allocating pairs of slices.
+  function order(points, start, stop, byHorizontal) {
+    const n = stop-start;
+    if (n < 2) return;
+    const compare = byHorizontal ? byX : byY;
+    if (n <= 16) {
+      for (let i=start+1; i<stop; i++) {
+        const point=points[i];
+        let at=i;
+        while (at>start && compare(points[at-1],point)>0) {
+          points[at]=points[at-1];
+          at--;
+        }
+        points[at]=point;
+      }
+    } else {
+      const ordered = points.slice(start,stop).sort(compare);
+      for (let i=0;i<n;i++) points[start+i]=ordered[i];
     }
-    sources.sort((a,b)=>a[axis]-b[axis]);
-    targets.sort((a,b)=>a[axis]-b[axis]);
-    const half = Math.floor(sources.length/2), next = axis==='x'?'y':'x';
-    match(sources.slice(0,half),targets.slice(0,half),next);
-    match(sources.slice(half),targets.slice(half),next);
+    if (n===2) return;
+    const half=start+Math.floor(n/2);
+    order(points,start,half,!byHorizontal);
+    order(points,half,stop,!byHorizontal);
+  }
+  function match(sources, targets) {
+    order(sources,0,sources.length,true);
+    order(targets,0,targets.length,true);
+    for(let i=0;i<targets.length;i++) {
+      const start=sources[i],end=targets[i],outer=Math.abs(end.x-width*.5)/width;
+      pairs.push({start,end,delay:.14*outer+.06*start.y/height,bend:height*(.024+.047*outer)*start.sweep});
+    }
   }
 
   function layout(w,h,dpr) {
@@ -189,7 +210,8 @@ function createHeadlightScreen() {
       }
     }
     pairs=[];
-    match(logoPoints(targets.length),targets,'x');
+    match(logoPoints(targets.length),targets);
+    rightPairs = pairs.filter(pair => pair.end.lid);
     lastTravel=lastWink=-1;
   }
 
@@ -208,25 +230,25 @@ function createHeadlightScreen() {
     ctx.setTransform(dpr,0,0,dpr,0,0);
     const clearFrom=rightOnly?Math.floor(w/2):0;
     ctx.fillStyle='#000'; ctx.fillRect(clearFrom,0,w-clearFrom,h);
-    const batches=new Map();
+    const batches=[];
     function led(x,y,r,brightness,accent=0) {
       const value=Math.min(31,Math.round(brightness*31));
       if(value<1)return;
       const bucket=value+32*Math.round(7*accent)+(x>w*.5?256:0);
-      let path=batches.get(bucket);
-      if(!path){path=new Path2D();batches.set(bucket,path)}
+      let path=batches[bucket];
+      if(!path){path=new Path2D();batches[bucket]=path}
       path.moveTo(x+r,y); path.arc(x,y,r,0,Math.PI*2);
     }
-    for(const {start,end,delay,bend} of pairs) {
-      if(rightOnly && !end.lid)continue;
-      const f=ease(delay,.88+delay,travel);
-      let level=lerp(.98,end.level,f);
+    for(const {start,end,delay,bend} of (rightOnly ? rightPairs : pairs)) {
+      const f=(travel===0 || travel===1) ? travel : ease(delay,.88+delay,travel);
+      let level=f===1?end.level:lerp(.98,end.level,f);
       if(wink>0.000001 && end.lid) {
         const l=end.lid;
         const a=lerp(l.top,l.seam,wink),b=lerp(l.bottom,l.seam,wink);
         const visible=ease(-.6,.6,end.row-a)*ease(-.6,.6,b-end.row)*(1-ease(.88,1,wink));
         level*=lerp(1,visible,ease(0,.08,wink));
       }
+      if(f===1) { led(end.x,end.y,end.radius,level); continue; }
       led(lerp(start.x,end.x,f),lerp(start.y,end.y,f)+Math.sin(f*Math.PI)*bend,
         lerp(logoRadius,end.radius,f),level,start.accent?1-ease(.05,.85,f):0);
     }
@@ -247,8 +269,9 @@ function createHeadlightScreen() {
         rim(lerp(l.bottom,l.seam,wink),lit*.26*(1-ease(.77,1,wink)));
       }
     }
-    for(const index of [...batches.keys()].sort((a,b)=>a-b)){
-      ctx.fillStyle=palette[index%256]; ctx.fill(batches.get(index));
+    for(let index=0;index<batches.length;index++){
+      if(!batches[index])continue;
+      ctx.fillStyle=palette[index%256]; ctx.fill(batches[index]);
     }
   }
   window.addEventListener('resize',()=>{if(!canvas.hidden)draw(time,still)});

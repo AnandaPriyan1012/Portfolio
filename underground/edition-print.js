@@ -127,8 +127,13 @@
       dialog.querySelectorAll('img[loading="lazy"]').forEach(img => { img.loading = 'eager'; });
       if (dialog.dataset.project && !one('.ink-case-source', dialog)) {
         const source = make('p', 'ink-case-source');
-        const hash = '#' + dialog.dataset.project;
-        source.append(link(site.host + '/' + hash, hash));
+        const address = new URL(site);
+        address.hash = dialog.dataset.project;
+        if (video?.readyState >= 2 && video.currentTime > 0) {
+          const second = Math.min(Math.floor(video.currentTime), Math.ceil(video.duration) - 1);
+          address.searchParams.set('frame', second);
+        }
+        source.append(link(address.host + address.pathname + address.search + address.hash, address.href));
         one('.case-body', dialog).append(source);
       }
       return dialog;

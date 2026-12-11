@@ -29,14 +29,22 @@
   ]);
   const aliases = new Map([['creative','studio'], ['masquerade-trailer','vantara']]);
   const canonical = id => aliases.get(id) || id;
+  const storySelector = 'a[href^="#"], a[data-film-start]';
+  function storyURL(id, frame) {
+    const url = new URL(location.href);
+    url.hash = id;
+    url.searchParams.delete('frame');
+    if (Number.isInteger(frame)) url.searchParams.set('frame', frame);
+    return url;
+  }
   const valid = id => workCases.has(id) || films.has(id) || specials.has(id);
   const detail = document.getElementById('detail');
+  const listing = document.getElementById('work');
   const title = document.getElementById('case-title');
   const kind = document.getElementById('case-kind');
   const content = document.getElementById('case-content');
   const back = detail.querySelector('.close');
   const defaultTitle = document.title;
-  let opener;
   let activeId = '';
   let pendingReturn = false;
   let teardownCase;
@@ -132,21 +140,53 @@
     else outsideIn();
     if (!detail.open) detail.showModal();
     detail.scrollTop = 0;
-    back.focus({preventScroll:true});
+    const reading = history.state?.apCaseReading;
+    if (reading) {
+      restoreReading(detail, reading, back);
+      requestAnimationFrame(() => {
+        if (detail.open && activeId === id) restoreReading(detail, reading, back);
+      });
+    } else back.focus({preventScroll:true});
+  }
+  function storyLinks(region, hash) {
+    return [...region.querySelectorAll(storySelector)].filter(link => link.hash === hash);
+  }
+  function rememberReading(region, anchor) {
+    const rect = anchor.getBoundingClientRect();
+    return {
+      y: region === detail ? detail.scrollTop : window.scrollY,
+      width: innerWidth,
+      height: innerHeight,
+      hash: anchor.hash,
+      occurrence: storyLinks(region, anchor.hash).indexOf(anchor),
+      center: (rect.top + rect.height / 2) / innerHeight
+    };
+  }
+  function restoreReading(region, saved, fallback) {
+    const scroller = region === detail ? detail : window;
+    const matches = saved?.hash ? storyLinks(region, saved.hash) : [];
+    let opener = matches[saved?.occurrence];
+    if (!opener?.getClientRects().length) opener = matches.find(link => link.getClientRects().length);
+    const target = opener || fallback;
+    if (opener && (saved.width !== innerWidth || saved.height !== innerHeight)) {
+      const rect = opener.getBoundingClientRect();
+      const frame = region === detail ? detail.getBoundingClientRect() : {top:0, bottom:innerHeight};
+      const header = region.querySelector(region === detail ? '.dialog-bar' : '.site-header');
+      const start = frame.top + header.offsetHeight + 8;
+      const bottom = Math.max(start, frame.bottom - 8 - rect.height);
+      const top = Math.min(bottom, Math.max(start, saved.center * innerHeight - rect.height / 2));
+      scroller.scrollBy({top:rect.top - top, behavior:'instant'});
+    } else if (saved) {
+      scroller.scrollTo({top:saved.y, behavior:'instant'});
+    } else {
+      target.scrollIntoView({block:'start', behavior:'instant'});
+    }
+    if (!opener && region !== detail && !target.hasAttribute('tabindex')) target.tabIndex = -1;
+    target.focus({preventScroll:true});
   }
   function restoreListing() {
-    const saved = history.state?.apListing;
-    if (opener?.isConnected) {
-      if (saved) window.scrollTo({top:saved.y,behavior:'instant'});
-      opener.focus({preventScroll:true});
-    } else {
-      const id = location.hash.slice(1);
-      const target = document.getElementById(id) || document.getElementById('work');
-      if (saved) window.scrollTo({top:saved.y,behavior:'instant'});
-      else target.scrollIntoView({block:'start',behavior:'instant'});
-      if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
-      target.focus({preventScroll:true});
-    }
+    const target = document.getElementById(location.hash.slice(1)) || listing;
+    restoreReading(listing, history.state?.apListing, target);
   }
   function sync() {
     const id = canonical(location.hash.slice(1));
@@ -168,12 +208,12 @@
     const depth = history.state?.apCaseDepth;
     if (Number.isInteger(depth) && depth > 0) history.go(-depth);
     else {
-      history.replaceState(null, '', '#work');
+      history.replaceState(null, '', storyURL('work'));
       sync();
     }
   }
   document.addEventListener('click', event => {
-    const anchor = event.target.closest?.('a[href^="#"]');
+    const anchor = event.target.closest?.(storySelector);
     if (!anchor || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const id = canonical(anchor.hash.slice(1));
     if (!valid(id)) return;
@@ -181,17 +221,19 @@
     if (detail.open && activeId === id) return;
     let depth = Number(history.state?.apCaseDepth) || 0;
     if (!detail.open) {
-      opener = anchor;
-      history.replaceState({...history.state, apListing:{y:window.scrollY}}, '', location.href);
+      history.replaceState({...history.state, apListing:rememberReading(listing, anchor)}, '', location.href);
       depth = 0;
+    } else if (depth > 0) {
+      history.replaceState({...history.state, apCaseReading:rememberReading(detail, anchor)}, '', location.href);
     }
     // Direct project links have no local listing behind them. Inner links
     // replace that entry so closing the sheet never leaves the portfolio.
     const state = {};
     const filmStart = Number(anchor.dataset.filmStart);
     if (Number.isFinite(filmStart)) state.apFilmStart = filmStart;
-    if (detail.open && depth === 0) history.replaceState(state, '', '#' + id);
-    else history.pushState({...state, apCaseDepth:depth + 1}, '', '#' + id);
+    const destination = storyURL(id, filmStart);
+    if (detail.open && depth === 0) history.replaceState(state, '', destination);
+    else history.pushState({...state, apCaseDepth:depth + 1}, '', destination);
     sync();
     // A Play or Watch link carries the original gesture into the native player.
     // Contents links and browser history open the quiet reading view.
@@ -226,4 +268,25 @@
     requestAnimationFrame(() => document.getElementById('work').scrollIntoView());
   }
   sync();
+
+  // A cold fragment visit can keep the old pixel offset when a phone turns.
+  // Hand scrolling fully back to the reader on their first input.
+  if (['#work', '#project-index', '#about'].includes(location.hash) &&
+      performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+    const section = document.getElementById(location.hash.slice(1));
+    const visit = new AbortController();
+    let width = innerWidth;
+    for (const event of ['keydown', 'pointerdown', 'touchmove', 'wheel', 'hashchange', 'pagehide']) {
+      addEventListener(event, () => visit.abort(), {passive:true, signal:visit.signal});
+    }
+    addEventListener('resize', () => {
+      if (width === innerWidth) return;
+      width = innerWidth;
+      requestAnimationFrame(() => {
+        if (!visit.signal.aborted && location.hash === '#' + section.id && !detail.open) {
+          section.scrollIntoView({behavior:'instant'});
+        }
+      });
+    }, {signal:visit.signal});
+  }
 })();

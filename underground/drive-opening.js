@@ -4,24 +4,41 @@
   const poster = section.querySelector('.garage-poster');
   const eyes = section.querySelector('#openingEyes');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const reducedData = matchMedia('(prefers-reduced-data: reduce)');
+  const saveData = () => reducedData.matches || navigator.connection?.saveData;
   const coverHash = () => ['#drive', '#garage-cover'].includes(location.hash);
   const directWork = Boolean((location.hash && !coverHash()) || new URLSearchParams(location.search).has('open'));
   const navigation = performance.getEntriesByType('navigation')[0]?.type;
   const restoring = navigation === 'back_forward' || navigation === 'reload';
+  const outfitKey = 'ap-underground.look.v1';
+  let updateLook = true;
   let frame = 0, deadline = 0, opening, finished = false, lastY = window.scrollY;
 
   function canSeePortrait() {
     if (document.querySelector('dialog[open]')) return false;
     return section.getBoundingClientRect().bottom > 1;
   }
+  function selectedLook() {
+    try {
+      const choice = JSON.parse(localStorage.getItem(outfitKey));
+      if (![0, 1, 2, 3].includes(choice?.colour)) return;
+      if (choice.index === 0) return 'crew-' + choice.colour;
+      if (choice.index === 1) return 'overcoat';
+      if (choice.index === 2) return 'formal';
+    } catch { /* The default portrait also works with storage disabled. */ }
+  }
   function mountPortrait() {
-    const image = poster.querySelector('img');
-    if (!image.hasAttribute('src')) {
-      const source = poster.querySelector('source');
-      source.srcset = source.dataset.srcset;
-      image.src = image.dataset.src;
+    if (updateLook) {
+      const image = poster.querySelector('img'), source = poster.querySelector('source');
+      const look = selectedLook();
+      const wide = look ? 'garage/looks/' + look + '-wide.webp' : image.dataset.src;
+      if (image.getAttribute('src') !== wide) {
+        source.srcset = look ? 'garage/looks/' + look + '-portrait.webp' : source.dataset.srcset;
+        image.src = wide;
+      }
+      updateLook = false;
     }
-    if (eyes.hidden && !reduced.matches && !portrait.hasAttribute('src')) portrait.src = portrait.dataset.src;
+    if (eyes.hidden && !reduced.matches && !saveData() && !portrait.hasAttribute('src')) portrait.src = portrait.dataset.src;
   }
   portrait.addEventListener('load', () => {
     const liveStage = portrait.contentDocument?.getElementById('stage');
@@ -67,13 +84,24 @@
     else frame = requestAnimationFrame(drawEyes);
   }
   if (!directWork && !restoring) mountPortrait();
-  window.addEventListener('pageshow', () => {
+  function refreshOutfit() {
+    updateLook = true;
+    if (poster.querySelector('img[src]') && canSeePortrait() && !document.hidden) mountPortrait();
+  }
+  window.addEventListener('storage', event => {
+    if (event.key === outfitKey || event.key === null) refreshOutfit();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && updateLook && poster.querySelector('img[src]') && canSeePortrait()) mountPortrait();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) refreshOutfit();
     if (!directWork && restoring) requestAnimationFrame(() => { if (canSeePortrait()) mountPortrait(); });
   });
   window.addEventListener('scroll', () => {
     const y = window.scrollY;
     if (y > 0) finishIntro();
-    if (y < lastY && !portrait.hasAttribute('src') && canSeePortrait()) mountPortrait();
+    if (y < lastY && (updateLook || !portrait.hasAttribute('src')) && canSeePortrait()) mountPortrait();
     lastY = y;
   }, {passive:true});
   window.addEventListener('hashchange', () => {

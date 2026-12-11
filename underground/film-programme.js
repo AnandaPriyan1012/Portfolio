@@ -139,6 +139,7 @@
       }
     }
     function seekTo(seconds) {
+      video.pause();
       requestedTime = seconds;
       if (selected?.shots.some(([time]) => time === seconds)) video.poster = art(selected, seconds);
       else if (id === 'cirs-website-launch' && seconds === 30) video.poster = 'assets/cirs-pool-small.webp';
@@ -150,8 +151,11 @@
     for (const event of ['loadeddata', 'canplay', 'seeked']) {
       video.addEventListener(event, () => requestAnimationFrame(applySeek));
     }
-    const initialShot = history.state?.apFilmStart;
-    if (Number.isFinite(initialShot) && initialShot > 0) seekTo(initialShot);
+    const frame = new URL(location.href).searchParams.get('frame');
+    let initialShot = history.state?.apFilmStart;
+    if (frame !== null) initialShot = /^\d{1,4}$/.test(frame) ? Number(frame) : undefined;
+    const [minutes, seconds] = film.time.split(':').map(Number);
+    if (Number.isInteger(initialShot) && initialShot >= 0 && initialShot < minutes * 60 + seconds) seekTo(initialShot);
     video.addEventListener('seeking', () => {
       if (!start.hidden && video.currentTime > 0) showPlayer();
     });
@@ -197,7 +201,12 @@
       }
     }
     programme.append(recovery);
-    if (selected) addShots(programme, video, seekTo, selected);
+    if (selected) addShots(programme, video, seconds => {
+      const address = new URL(location.href);
+      address.searchParams.set('frame', seconds);
+      history.replaceState({...history.state, apFilmStart:seconds}, '', address);
+      seekTo(seconds);
+    }, selected);
   }
 
   function addExternal(programme, film) {

@@ -3,6 +3,7 @@
   const outer = window.frameElement;
   const root = document.documentElement;
   const cinematic = root.classList.contains('garage-cinematic');
+  const directDrive = !cinematic && new URLSearchParams(location.search).has('drive');
   const room = document.getElementById('garage3d');
   const stage = document.getElementById('stage');
   const find = id => document.getElementById(id);
@@ -66,7 +67,7 @@
     else location.replace('../#garage-cover');
   }
   function showFailure() {
-    if (cinematic && window.APCinematicFallback) { window.APCinematicFallback.show(); return; }
+    if ((cinematic || directDrive) && window.APCinematicFallback?.show()) return;
     const panel = document.createElement('section');
     panel.id = 'room-failure';
     panel.setAttribute('role', 'status');
@@ -88,6 +89,31 @@
     find('work').onclick = find('insideWork').onclick = () => showWork('work');
     find('about').onclick = find('insideAbout').onclick = () => showWork('about');
   }
+  function watchDriveContext() {
+    const canvas = find('viewport3d'), drive = find('drive');
+    const loader = find('roomLoader'), status = find('loadStatus');
+    let previousStatus, recoveryTimer = 0;
+    function recovered() {
+      if (!recoveryTimer) return;
+      clearTimeout(recoveryTimer);
+      recoveryTimer = 0;
+      loader.hidden = true;
+      status.textContent = previousStatus;
+    }
+    canvas.addEventListener('webglcontextlost', () => {
+      if (room.hidden || drive.hidden || !loader.hidden) return;
+      const tourPosition = 3 * Number(drive.style.getPropertyValue('--distance'));
+      previousStatus = status.textContent;
+      status.textContent = 'Restoring the garage…';
+      loader.hidden = false;
+      // A brief GPU interruption can restore the exact native frame.
+      recoveryTimer = setTimeout(() => {
+        recovered();
+        if (!room.hidden && !drive.hidden) window.APCinematicFallback?.show(tourPosition);
+      }, 4000);
+    });
+    canvas.addEventListener('webglcontextrestored', recovered);
+  }
   function loadEngine() {
     if (loading || failed) return;
     loading = true;
@@ -107,7 +133,13 @@
         pendingPixels = 0;
         pendingButton = '';
       } else {
-        find('garageProject').click();
+        if (directDrive) {
+          watchDriveContext();
+          new MutationObserver(() => {
+            if (!room.hidden && find('roomLoader').classList.contains('failed')) showFailure();
+          }).observe(find('roomLoader'), {attributes:true, attributeFilter:['class']});
+        }
+        find(directDrive ? 'driveCover' : 'garageProject').click();
         new MutationObserver(() => { if (room.hidden) returnToCover(); })
           .observe(room, {attributes:true, attributeFilter:['hidden']});
       }
