@@ -163,7 +163,7 @@
     projects.href = '../#' + exhibit[0];
     projects.textContent = exhibit[1] + ' ↗';
     setProgress(continuing ? tourPosition / 1.6 : 0);
-    back.focus({preventScroll:true});
+    (continuing ? slider : back).focus({preventScroll:true});
     return true;
   }
   window.APCinematicFallback = {show, get active() { return Boolean(screen?.open); }};
