@@ -69,8 +69,8 @@
   function paintFlight(now, still) {
     if (!flight) flight = {
       u:skipArrival || still ? 1 : 0, last:0, requestedMotion:false,
-      // Keep a single camera for the whole take if a fast scroll outruns the native scenery.
-      filmed:medium !== 'native' || !window.APDriveRoad?.coastReady()
+      // Pick one camera for the take using the loaded scenery and actual approach draws.
+      filmed:medium !== 'native' || !window.APDriveRoad?.coastReady() || !window.APDriveRoad.hasCoastBudget()
     };
     const quiet = still && !flight.requestedMotion;
     if (quiet) flight.u = 1;
@@ -356,7 +356,8 @@
     } else {
       stage.removeAttribute('data-loading');
     }
-    if (!native && p > .80 && !arrived) prepareFlight(quietFlight);
+    const warmFlight = native ? p > .85 && !window.APDriveRoad.hasCoastBudget() : p > .80;
+    if (warmFlight && !arrived) prepareFlight(quietFlight);
     const warmSeat = !native && index===1 && fade>=.96 && !warmed && !isStill;
     if (warmSeat && !warming && seatPlayer) warming = setTimeout(() => {
       warming = 0;

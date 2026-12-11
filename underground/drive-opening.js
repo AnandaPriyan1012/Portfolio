@@ -195,11 +195,41 @@
     passFilm.style.opacity = film.style.opacity = '0';
     still.hidden = true;
   }
+  // Measure the trip from a real approach draw through its next animation frame.
+  // Pauses between scroll events never enter this window.
+  const approachFrames = [];
+  let approachSample = 0, sampledDistance = -1;
+  function resetApproachFrames() {
+    cancelAnimationFrame(approachSample);
+    approachSample = 0;
+    sampledDistance = -1;
+    approachFrames.length = 0;
+  }
+  function hasCoastBudget() {
+    if (document.hidden || saveData() || approachFrames.length < 4) return false;
+    const smooth = approachFrames.filter(duration => duration <= 48).length;
+    return smooth >= Math.ceil(approachFrames.length * .75) && approachFrames.at(-1) < 80;
+  }
   window.APDriveRoad = {
     coastReady:() => portrait.contentDocument?.documentElement.hasAttribute('data-coast-ready') === true,
-    ready:() => sceneState === 'ready' && Boolean(bridge?.roadFrame) && !useStills(),
+    hasCoastBudget,
+    ready:() => sceneState === 'ready' && Boolean(bridge?.roadFrame) && !useStills() && !saveData(),
     show(pose, places) {
-      if (!this.ready() || !bridge.roadFrame(pose, places)) return false;
+      if (!this.ready()) return false;
+      // The coastal scenery starts loading at 116 metres on the 157-metre route.
+      const sample = !approachSample && pose.distance >= 116 && pose.distance < 157 &&
+        pose.distance !== sampledDistance && !pose.seatProgress && !document.hidden && !saveData();
+      const start = sample ? performance.now() : 0;
+      if (!bridge.roadFrame(pose, places)) return false;
+      if (sample) {
+        sampledDistance = pose.distance;
+        approachSample = requestAnimationFrame(() => {
+          approachSample = 0;
+          if (document.hidden || saveData()) return;
+          approachFrames.push(performance.now() - start);
+          if (approachFrames.length > 8) approachFrames.shift();
+        });
+      }
       section.dataset.galleryMode = '';
       stage.inert = true;
       bridge.blend(1);
@@ -212,6 +242,7 @@
     },
     leave() {
       if (!section.hasAttribute('data-gallery-mode')) return;
+      resetApproachFrames();
       delete section.dataset.galleryMode;
       stage.inert = false;
       lastScenePosition = -1;
@@ -453,6 +484,7 @@
     scheduleDrive();
   });
   function changePreference() {
+    resetApproachFrames();
     syncTravel();
     if (useStills()) skipOpening();
     else if (phase === 'stills') {
@@ -463,14 +495,15 @@
   reduced.addEventListener('change', changePreference);
   reducedData.addEventListener('change', changePreference);
   navigator.connection?.addEventListener?.('change', changePreference);
-  function resetDriveAudio() {
+  function resetDriveState() {
+    resetApproachFrames();
     lastAudioY = window.scrollY;
     audio?.park(soundDistance());
     scheduleDrive();
   }
-  window.addEventListener('resize', resetDriveAudio);
-  window.addEventListener('pagehide', resetDriveAudio);
-  document.addEventListener('visibilitychange', resetDriveAudio);
+  window.addEventListener('resize', resetDriveState);
+  window.addEventListener('pagehide', resetDriveState);
+  document.addEventListener('visibilitychange', resetDriveState);
   for (const skip of document.querySelectorAll('.opening-skip,.skip[href="#work"]')) {
     skip.addEventListener('click', () => { if (automatic()) skipOpening(); });
   }
