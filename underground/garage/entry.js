@@ -36,7 +36,9 @@
         return loading;
       },
       show(u) { window.apNativeScene.show(u); },
-      rev(on) { window.apNativeScene?.rev(on); },
+      rev(on, blue) { window.apNativeScene?.rev(on, blue); },
+      pop(strength, blue) { window.apNativeScene?.pop(strength, blue); },
+      clearRev() { window.apNativeScene?.clearRev(); },
       blend(opacity) { room.style.opacity = String(opacity); },
       animatePortrait(on) {
         if (room.hidden && stage.inert === on) stage.inert = !on;

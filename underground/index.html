@@ -50,6 +50,7 @@
   <script src="headlights.js" defer></script>
   <script src="opening-playback.js" defer></script>
   <script src="parked-rev.js" defer></script>
+  <script src="exhaust-film.js" defer></script>
   <script src="drive-opening.js" defer></script>
 </head>
 <body><a class="skip" href="#work">Skip to work</a><section id="drive" class="drive-intro" aria-label="Ananda Priyan’s underground garage and M4 departure">
@@ -60,6 +61,7 @@
     <video class="parked-pass" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
     <video class="departure-film" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
     <img class="drive-still" alt="" hidden>
+    <canvas class="exhaust-film" aria-hidden="true" hidden></canvas>
     <noscript>
       <style>
         .drive-frame > :is(.garage-cover, .garage-poster), #openingEyes { display: none; }

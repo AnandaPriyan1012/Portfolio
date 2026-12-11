@@ -29,15 +29,17 @@
   const automatic = () => phase === 'eyes' || phase === 'portrait' || phase === 'pass';
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   const clamp = value => Math.max(0, Math.min(1, value));
+  const exhaustFilm = window.createExhaustFilm(section.querySelector('.exhaust-film'), tall, scheduleDrive);
+  let parkedRevs = 0, holdingThrottle = false;
 
   function soundLabel() {
     soundButton.hidden = !AudioContextClass || !section.hasAttribute('data-scroll');
     soundButton.setAttribute('aria-pressed', String(soundOn));
     soundButton.textContent = soundOn ? 'Sound on' : 'Sound off';
   }
-  function mute() {
+  function mute(cancelRev = true) {
     const change = ++soundChange;
-    rev.cancel();
+    if (cancelRev) rev.cancel();
     soundOn = false;
     audio?.end();
     audio = null;
@@ -61,16 +63,30 @@
           if (change !== soundChange) return null;
           audio = connectDeparture(audioContext, driveProgress * 1.60);
           return audio;
-        }).catch(() => { if (change === soundChange) mute(); return null; });
+        }).catch(() => { if (change === soundChange) mute(false); return null; });
       return Promise.all([unlocked, connecting]).then(([, engine]) => engine);
     } catch {
-      if (change === soundChange) mute();
+      if (change === soundChange) mute(false);
       return Promise.resolve(null);
     }
   }
-  soundButton.addEventListener('click', () => { if (soundOn) mute(); else ensureSound().catch(mute); });
+  soundButton.addEventListener('click', () => { if (soundOn) mute(); else ensureSound().catch(() => mute()); });
   const rev = window.bindParkedRev(section.querySelector('.parked-rev'), {
-    enableSound:ensureSound, exhaust:on => bridge?.rev(on)
+    enableSound:ensureSound,
+    exhaust(on) {
+      holdingThrottle = on;
+      if (on) parkedRevs++;
+      if (sceneVisible) bridge.rev(on, parkedRevs >= 7);
+    },
+    onPop(strength) {
+      if (phase !== 'rear' || window.scrollY > 1 || document.hidden) return;
+      if (sceneVisible) bridge.pop(strength, parkedRevs >= 7);
+      else exhaustFilm.pop(strength, parkedRevs >= 7);
+    },
+    onClear() {
+      exhaustFilm.clear();
+      if (sceneVisible) bridge.clearRev();
+    }
   });
 
   function scheduleDrive() {
@@ -128,7 +144,9 @@
     still.hidden = false;
   }
   function nativeFrame(u, opacity) {
+    const first = !sceneVisible;
     if (!sceneVisible || u !== lastScenePosition) bridge.show(u);
+    if (first && u === 0 && holdingThrottle) bridge.rev(true, parkedRevs >= 7);
     bridge.blend(opacity);
     sceneVisible = true;
     lastScenePosition = u;
@@ -183,7 +201,7 @@
     if (!visible || !poster.querySelector('img[src]') || !eyes.hidden) return;
     section.toggleAttribute('data-driving', progress > 0);
     prepareScene();
-    if (sceneState === 'ready') {
+    if (sceneState === 'ready' && !exhaustFilm.active) {
       nativeFrame(u, 1);
     } else if (u === 0 && passFilm.ended) {
       // Keep the exact final camera frame on screen while the 3D room warms up.
