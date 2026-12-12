@@ -4,21 +4,23 @@
   const media = new URL('garage/art/', document.currentScript.src);
   // Both films include the endpoint. The emergency atlas is sampled by
   // normalized distance, independent of the full-resolution film cadence.
-  const fps = 60, lastFrame = 12*fps, lastTile = 96;
+  const {last:lastFrame, timeAt, positionAt} = window.APTrackingShot;
+  const fps = 60, lastTile = 96;
   const captures = {tall:{width:624,height:1144},wide:{width:1440,height:900}};
   window.createRoadPlayback = function createRoadPlayback(stage, schedule) {
     const viewport = stage.querySelector('.road-viewport');
     const video = viewport.querySelector('.road-recording');
     const photograph = viewport.querySelector('.road-photograph');
-    const stripView = document.createElement('canvas');
+    const stripView = document.createElement('div');
     stripView.className = 'road-scrub';
     stripView.setAttribute('aria-hidden','true');
     video.after(stripView);
     let profile = '', still, requested = 0, shown = null, failed = false;
     let fitWidth = 0, fitHeight = 0, shownStill = -1;
-    let sheet, sheetReady = false, sheetFailed = false, context, tile = -1, displayedProgress = 0;
+    let gateShift = 0, lastShift = 0;
+    let sheet, sheetReady = false, sheetFailed = false, tile = -1, displayedProgress = 0;
     let changedAt = 0, movingUntil = 0, wake = 0, sampledFrame = 0;
-    let stagedProfile = '', stagedURL = '', seekStart = 0;
+    let stagedProfile = '', stagedURL = '', seekStart = 0, frameWindow;
     let seekFrame = -1, seekWatch = 0;
     let buffered = [];
     function refreshBuffer() {
@@ -101,32 +103,44 @@
     });
     function clearSheet() {
       sheet = null;
+      stripView.style.backgroundImage='';
       sheetReady = sheetFailed = false;
       tile = -1;
     }
     function prepareSheet() {
       if (sheet || sheetFailed) return;
-      // Copy just the current tile without uploading the entire atlas to the GPU.
-      context ??= stripView.getContext('2d',{alpha:false,willReadFrequently:true});
-      if (!context) { sheetFailed = true; return; }
-      stripView.width = profile === 'tall' ? 216 : 384;
-      stripView.height = profile === 'tall' ? 396 : 240;
+      // The video is already locally seekable. Avoid decoding a redundant
+      // 9-megapixel atlas or copying it through a CPU canvas on a long seek.
+      if (video.src.startsWith('blob:') && !failed) return;
       const image = sheet = new Image();
       image.decoding = 'async';
       image.fetchPriority = 'high';
       image.src = new URL('road-scrub-' + profile + '.webp',media).href;
       image.decode().then(() => {
-        if (sheet === image) { sheetReady = true; schedule(); }
+        if (sheet === image) {
+          stripView.style.backgroundImage='url("'+image.src+'")';
+          sheetReady = true; schedule();
+        }
       }, () => {
         if (sheet === image) { sheetFailed = true; schedule(); }
       });
     }
     function layer(name,frame) {
       if (viewport.dataset.layer !== name) viewport.dataset.layer = name;
-      displayedProgress = frame;
-      return frame;
+      displayedProgress = name==='stills' ? frame : positionAt(frame);
+      // At the garage threshold the previous shot crops at 75% horizontally.
+      // Drift back to the central axis while the lens travels to the window.
+      const t = Math.min(1,displayedProgress*157/5.4);
+      const shift = gateShift*(1-t*t*(3-2*t));
+      if (shift !== lastShift) {
+        viewport.style.translate = shift ? shift+'px 0' : '';
+        lastShift = shift;
+      }
+      return displayedProgress;
     }
     function discardVideo() {
+      frameWindow?.release();
+      frameWindow = null;
       stopCruise();
       blocked = false;
       speed = lastPosition = lastScroll = 0;
@@ -144,6 +158,14 @@
       seekStart = 0;
       failed = false;
     }
+    function preparePhotographs() {
+      if (still || !profile) return;
+      still = new Image();
+      still.decoding = 'async';
+      still.onload = still.onerror = schedule;
+      still.src = new URL('road-stills-' + profile + '.webp',media).href;
+      photograph.style.backgroundImage = 'url("' + still.src + '")';
+    }
     function sizeForCapture(w = stage.clientWidth, h = stage.clientHeight) {
       if (profile && fitWidth === w && fitHeight === h) return;
       fitWidth = w;
@@ -151,17 +173,15 @@
       const tall = w / Math.max(1,h) < .87;
       const next = tall ? 'tall' : 'wide';
       const {width:filmW,height:filmH} = captures[next];
+      gateShift = Math.min(0,w-h*filmW/filmH)*.25;
       if (profile !== next) {
         discardVideo();
         clearSheet();
         profile = next;
         shownStill = -1;
         delete viewport.dataset.layer;
-        still = new Image();
-        const url = new URL('road-stills-' + profile + '.webp',media).href;
-        still.onload = still.onerror = schedule;
-        still.src = url;
-        photograph.style.backgroundImage = 'url("' + url + '")';
+        still = null;
+        photograph.style.removeProperty('background-image');
       }
       viewport.dataset.capture = profile;
       viewport.style.width = filmW + 'px';
@@ -178,6 +198,8 @@
       delete viewport.dataset.loading;
       viewport.style.removeProperty('width');
       viewport.style.removeProperty('height');
+      viewport.style.removeProperty('translate');
+      lastShift = gateShift = 0;
       photograph.style.removeProperty('background-image');
       still = null;
     }
@@ -229,21 +251,40 @@
       if (video.hasAttribute('src')) { failed = true; shown = null; schedule(); }
     });
     function display(p, stillIndex, stillProgress, lowMotion, arrived = false) {
+      p=timeAt(p);
+      if (frameWindow) {
+        const at = !lowMotion && frameWindow.ready() ? frameWindow.seek(Math.round(p*lastFrame)) : null;
+        if (at != null) {
+          if (arrived) frameWindow.rest();
+          shown = at/lastFrame;
+          return layer('film',shown);
+        }
+        // Reaching the road before the cache is warm must never delay entry.
+        frameWindow?.release();
+        frameWindow = null;
+      }
+      // A seekable local film already includes every stop. Allocate the
+      // photographic fallback only for direct links, streaming and errors.
+      const local = !failed && video.src.startsWith('blob:');
+      if (lowMotion || !local) preparePhotographs();
+      if (arrived && !lowMotion && local && shown !== null) {
+        stopCruise();
+        if (shown < .95) {
+          requested = lastFrame;
+          seek();
+        }
+        return layer('film',shown);
+      }
       // The last photographed stop is also the first frame of the cliff take.
       // Stop network range requests at the coast. Keep a local take paused
       // so decoder teardown doesn't block the first airborne frame.
       const photographReady = still?.complete && still.naturalWidth;
       const arrivalStill = arrived && (photographReady || !video.hasAttribute('src') && !still?.complete);
       if ((lowMotion || arrivalStill) && video.hasAttribute('src')) {
-        if (!lowMotion && video.src.startsWith('blob:')) {
-          stopCruise();
-          // Keep the final decoded coast frame under the incoming cliff take.
-          // Avoid rasterizing a full still atlas on the exact frame of the cut.
-          if (viewport.dataset.layer === 'film' && shown > .95) return layer('film',shown);
-        } else discardVideo();
+        discardVideo();
       }
       if (!lowMotion && !arrivalStill) {
-        prepareSheet();
+        if (!stagedProfile || stagedURL || !video.readyState) prepareSheet();
         const nextFrame = Math.max(0, Math.min(lastFrame, Math.round(p*lastFrame)));
         if (nextFrame !== requested) {
           const now = performance.now(), elapsed = now-changedAt;
@@ -265,14 +306,13 @@
         // Keep the full-quality decoded frame during a short local seek.
         // A slow decoder or a jump across rooms still gets the swipe sheet.
         const localSeek = hasFrames(requested/fps) && performance.now()-seekStart < 95;
-        if (shown !== null && (cruising || Math.abs(shown-p) < (localSeek ? 1/12 : sheetReady ? 5/lastFrame : .12))) {
+        if (shown !== null && (local || cruising || localSeek || Math.abs(shown-p) < (sheetReady ? 5/lastFrame : .12))) {
           return layer('film',shown);
         }
-        if (sheetReady && (!photographReady || Math.abs(p-stillProgress) > .5/lastTile)) {
+        if (sheetReady && (!photographReady || Math.abs(p-timeAt(stillProgress)) > .5/lastTile)) {
           const next = Math.round(p*lastTile);
           if (tile !== next) {
-            const w = stripView.width, h = stripView.height;
-            context.drawImage(sheet,next%10*w,Math.floor(next/10)*h,w,h,0,0,w,h);
+            stripView.style.backgroundPosition=(next%10*100/9)+'% '+(Math.floor(next/10)*100/9)+'%';
             tile = next;
           }
           return layer('scrub',next/lastTile);
@@ -295,17 +335,32 @@
     // need to start a range request or draw the atlas behind the garage.
     function warmEntrance(width,height) {
       sizeForCapture(width,height);
-      prepareSheet();
       const name = stagedProfile = profile;
       stagedURL = '';
       window.stageDriveTake(source()).then(url => {
         if (profile !== name || stagedProfile !== name) return;
         stagedURL = url;
-        if (!video.hasAttribute('src') && !requested) loadRoad();
+        if (!video.hasAttribute('src') && !requested) {
+          frameWindow = window.createTakeWindow?.(video,url,lastFrame+1,schedule,()=>{
+            frameWindow = null;
+            shown = null;
+            loadRoad();
+          });
+          if (!frameWindow) loadRoad();
+        }
+        if (!url.startsWith('blob:')) prepareSheet();
       });
     }
     function prime() {
       requested = 0;
+      if (frameWindow) {
+        const at = frameWindow.seek(0);
+        if (at != null) {
+          shown=at/lastFrame;
+          layer('film',shown);
+        }
+        return;
+      }
       if (stagedProfile !== profile || stagedURL) loadRoad();
       seek();
       if (shown === 0) {

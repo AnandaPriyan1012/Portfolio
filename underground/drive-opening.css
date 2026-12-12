@@ -6,59 +6,54 @@ html[data-opening-lock]{overflow:hidden;overscroll-behavior-y:none}
 html[data-opening-lock] .drive-frame{touch-action:pinch-zoom}
 .drive-intro[data-stills]{height:330vh;height:330svh}
 .drive-frame{position:sticky;top:0;isolation:isolate;overflow:hidden}
+.road-enabled #drive{z-index:1}
+/* Garage strip lights cross the navigation as the camera turns. */
+.drive-intro:not([data-gallery-mode]) .drive-frame::after{
+  content:"";position:absolute;inset:0 0 auto;height:calc(96px + env(safe-area-inset-top));
+  z-index:2;pointer-events:none;background:linear-gradient(#02040ad1,#02040a99 42%,transparent)
+}
+.departure-buffer{position:absolute;inset:0;width:100%;height:100%;z-index:1;object-fit:cover;object-position:75% center;pointer-events:none}
 .garage-poster,.garage-poster img,.garage-cover,.parked-pass,.departure-film,#openingEyes{display:block;position:absolute;inset:0;width:100%;height:100%}
 .garage-poster img,.parked-pass,.departure-film{object-fit:cover}
 .garage-poster img:not([src]){visibility:hidden}
-.drive-intro[data-phase=eyes] .garage-poster,
-.drive-intro[data-portrait-shot] .garage-poster{will-change:transform;transform-origin:50% 63%}
-.drive-intro[data-portrait-shot] .garage-poster{animation:portrait-drift 2.4s cubic-bezier(.21,.04,.59,1) both}
-@keyframes portrait-drift{from{transform:scale(1)}to{transform:scale(1.009)}}
-/* Each glow is a small composited patch registered to its real photographic light.
-   Matching the plate's aspect ratio keeps the lamps aligned as object-fit crops it. */
-.garage-practicals{position:absolute;pointer-events:none;left:50%;top:50%;width:max(100%,160svh);aspect-ratio:8/5;transform:translate(-50%,-50%)}
-.garage-practicals i{position:absolute;display:none;opacity:0;transform:translate(-50%,-50%);background:radial-gradient(ellipse closest-side,var(--beam),transparent)}
-.garage-practicals i:nth-child(1){--beam:#d6eeff82;left:35.3%;top:63.8%;width:7.6%;height:2.8%}
-.garage-practicals i:nth-child(2){--beam:#dfedff75;left:63%;top:63.6%;width:9.4%;height:3%}
-.garage-practicals i:nth-child(3){--beam:#cfdfed38;left:35.3%;top:92%;width:7.6%;height:9.4%}
-.garage-practicals i:nth-child(4){--beam:#dbe8f03d;left:64.5%;top:91%;width:8%;height:8.2%}
-@media(max-aspect-ratio:94/100){
-  .garage-practicals{width:max(100%,50svh);aspect-ratio:1/2}
-  .garage-practicals i:nth-child(1){left:37.3%;top:63%;width:10.4%;height:2%}
-  .garage-practicals i:nth-child(2){left:77.3%;top:62.9%;width:12.2%;height:2%}
-  .garage-practicals i:nth-child(3){left:37.4%;top:80.9%;width:10.6%;height:11.6%}
-  .garage-practicals i:nth-child(4){left:81.6%;top:80.2%;width:12.4%;height:11%}
-}
-.drive-intro[data-portrait-shot] .garage-practicals i{display:block;animation:portrait-practicals 2.4s ease-in-out infinite}
-.drive-intro[data-portrait-shot] .garage-practicals i:nth-child(n+3){animation-name:portrait-reflections}
-.drive-intro[data-portrait-shot] .garage-practicals i:nth-child(even){animation-delay:-.14s}
-@keyframes portrait-practicals{0%,100%{opacity:0}38%{opacity:.16}60%{opacity:.08}78%{opacity:.15}}
-@keyframes portrait-reflections{0%,100%{opacity:.03;transform:translate(-50%,-50%) scale(.97,.98)}42%{opacity:.18;transform:translate(-49%,-50%) scale(1.07,1.04)}71%{opacity:.07;transform:translate(-50.5%,-50%) scale(1.02,.97)}}
+/* Keep both optics in frame on square screens. The lens fills the
+   crop as it leaves the front bumper and picks up the rear rail. */
+.garage-poster img,.parked-pass{width:max(100%,160svh);max-width:none;left:50%;translate:-50% 0}
+.garage-poster img{transform:scale(var(--optic-fit,1))}
+@media(max-aspect-ratio:87/100){.garage-poster img,.parked-pass{width:max(100%,52.588svh)}}
+.departure-buffer,.departure-film{transform-origin:75% center}
 .garage-cover{border:0;opacity:0;pointer-events:none}
 .garage-cover[data-scene]{opacity:1}
 .parked-pass,.departure-film{opacity:0;z-index:1;pointer-events:none;object-position:75% center}
 .drive-still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:75% center;z-index:1;pointer-events:none}
 .exhaust-film:not([hidden]){display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:75% center;z-index:1;mix-blend-mode:screen;pointer-events:none}
-#openingEyes{background:#000;z-index:2;pointer-events:none;transition:opacity .54s ease-in-out}
+#openingEyes{background:#000;z-index:2;pointer-events:none;transition:opacity .26s ease-in-out}
 .drive-intro[data-ready] #openingEyes{opacity:0}
 #openingEyes[hidden]{display:none}
 .portrait-links{position:absolute;right:max(clamp(18px,4vw,80px),env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:3;display:flex;align-items:center;gap:clamp(18px,2.5vw,34px)}
-.portrait-links a{display:inline-flex;align-items:center;gap:.35em;min-height:44px;color:#faf9ef;font-size:14px;text-shadow:0 1px 6px #000;text-decoration:none}
+.portrait-links a{display:inline-flex;align-items:center;gap:.35em;min-height:44px;color:#faf9ef;font-size:14px;text-shadow:0 1px 2px #000,0 1px 7px #000;text-decoration:none}
 #openingEyes:not([hidden]) ~ .portrait-links .opening-drive{visibility:hidden}
 .portrait-links a:hover{text-decoration:underline;text-underline-offset:.28em}
 .portrait-links a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .drive-cue:not([hidden]){position:absolute;z-index:3;left:max(clamp(18px,4vw,80px),env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:.4em;min-height:44px;color:#faf9ef;font-size:14px;text-shadow:0 1px 6px #000}
 .opening-options{position:absolute;z-index:3;right:max(clamp(18px,4vw,80px),env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:20px}
 .opening-options :is(button,a){min-height:44px;align-content:center;padding:0;border:0;background:none;color:#faf9ef;font:inherit;font-size:14px;text-decoration:none;text-shadow:0 1px 6px #000;cursor:pointer}
-.drive-intro:not([data-ready]) .departure-sound{visibility:hidden}
+.drive-intro:not([data-ready]) .departure-sound{color:#acb5bd}
 .opening-options :is(button,a):hover{text-decoration:underline;text-underline-offset:.28em}
 .opening-options :is(button,a):focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .opening-options .parked-rev{padding-inline:.8em;border:1px solid #ffffff70;border-radius:3px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .opening-options .parked-rev[aria-pressed="true"]{background:#faf9ef;color:#0a0a0b;text-shadow:none;border-color:#faf9ef}
 .opening-options{max-width:calc(100% - 32px);justify-content:flex-end;flex-wrap:wrap;column-gap:clamp(9px,2vw,20px);row-gap:0}
 .drive-intro[data-stills] #openingEyes{transition:none}
+@media(max-width:480px){
+  .portrait-links .opening-drive span:first-child{display:none}
+  .portrait-links .opening-drive{text-transform:capitalize}
+  .portrait-links a,.drive-cue:not([hidden]),.opening-options :is(button,a){font-size:13px}
+  .opening-options{max-width:calc(100% - 36px)}
+}
+@media(max-width:345px){.opening-options :is(button,a){font-size:12px}}
 @media(prefers-reduced-motion:reduce){
   /* The full-opening control explicitly opts the garage into its authored motion. */
-  .drive-intro[data-scroll] #openingEyes{transition-duration:.54s!important}
-  .drive-intro[data-scroll][data-portrait-shot] :is(.garage-poster,.garage-practicals i){animation-duration:2.4s!important}
+  .drive-intro[data-scroll] #openingEyes{transition-duration:.26s!important}
 }
 @media print{.drive-intro{display:none}}

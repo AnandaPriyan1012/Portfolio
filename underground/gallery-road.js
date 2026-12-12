@@ -4,12 +4,14 @@
   'use strict';
   const routeLength = 157, firstWork = 18, interval = 15;
   const windowRatio = 1.74, glazingX = 5.86, gazeLead = 7.15;
-  const cabinCut = 6.15, exitCut = 129.5;
+  // Move over the rear quarter, clear the B-pillar, then cross the side
+  // window. Keep the path reversible and independent of scroll velocity.
+  const entryEnd = 7.25, exitStart = 123.35, exitEnd = 138.35;
   // The disc spans .211 radians in the sky shader. The ratios are the
   // world-space bearing and elevation from coast-light.js.
   const moonBearing=.17, moonElevation=Math.atan2(.242,Math.hypot(1,moonBearing));
   const roofElevation=moonElevation-.60*Math.asin(.211*.5);
-  const listeningPosition = distance => distance<cabinCut?'garage':distance<exitCut?'cabin':'street';
+  const listeningPosition = distance => distance<5.7?'garage':distance<125?'cabin':'street';
   // Each room's street frontage and sill height, measured in scene metres.
   const bays = [
     [6.42,.30], [6.74,.41], [5.76,.58], [5.94,.58],
@@ -20,6 +22,26 @@
     const t = clamp((v - a) / (b - a));
     return t * t * (3 - 2 * t);
   }
+  // Run the travelling camera at its own speed without displacing any of
+  // the room anchors or the cinema's window projection on the 157 m road.
+  const filmFrames=720, entryFrames=92, exitFrames=72;
+  const last=filmFrames+entryFrames+exitFrames;
+  function timeAt(position){
+    const metres=clamp(position)*routeLength;
+    return (filmFrames*clamp(position)+entryFrames*smooth(0,10.65,metres)+
+      exitFrames*smooth(120,139,metres))/last;
+  }
+  function positionAt(time){
+    if(time<=0||time>=1)return clamp(time);
+    let low=0,high=1;
+    for(let i=0;i<23;i++){
+      const p=(low+high)*.5;
+      if(timeAt(p)<time)low=p;
+      else high=p;
+    }
+    return (low+high)*.5;
+  }
+  window.APTrackingShot={last,timeAt,positionAt};
   // Distance accumulated while speed eases from rest into steady travel.
   function easedTravel(time, span) {
     if (time <= 0) return 0;
@@ -29,7 +51,7 @@
 
   window.createGalleryRoad = function createGalleryRoad(canvas) {
     if (!canvas.getContext('2d', {alpha:false})) return null;
-    let width=0, height=0, focal=1, restFocal=1, horizon=1, center=1;
+    let width=0, height=0, focal=1, horizon=1, center=1, cabinMix=0;
     let distance=0, cameraX=0, cameraZ=0, carZ=0, eye=1.66, cabin=false;
     let yaw=0, sinYaw=0, cosYaw=1, seatProgress=0, flightProgress=0;
     let carHeight=0, carPitch=0, carRoll=0, air=0, cameraPitch=0;
@@ -39,8 +61,7 @@
       if (!(w && h)) return false;
       if (w === width && h === height) return true;
       width=w; height=h;
-      compact=width < 640 && height > width;
-      restFocal=Math.min(height*1.04,width*.91);
+      compact=width / height < .87;
       horizon=height*(compact?.456:.418);
       return true;
     }
@@ -51,7 +72,7 @@
       return (x - cameraX) * sinYaw + (z - cameraZ) * cosYaw;
     }
     function pose() {
-      return {width,height,focal,center,horizon,eye,cameraX,cameraZ,yaw,distance,carX,heading,steering,carZ,cabin,seatProgress,
+      return {width,height,focal,center,horizon,eye,cameraX,cameraZ,yaw,distance,carX,heading,steering,carZ,cabin,cabinMix,seatProgress,
         flightProgress,carHeight,carPitch,carRoll,air,cameraPitch};
     }
     function project(x, y, z) {
@@ -179,18 +200,19 @@
       heading=Math.atan(slope);
       const curvature=4*(ahead+back-2*carX)/Math.pow(1+slope*slope,1.5);
       steering=14.5*Math.atan(2.86*curvature);
-      // Cut on the first concrete pier from the garage tracking shot to an eye
-      // inside the M4. The shoulder turns toward each room while the car passes.
+      // Cross the driver's glass before looking left into the first shop.
       const stage = (distance+gazeLead-firstWork)/interval;
       const stop = Math.round(stage);
       const offset = stage-stop;
       const glance = stop<0 || stop>=bays.length ? 0 :
-        smooth(-.50,-.10,offset)*(1-smooth(.12,.50,offset));
+        (stop===0?smooth(entryEnd,10.65,distance):smooth(-.50,-.10,offset))*(1-smooth(.12,.50,offset));
       const apron=1-smooth(3.4,11.3,distance);
       carZ=distance+(compact?5.32:5.52)-apron*.96;
-      const shot= listeningPosition(distance);
-      cabin=shot==='cabin';
-      if(cabin){
+      const enter=distance<entryEnd;
+      const track=enter?distance/entryEnd:clamp((exitEnd-distance)/(exitEnd-exitStart));
+      cabinMix=smooth(.44,.83,track);
+      cabin=cabinMix>.5;
+      if(track>=1){
         const side=stop%2?1:-1;
         cameraX=.055+side*(compact?.49:.35)*glance;
         cameraZ=carZ-.27+.09*glance;
@@ -207,21 +229,26 @@
         eye+=forward*(.035+.003*Math.sin(distance*1.4));
         horizon-=height*forward*(compact?.095:.046);
         carRoll=curvature*.68;
-      }else if(shot==='street'){
-        // Pick the M4 up on the far side of the last pier and let it lead
-        // the eye out. The lens holds its focal length across the threshold.
-        const outside=smooth(132,157,distance);
-        cameraX=-(compact?1.8:2.65)+outside*(compact?.7:1.15);
-        cameraZ=carZ-6.6-outside*1.75;
-        eye=1.38+outside*.78;
-        yaw=Math.atan2(-cameraX,13+12*outside);
-        center=width*(.50+outside*(compact?.045:.10));
-        focal=Math.min(height*.93,width*.92);
-        horizon=height*(.46+outside*.01);
       }else{
-        eye=1.66; yaw=0; cameraX=-apron*(compact?2.34:2.95);
-        cameraZ=distance; focal=restFocal; center=width*(.50-apron*(compact?.35:.23));
-        horizon=height*(compact?.456:.418);
+        const outside=enter?0:smooth(132,157,distance);
+        const x0=enter?-2.02:-(compact?1.8:2.65)+outside*(compact?.7:1.15);
+        const z0=enter?-5.24:-6.6-outside*1.75;
+        const y0=enter?1.31:1.38+outside*.78;
+        const turn0=enter?Math.atan2(2.02,5.42):Math.atan2(-x0,13+12*outside);
+        const lens0=enter?width/(2*Math.tan((compact?53:57)*Math.PI/360)):Math.min(height*.93,width*.92);
+        const cx0=enter?(compact?.5:.605):.50+outside*(compact?.045:.10);
+        const cy0=enter?(compact?.44:.5):.46+outside*.01;
+        const side=smooth(0,.64,track), window=smooth(.44,1,track), ease=smooth(0,1,track);
+        const seated=carX+.055-(compact?.36:.25);
+        cameraX=x0+(-1.55-x0)*side+(seated+1.55)*window;
+        cameraZ=carZ+z0+(-.21-z0)*smooth(0,.73,track)-.06*window;
+        eye=y0+(1.13-y0)*side+(.005+.003*Math.sin(distance*1.4))*window;
+        yaw=turn0+(.56-turn0)*side+(heading-.56)*window;
+        cameraPitch=enter?Math.atan2(-.58,Math.hypot(2.02,5.42))*(1-side):0;
+        center=width*(cx0+(.5-cx0)*side);
+        horizon=height*(cy0+((compact?.435:.494)-cy0)*ease);
+        focal=lens0+(Math.min(height*.82,width*(compact?1.04:.64))-lens0)*ease;
+        carRoll=curvature*.68;
       }
       if(seatProgress>0)takeSeat();
       else if(flightProgress>0)flyCoast();

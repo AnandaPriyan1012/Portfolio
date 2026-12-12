@@ -137,6 +137,7 @@
         phase = 'seated';
         transport.hidden = false;
         setProgress(1);
+        cinema.setSeatPlaying(true);
         if (video.readyState < 3) waiting();
         update();
       },

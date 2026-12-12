@@ -140,7 +140,15 @@
       const version = ++presentation;
       attempting = true;
       video.play().then(() => {
-        if (version === presentation) attempting = false;
+        if (version !== presentation) return;
+        attempting = false;
+        // Unlock audio on the tap, but save the first frame and the score
+        // for the audience. A slow trip through the window costs no footage.
+        if (seat?.priming) {
+          seat.playing = false;
+          video.pause();
+          if (video.currentTime > 0) video.currentTime = 0;
+        }
       }).catch(() => {
         if (version !== presentation) return;
         attempting = false;
@@ -224,7 +232,7 @@
         // Also cancel a pending wall play() if the visitor tapped before
         // metadata arrived. Never let the preview's time or promise leak in.
         releaseStream();
-        seat = {playing:true, previousBlock:blocked};
+        seat = {playing:true, priming:true, previousBlock:blocked};
         blocked = false;
         video.loop = false;
         video.muted = muted;
@@ -232,6 +240,7 @@
       },
       setSeatPlaying(playing) {
         if (!seat) return;
+        seat.priming = false;
         seat.playing = playing;
         blocked = false;
         if (playing && video.ended) video.currentTime = 0;

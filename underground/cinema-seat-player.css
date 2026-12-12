@@ -24,7 +24,9 @@
   transform-origin:0 0;
   opacity:0;
   visibility:hidden;
-  transition:opacity .23s linear, color .26s linear;
+  /* Follow the measured 4 Hz light colours; only interpolate opacity.
+     Interpolating the mask colour repainted both walls on every frame. */
+  transition:opacity .23s linear;
 }
 .cinema-flight[data-seat-frame="64"] .cinema-spill {visibility:visible}
 .cinema-spill::before, .cinema-spill::after {

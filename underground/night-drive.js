@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const route = document.getElementById('work');
+  const garage = document.getElementById('drive');
   const stage = route.querySelector('.gallery-stage');
   const canvas = stage.querySelector('.road-world');
   const boards = [...stage.querySelectorAll('.gallery-board')];
@@ -24,12 +25,30 @@
   const caption = stage.querySelector('.road-caption');
   const open = document.getElementById('route-open');
   const arrival = document.getElementById('arrival');
-  const contactCard = arrival.querySelector('.arrival-card');
-  if (window.ResizeObserver) new ResizeObserver(([entry]) => {
-    if (entry.contentRect.height) arrival.style.setProperty('--card-half',(entry.contentRect.height / 2) + 'px');
-  }).observe(contactCard);
+  const email=arrival.querySelector('a[href^="mailto:"]');
+  const copy=arrival.querySelector('#copy-address');
+  const status=arrival.querySelector('.copy-feedback');
+  let feedbackTimer;
+  if (navigator.clipboard?.writeText) {
+    copy.hidden=false;
+    copy.addEventListener('click',async()=>{
+      clearTimeout(feedbackTimer);
+      try {
+        await navigator.clipboard.writeText(email.href.slice(7));
+        status.textContent='Email copied';
+      } catch {
+        const range=document.createRange();
+        range.selectNodeContents(email.firstChild);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        status.textContent='Select copy to save the address';
+      }
+      feedbackTimer=setTimeout(()=>{status.textContent='';},2200);
+    });
+  }
   const arrivalProgress = .996;
   const flightButton = document.getElementById('cliff-replay');
+  const flightLabel=flightButton.querySelector('span');
   const flightLayer = document.createElement('div');
   flightLayer.className = 'cliff-film';
   flightLayer.setAttribute('aria-hidden','true');
@@ -45,14 +64,23 @@
   let projectedFrame = '';
   let medium = '';
   const flightDuration = 7000;
-  const contactDissolve = 1400;
+  const contactDissolve = 835;
   let cliffFilm, filmSetup, filmRequest, filmStatus, flight, skipArrival = false;
-  let lastDusk = '';
   let seat = null, warming = 0, warmed = false, warmPosition;
   const seatHash = '#cinema-seat';
 
   function viewportSize() {
     return stageSize ??= {width:stage.clientWidth, height:stage.clientHeight || innerHeight};
+  }
+  let shore;
+  function warmShore() {
+    const file='assets/shore-'+(matchMedia('(max-aspect-ratio:87/100)').matches?'tall':'wide')+'.webp';
+    if(shore?.getAttribute('src')===file)return;
+    shore=new Image();
+    shore.decoding='async';
+    shore.fetchPriority='low';
+    shore.src=file;
+    shore.decode?.().catch(()=>{});
   }
   function prepareFlight(still, explicit = false, retry = false) {
     const {width,height} = viewportSize();
@@ -67,6 +95,8 @@
     function settle(ready) {
       if (request !== filmRequest) return;
       filmStatus = ready ? 'ready' : 'unavailable';
+      // Stagger the two decoders. The photograph has the full jump to load.
+      if (!skipArrival && !still) warmShore();
       schedule();
     }
     request.then(settle, () => settle(false));
@@ -78,22 +108,13 @@
     flight.mix = mix;
     arrival.style.setProperty('--contact-mix',mix.toFixed(4));
   }
-  function shadeCoastApproach(p, u = 0) {
-    // The last stretch of the street reaches blue hour before the film's moonlight takes over.
-    const road = clamp((p - .83) / (arrivalProgress - .83));
-    const take = clamp((u - .15) / .225);
-    const shade = (road * road * (3 - 2 * road) * (1 - take * take * (3 - 2 * take))).toFixed(3);
-    if (shade === lastDusk) return;
-    lastDusk = shade;
-    stage.toggleAttribute('data-dusk',Number(shade) > 0);
-    stage.style.setProperty('--coast-dusk',shade);
-  }
   function endFlight() {
     if (!flight) return;
     flight = null;
     skipArrival = false;
     cliffFilm?.hide();
     delete arrival.dataset.shot;
+    delete arrival.dataset.reveal;
     arrival.style.removeProperty('--contact-mix');
     flightButton.hidden = true;
   }
@@ -103,6 +124,7 @@
       // Pick one camera for the take using the loaded scenery and actual approach draws.
       filmed:medium !== 'native' || !window.APDriveRoad?.coastReady() || !window.APDriveRoad.hasCoastBudget()
     };
+    if (!flight.filmed && !flight.last && !skipArrival && !still) warmShore();
     const quiet = still && !flight.requestedMotion;
     if (quiet) flight.u = 1;
     if (medium === 'native' && !window.APDriveRoad?.ready()) {
@@ -113,15 +135,14 @@
       flight.last = 0;
     }
     let photoOnly = false;
-    if (flight.filmed) {
-      prepareFlight(quiet || (skipArrival && flight.u===1),flight.requestedMotion);
+    if (flight.filmed && !(skipArrival && flight.u === 1)) {
+      prepareFlight(quiet,flight.requestedMotion);
       if (filmStatus === 'pending') {
         arrival.dataset.shot = 'waiting';
         flight.last = 0;
         dissolveToContact(flight.u);
-        shadeCoastApproach(1,flight.u);
         flightButton.hidden = false;
-        flightButton.textContent = flight.u === 1 ? 'Play the jump' : 'Skip cinematic';
+        flightLabel.textContent = flight.u === 1 ? 'Play the jump' : 'Skip cinematic';
         return;
       }
       photoOnly = !quiet && !skipArrival && (filmStatus === 'unavailable' || !cliffFilm.canPlayMotion());
@@ -138,8 +159,8 @@
       flight.u = next;
     }
     flight.last = held ? 0 : now;
+    window.APDriveRoad?.flightAudio(flight.u);
     dissolveToContact(flight.u);
-    shadeCoastApproach(1,flight.u);
     if (!flight.filmed) {
       road.position(1,0,flight.u);
       if (!window.APDriveRoad.show(road.pose(),places)) {
@@ -156,8 +177,11 @@
     }
     const phase = flight.u === 1 ? 'held' : 'playing';
     const label = phase === 'playing' ? 'Skip cinematic' : photoOnly || quiet || skipArrival ? 'Play the jump' : 'Replay the jump';
-    if (arrival.dataset.shot !== phase) arrival.dataset.shot = phase;
-    if (flightButton.textContent !== label) flightButton.textContent = label;
+    if (arrival.dataset.shot !== phase) {
+      arrival.toggleAttribute('data-reveal',phase==='held' && !skipArrival && !quiet && !photoOnly);
+      arrival.dataset.shot = phase;
+    }
+    if (flightLabel.textContent !== label) flightLabel.textContent = label;
     if (flightButton.hidden) flightButton.hidden = false;
     if (flight.u < 1 && !held) {
       if (flight.filmed) cliffFilm.nextFrame(schedule);
@@ -287,7 +311,7 @@
   }
   function progress() {
     const {start, span} = bounds();
-    return clamp((scrollY - start) / span);
+    return window.APTrackingShot.positionAt((scrollY - start) / span);
   }
   function stageOpacity({start, viewport}, position = scrollY) {
     return clamp((position - start) / (viewport * .4));
@@ -295,7 +319,7 @@
   function scrollToProgress(value) {
     window.APDriveRoad?.resetCamera();
     const {start, span} = bounds();
-    window.scrollTo({top:start + clamp(value) * span, behavior:'instant'});
+    window.scrollTo({top:start + window.APTrackingShot.timeAt(value) * span, behavior:'instant'});
   }
   function loadArt(board) {
     for (const image of board.querySelectorAll('img[data-file]:not([src])')) image.src = image.dataset.file;
@@ -341,7 +365,7 @@
       stops = boards.map((_, index) => road.stopProgress(index));
       const offset = route.offsetTop;
       anchors.forEach((anchor, index) => {
-        anchor.style.top = (layout.start + stops[index] * layout.span - offset) + 'px';
+        anchor.style.top = (layout.start + window.APTrackingShot.timeAt(stops[index]) * layout.span - offset) + 'px';
       });
     }
   }
@@ -363,7 +387,7 @@
     const {start, span, viewport} = layout;
     const camera = window.APDriveRoad?.cameraPosition(now,schedule) ?? scrollY;
     const fade = stageOpacity(layout,camera);
-    const p = clamp((camera - start) / span);
+    const p = window.APTrackingShot.positionAt((camera - start) / span);
     const isStill = !fullDrive && (reduced.matches || lowData.matches || Boolean(navigator.connection?.saveData));
     const quietFlight = isStill && location.hash !== '#finale';
     const arrived = p >= arrivalProgress;
@@ -384,7 +408,7 @@
         // The opaque garage still covers the road. No preview needs painting.
         if (!isStill) playback.prime();
       }
-      presentStage(fade,p);
+      presentStage(fade);
       return;
     }
     if (!medium) medium = window.APDriveRoad?.ready() && !isStill ? 'native' : 'recorded';
@@ -416,7 +440,7 @@
     } else {
       stage.removeAttribute('data-loading');
     }
-    presentStage(fade,p);
+    presentStage(fade);
     // Start the coast while four stops remain on the recorded route.
     const warmFlight = native ? p > .85 && !window.APDriveRoad.hasCoastBudget() : p >= stops[stops.length - 4];
     if (warmFlight && !arrived) prepareFlight(quietFlight);
@@ -473,13 +497,19 @@
     }
   }
   let lastFade = -1;
-  function presentStage(fade,p) {
-    shadeCoastApproach(p);
-    if (fade === lastFade) return;
-    lastFade = fade;
-    stage.style.visibility = fade > 0 ? 'visible' : 'hidden';
-    stage.style.opacity = fade > 0 ? '1' : '0';
-    const opacity = String(fade * fade * (3 - 2 * fade));
+  function presentStage(fade) {
+    // Upload the first video surface behind the departing car. A hidden
+    // decoder can be ready without its first frame ever reaching the GPU.
+    const warm = fade === 0 && Boolean(playback.capture()) && (scrollY>0 || garage.dataset.phase==='rear');
+    const state=warm?-2:fade;
+    if (state === lastFade) return;
+    lastFade = state;
+    stage.style.visibility = fade > 0 || warm ? 'visible' : 'hidden';
+    // Keep both surfaces opaque. Preparing the road under the garage avoids
+    // allocating a new compositing surface on the first wheel or touch event.
+    stage.style.opacity = fade > 0 || warm ? '1' : '0';
+    stage.style.zIndex = warm ? '0' : '';
+    const opacity = warm ? '1' : String(fade * fade * (3 - 2 * fade));
     for (const control of controls) control.style.opacity = opacity;
     stage.style.pointerEvents = fade >= .96 ? 'auto' : 'none';
     if (stage.inert !== (fade < .96)) stage.inert = fade < .96;
@@ -541,7 +571,14 @@
     if (link.hash === '#about') arrival.querySelector('a').focus({preventScroll:true});
   });
   window.APRoad = {
+    flightProgress:()=>flight?.u,
     arrivalProgress,
+    primeEntrance() {
+      if (medium || staticView || progress() > 0 || !playback.capture()) return;
+      if (!road) prepare();
+      playback.prime();
+      schedule();
+    },
     warmEntrance() {
       if (medium || staticView || progress() > 0) return;
       const {width,height} = viewportSize();

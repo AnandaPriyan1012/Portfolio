@@ -638,6 +638,16 @@ html:not(.garage-cinematic) #stage > header,html:not(.garage-cinematic) #stage >
 html.garage-cinematic,html.garage-cinematic body {overscroll-behavior-y:contain}
 html.garage-cinematic #stage:not(.shooting) {touch-action:none}
 html.garage-room #stage {visibility:hidden}
+#lookPreview {width:100%;height:100dvh;overflow:hidden;background:#050608}
+html.garage-room #lookPreview #stage {visibility:visible}
+#lookPreview > button,#lookCaption {position:absolute;z-index:2;text-shadow:0 1px 8px #000}
+#lookPreview > button {top:max(env(safe-area-inset-top),calc(var(--my) - 10px));left:var(--mx)}
+#lookCaption {left:var(--mx);bottom:max(env(safe-area-inset-bottom),var(--my));font-size:clamp(13px,1.1vw,17px)}
+#lookCaption span {display:block;font:normal 1.9em/.98 Hinge,sans-serif;text-transform:uppercase;margin-bottom:5px}
+@media (prefers-reduced-motion:no-preference) {
+  #lookPreview[open] {animation:revealLook .28s ease-out both}
+  @keyframes revealLook {from {opacity:0}}
+}
 #room-failure {position:fixed;inset:0;z-index:100;display:grid;place-content:center;background:#08090a;color:#fff;padding:2rem;gap:1rem}
 #room-failure[hidden] {display:none}
 </style>
@@ -701,6 +711,10 @@ document.documentElement.classList.add(garageQuery.has('cinematic') ? 'garage-ci
 <img hidden alt="" id="wall-diff" data-src="art/surfaces/wall-diff.jpg">
 <img hidden alt="" id="wall-nor_gl" data-src="art/surfaces/wall-nor_gl.jpg">
 <img hidden alt="" id="wall-rough" data-src="art/surfaces/wall-rough.jpg">
+<dialog id="lookPreview" aria-labelledby="lookCaption">
+  <button type="button" autofocus>← Back to rack</button>
+  <p id="lookCaption"><span></span><small></small></p>
+</dialog>
 <section id="garage3d" aria-label="AP Underground, interactive garage" hidden>
   <canvas id="viewport3d" tabindex="0" aria-label="Explore the garage. Drag to orbit. Use W A S D to walk, or choose a spot."></canvas>
   <div id="pins"></div>

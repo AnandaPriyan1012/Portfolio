@@ -26,34 +26,23 @@
     const opensDrive = !entryParams.has('open') && ['', '#drive', '#garage-cover'].includes(location.hash);
     const openingMode = entryParams.get('opening');
     const fullDrive = opensDrive || openingMode === 'full' || openingMode === 'replay';
-    // Request the selected photographic plate before styles, scripts and the pass film compete for bandwidth.
-    function openingPortraitFiles() {
-      let look;
-      try {
-        const saved = JSON.parse(localStorage.getItem('ap-underground.look.v1'));
-        if (saved && [0,1,2,3].includes(saved.colour)) {
-          if (saved.index === 0) look = 'crew-' + saved.colour;
-          else if (saved.index === 1) look = 'overcoat';
-          else if (saved.index === 2) look = 'formal';
-        }
-      } catch { /* The original photograph is also available without storage. */ }
-      const base = look ? 'garage/looks/' + look : 'garage/original/cover';
-      return {wide:base + '-wide.webp', tall:base + '-portrait.webp'};
-    }
+    // The first frame is the unlit 3D car, preloaded behind the dots.
+    const ignitionFrames = {wide:'garage/art/ignition-wide.webp', tall:'garage/art/ignition-tall.webp'};
     (() => {
       const nav = performance.getEntriesByType('navigation')[0]?.type;
       if (!opensDrive || nav === 'back_forward') return;
-      const files = openingPortraitFiles();
+      const files = ignitionFrames;
       const preload = document.createElement('link');
       preload.rel = 'preload';
       preload.as = 'image';
       preload.fetchPriority = 'high';
-      preload.href = matchMedia('(max-aspect-ratio: 94/100)').matches ? files.tall : files.wide;
+      preload.href = matchMedia('(max-aspect-ratio: 87/100)').matches ? files.tall : files.wide;
       document.head.append(preload);
     })();
   </script>
   <link rel="icon" href="assets/ap.svg">
   <link rel="preload" href="assets/HingeDisplay.otf" as="font" type="font/otf" crossorigin>
+  <link rel="modulepreload" href="garage/original/drive-sound.js" fetchpriority="low">
   <link rel="stylesheet" href="work.css">
   <link rel="stylesheet" href="drive-opening.css">
   <link rel="stylesheet" href="project-studies.css">
@@ -69,6 +58,7 @@
   <script src="opening-playback.js" defer></script>
   <script src="parked-rev.js" defer></script>
   <script src="exhaust-film.js" defer></script>
+  <script src="camera-buffer.js" defer></script>
   <script src="drive-opening.js" defer></script>
   <link rel="stylesheet" href="night-drive.css">
   <link rel="stylesheet" href="screening-room.css">
@@ -86,8 +76,7 @@
   <span id="garage-cover" aria-hidden="true"></span>
   <div class="drive-frame">
     <div class="garage-poster">
-      <picture><source media="(max-aspect-ratio:94/100)"><img decoding="async" fetchpriority="high" alt="Ananda Priyan beside the matte-black M4 in his underground garage."></picture>
-      <div class="garage-practicals" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <picture><source media="(max-aspect-ratio:87/100)"><img decoding="async" fetchpriority="high" alt="The headlights of a matte-black BMW M4 coming on in the underground garage."></picture>
     </div>
     <iframe class="garage-cover" data-src="garage/?cinematic&amp;native" title="The parked M4 seen from front to rear before it drives out" tabindex="-1" aria-hidden="true" inert></iframe>
     <video class="parked-pass" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
@@ -97,20 +86,20 @@
     <noscript>
       <style>
         .drive-frame > :is(.garage-cover, .garage-poster), #openingEyes { display: none; }
-        .parked-still { position: absolute; inset: 0; background: #111 url(garage/original/cover-wide.webp) center / cover; }
-        @media (max-aspect-ratio: 94/100) { .parked-still { background-image: url(garage/original/cover-portrait.webp); } }
+        .parked-still { position: absolute; inset: 0; background: #111 url(garage/art/pass-wide.webp) center / cover; }
+        @media (max-aspect-ratio: 87/100) { .parked-still { background-image: url(garage/art/pass-tall.webp); } }
         body:has(:target):not(:has(.drive-intro:target, .drive-intro :target)) .drive-intro { display: none; }
       </style>
-      <div class="parked-still" role="img" aria-label="Ananda Priyan and a parked matte-black M4 beneath his name in the garage."></div>
+      <div class="parked-still" role="img" aria-label="A matte-black M4 parked in the underground garage."></div>
     </noscript>
     <canvas id="openingEyes" aria-hidden="true"></canvas>
     <template id="apMonogram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 100" fill="#fff">
   <path fill-rule="evenodd" d="M0 100 64 0H101L87 46 101 33 77 100H53L59 79H40L27 100ZM53 58H65L74 25ZM108 0H153L164 14 150 57 133 70H116L106 100H84L112 20 99 31ZM130 21 120 49H131L136 45 143 25 140 21Z"/>
 </svg>
 </template>
-    <span class="drive-cue" hidden>Scroll to open the garage <span aria-hidden="true">↓</span></span>
+    <span class="drive-cue" hidden>Scroll to drive <span aria-hidden="true">↓</span></span>
     <nav class="portrait-links" aria-label="Opening navigation">
-      <a class="opening-drive" href="garage/?drive">Explore the garage <span aria-hidden="true">↗</span></a>
+      <a class="opening-drive" href="garage/?drive"><span>Explore the </span>garage <span aria-hidden="true">↗</span></a>
       <a class="opening-skip" id="drive-skip" href="#work">Work <span aria-hidden="true">↓</span></a>
     </nav>
     <div class="opening-options">
@@ -168,11 +157,23 @@
     </div><div class="drive-instruction" aria-hidden="true">Scroll to drive <span>↓</span></div></div>
     <div class="road-meter" aria-hidden="true"><i></i></div>
     <section id="arrival" class="road-arrival" aria-labelledby="arrival-title">
+      <div class="shoreline" aria-hidden="true"></div>
       <div class="arrival-card">
-        <p class="arrival-label">Exit 07 <span>/</span> Waterfront</p>
-        <h2 id="arrival-title">Call me AP.</h2>
-        <p>I’m 17. I build with AI, cut films and draw letters. I’d love to build a site for a streetwear label. Got something in mind?</p>
-        <div class="arrival-actions"><a href="mailto:anandapriyan1012@gmail.com">Email me <span aria-hidden="true">↗</span></a><button id="cliff-replay" type="button" hidden>Replay the jump</button><a href="?opening=replay">Replay the opening <span aria-hidden="true">↺</span></a></div>
+        <h2 id="arrival-title" aria-label="Ananda Priyan"><span data-letters="Ananda"><b>Ananda</b></span> <i aria-hidden="true"></i> <span data-letters="Priyan"><b>Priyan</b></span></h2>
+        <p>I’m AP, 17. I build with AI, design type and cut films.</p>
+        <div class="contact-address">
+          <a href="mailto:anandapriyan1012@gmail.com">anandapriyan1012@gmail.com
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg>
+          </a>
+          <button type="button" id="copy-address" aria-label="Copy email address" title="Copy email address" hidden>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5V2h12v12h-3M2 6h11v12H2z"/></svg>
+          </button>
+          <span class="copy-feedback" role="status"></span>
+        </div>
+      </div>
+      <div class="arrival-actions">
+        <a href="?opening=replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 3v7h7"/></svg>Replay opening</a>
+        <button id="cliff-replay" type="button" hidden><span>Replay the jump</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 12 8-12 8Z"/><path d="M20 4v16"/></svg></button>
       </div>
     </section>
   </div>

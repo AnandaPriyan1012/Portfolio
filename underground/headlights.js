@@ -110,7 +110,7 @@ function createHeadlightScreen() {
   }
   let width, height, ratio, pairs, lids, rows, pitch, logoRadius;
   let rightPairs, lampTop, lampBottom;
-  let lastTravel = -1, lastWink = -1, lastGain = -1, time = 0;
+  let lastTravel = -1, lastWink = -1, lastGain = -1, lastFocus=-1, time = 0;
   let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function logoPoints(count) {
@@ -215,8 +215,17 @@ function createHeadlightScreen() {
     }
     pairs=[];
     match(logoPoints(targets.length),targets);
+    // A second focus pull registers the dots with the two physical LED
+    // clusters at the opening camera's 4.08 m (4.22 m portrait) position.
+    const filmWidth=Math.min(w/.878,Math.max(w,h*(w/h<=.87?630/1198:1.60)));
+    for(const {end} of pairs){
+      const side=end.lid?1:-1;
+      const local=(end.x-(w*.5+side*(lampWidth+gap)*.5))/lampWidth;
+      end.lampX=w*.5+filmWidth*(side*.304+local*.148);
+      end.lampY=h*.5+filmWidth*(end.y-top-lampHeight*.5)/lampHeight*.068;
+    }
     rightPairs = pairs.filter(pair => pair.end.lid);
-    lastTravel=lastWink=lastGain=-1;
+    lastTravel=lastWink=lastGain=lastFocus=-1;
   }
 
   function draw(t,reducedMotion) {
@@ -231,9 +240,10 @@ function createHeadlightScreen() {
     // With motion reduced, the two fixed silhouettes cross-dissolve and the
     // right lamp dims in place. The opening still carries AP's signature.
     const gain=still?(elapsed<1000?1-ease(690,1000,elapsed):ease(1000,1390,elapsed)):1;
-    if(travel===lastTravel&&wink===lastWink&&gain===lastGain)return;
-    const rightOnly=lastTravel===1 && travel===1 && lastGain===gain;
-    lastTravel=travel; lastWink=wink; lastGain=gain;
+    const focus=still?0:ease(3400,3990,elapsed);
+    if(travel===lastTravel&&wink===lastWink&&gain===lastGain&&lastFocus===focus)return;
+    const rightOnly=lastTravel===1 && travel===1 && lastGain===gain && !focus && !lastFocus;
+    lastTravel=travel; lastWink=wink; lastGain=gain; lastFocus=focus;
     ctx.setTransform(dpr,0,0,dpr,0,0);
     const clearFrom=rightOnly?Math.floor(w/2):0;
     const clearTop=rightOnly?lampTop:0;
@@ -263,7 +273,11 @@ function createHeadlightScreen() {
         const visible=ease(-.6,.6,end.row-l.a)*ease(-.6,.6,l.b-end.row)*lidFade;
         level*=lerp(1,visible,lidMix);
       }
-      if(f===1) { led(end.x,end.y,end.radius,level); continue; }
+      if(f===1) {
+        led(lerp(end.x,end.lampX,focus),lerp(end.y,end.lampY,focus),
+          end.radius*(1-.64*focus),level*(1-.42*focus));
+        continue;
+      }
       led(lerp(start.x,end.x,f),lerp(start.y,end.y,f)+Math.sin(f*Math.PI)*bend,
         lerp(logoRadius,end.radius,f),level,start.accent?1-ease(.05,.85,f):0);
     }

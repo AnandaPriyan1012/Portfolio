@@ -1,6 +1,5 @@
 // A camera take rendered from the same waterfront scene as the live drive.
-// The clip plays on the media clock. The contact photograph uses the same
-// coastal camera without the car.
+// The clip plays on the media clock and the final frame leads into the shore.
 (() => {
   'use strict';
   const media = new URL('garage/art/', document.currentScript.src);
@@ -134,8 +133,8 @@
       }
       if (covered) {
         surface('covered');
-        // The opaque contact photograph covers the rewind for the next replay.
-        if (video && current.decoded && !current.failed && video.readyState >= 1 && !video.seeking && video.currentTime > .02) video.currentTime = 0;
+        // Leave the decoder on the landing frame while the end titles resolve.
+        // A replay seeks explicitly through show(0), as does leaving the coast.
         return;
       }
       if (hold && image.complete && image.naturalWidth) {
@@ -173,12 +172,16 @@
       image.hidden = true;
       host.replaceChildren(image);
       host.style.visibility = 'hidden';
-      image.src = new URL('cliff-' + name + '.webp', media).href;
-      const posterReady = image.decode().then(() => {
-        if (current === state) present();
-        return current === state;
-      }, () => false);
-      if (low) { state.ready = posterReady; return state.ready; }
+      // The poster is a fallback. Do not decode two large photographs
+      // alongside the first frame of the airborne camera take.
+      function loadPoster() {
+        image.src = new URL('cliff-' + name + '.webp', media).href;
+        return image.decode().then(() => {
+          if (current === state) present();
+          return current === state;
+        }, () => false);
+      }
+      if (low) { state.ready = loadPoster(); return state.ready; }
 
       const video = state.video = document.createElement('video');
       video.style.cssText = style;
@@ -211,7 +214,7 @@
           if (current !== state || state.failed) return;
           state.failed = true;
           controller.abort();
-          posterReady.then(done);
+          loadPoster().then(done);
           if (current === state) present();
         }
         function acceptVideo() {

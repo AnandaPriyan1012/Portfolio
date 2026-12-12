@@ -30,6 +30,8 @@ https://svs.gsfc.nasa.gov/4851/
 
 An original generated cloud plate supplies the silver-edged cloud banks.
 The lunar disk, star map and cloud layers are lit and composited in the garage scene.
+The final contact scene uses two original AI-generated shoreline illustrations,
+one each for wide and portrait screens.
 
 Coastal Cliff 01 by Rob Tuytel and Rico Cilliers. The closing shot uses a
 simplified version of their coastal scan and its original colour texture.

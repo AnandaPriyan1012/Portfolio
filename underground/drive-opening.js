@@ -1,6 +1,6 @@
 (() => {
   const section = document.getElementById('drive');
-  const portrait = section.querySelector('.garage-cover');
+  const sceneFrame = section.querySelector('.garage-cover');
   const poster = section.querySelector('.garage-poster');
   const posterImage = poster.querySelector('img');
   const posterSource = poster.querySelector('source');
@@ -9,26 +9,29 @@
   const film = section.querySelector('.departure-film');
   const passFilm = section.querySelector('.parked-pass');
   const still = section.querySelector('.drive-still');
-  const tall = matchMedia('(max-aspect-ratio: 94/100)');
+  const tall = matchMedia('(max-aspect-ratio: 87/100)');
   const soundButton = section.querySelector('.departure-sound');
   const roadSound = document.getElementById('road-sound');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const reducedData = matchMedia('(prefers-reduced-data: reduce)');
   const saveData = () => reducedData.matches || navigator.connection?.saveData === true;
   const useStills = () => !fullDrive && (reduced.matches || saveData());
+  // The standard link favours uninterrupted motion. A visitor can also
+  // request the WebGL camera on an integrated GPU or a touch device.
+  const requestLive = entryParams.get('render') === 'live';
+  let waitForSceneUntil = 0;
   const coverHash = () => ['#drive', '#garage-cover'].includes(location.hash);
   const directWork = !opensDrive;
   const navigation = performance.getEntriesByType('navigation')[0]?.type;
   const resumeReading = navigation === 'back_forward';
-  const outfitKey = 'ap-underground.look.v1';
-  let updateLook = true, plateReady = false, plateVersion = 0;
+  let plateReady = false, plateVersion = 0;
   let phase = '', driveFrame = 0, driveProgress = 0, lastScenePosition = -1, lastAudioY = window.scrollY;
   let garageSettled = false, departureCovered = false;
   let bridge, sceneState = 'idle', sceneVisible = false, departureDecoded = false;
   let audioContext, audio, connecting, soundOn = false, soundChange = 0;
   const replay = section.querySelector('.opening-replay');
   const driveCue = section.querySelector('.drive-cue');
-  const automatic = () => phase === 'eyes' || phase === 'portrait' || phase === 'pass';
+  const automatic = () => phase === 'eyes' || phase === 'ignition' || phase === 'pass';
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   const clamp = value => Math.max(0, Math.min(1, value));
   const exhaustFilm = window.createExhaustFilm(section.querySelector('.exhaust-film'), tall, scheduleDrive);
@@ -70,9 +73,16 @@
       const unlocked = audioContext.resume();
       if (audio) return unlocked.then(() => audio);
       connecting ??= Promise.all([unlocked, import('./garage/original/drive-sound.js')])
-        .then(([, {connectDeparture}]) => {
+        .then(async ([, {connectDeparture}]) => {
           if (change !== soundChange) return null;
-          audio = connectDeparture(audioContext, soundDistance());
+          const engine = connectDeparture(audioContext, soundDistance());
+          await engine.ready;
+          if (change !== soundChange) return null;
+          audio = engine;
+          const flight=window.APRoad?.flightProgress();
+          if (flight!=null) audio.flight(flight);
+          else if (phase==='ignition' || (phase==='pass' && passFilm.currentTime<.33)) audio.ignition();
+          else if (phase!=='eyes' && !holdingThrottle) audio.idle();
           return audio;
         }).catch(() => { if (change === soundChange) mute(false); return null; });
       return Promise.all([unlocked, connecting]).then(([, engine]) => engine);
@@ -118,22 +128,33 @@
     departureDecoded = true;
     scheduleDrive();
   });
-  let stagedDeparture = '', departureURL = '';
+  let stagedDeparture = '', departureURL = '', departureFrames;
+  const departureFile = () => 'garage/art/departure-' + (tall.matches ? 'tall' : 'wide') + '.mp4';
   function warmDrive() {
     if (sceneState !== 'idle' || document.hidden || useStills() || saveData() ||
-        !automatic() || !window.stageDriveTake || !passFilm.buffered.length ||
-        !(passFilm.buffered.end(passFilm.buffered.length - 1) >= passFilm.duration - .1)) return;
-    // Phones always use the filmed garage. Start filling their decoder as
-    // soon as the pass is safe; keep the desktop GPU probe out of the wink.
+        !automatic() || !window.stageDriveTake) return;
+    // Some WebKit players report HAVE_ENOUGH_DATA with no buffered ranges.
+    // Do not make the first swipe pay for both films in that case.
+    const ranges = passFilm.buffered;
+    const buffered = ranges.length && ranges.end(ranges.length-1) >= passFilm.duration-.1;
+    if (!buffered && passFilm.readyState < HTMLMediaElement.HAVE_ENOUGH_DATA) return;
+    // Fill the touch decoder as soon as the pass is safe. Avoid competing
+    // with the wink on devices which are preparing the real-time camera.
     if (phase === 'eyes' && !matchMedia('(pointer: coarse)').matches) return;
     if (accelerated ??= hasAcceleratedGraphics()) return;
     sceneState = 'recorded';
-    const file = 'garage/art/departure-' + (tall.matches ? 'tall' : 'wide') + '.mp4';
+    const file = departureFile();
     window.stageDriveTake(file).then(url => {
-      if (film.hasAttribute('src') || useStills()) return;
+      if (film.hasAttribute('src') || useStills() || file !== departureFile()) return;
       stagedDeparture = file;
       departureURL = url;
-      loadFilm(film,'departure');
+      if (automatic()) {
+        departureFrames = window.createTakeWindow?.(film,url,181,scheduleDrive,()=>{
+          departureFrames = null;
+          if (!useStills()) loadFilm(film,'departure');
+        });
+      }
+      if (!departureFrames) loadFilm(film,'departure');
     });
     window.APRoad?.warmEntrance();
   }
@@ -158,6 +179,7 @@
     }
   }
   function hasAcceleratedGraphics() {
+    if (requestLive) return typeof WebGL2RenderingContext !== 'undefined';
     // The first live scene upload can stall an integrated GPU for seconds.
     // On touch screens the captured camera also avoids competing with touch input.
     if (matchMedia('(pointer: coarse)').matches) return false;
@@ -175,20 +197,22 @@
   }
   function prepareScene() {
     if (sceneState !== 'idle' || useStills()) return;
-    if (!portrait.hasAttribute('src')) {
-      if (saveData() || /2g|3g/.test(navigator.connection?.effectiveType || '') || !(accelerated ??= hasAcceleratedGraphics())) {
+    if (!sceneFrame.hasAttribute('src')) {
+      if (saveData() || (!requestLive && /2g|3g/.test(navigator.connection?.effectiveType || '')) || !(accelerated ??= hasAcceleratedGraphics())) {
         sceneState = 'recorded';
         return;
       }
-      // The iframe owns the native garage. The opening photograph and recorded
-      // camera run in the parent, so phones never build the hidden canvas scene.
-      portrait.src = portrait.dataset.src + (fullDrive ? '&full-motion' : '');
+      // Only start the full room on a hardware renderer with bandwidth to spare.
+      sceneFrame.src = sceneFrame.dataset.src + (fullDrive ? '&full-motion' : '');
       return;
     }
     if (!bridge) return;
     sceneState = 'loading';
     bridge.prepare().then(() => {
-      if (sceneState === 'loading') sceneState = 'ready';
+      if (sceneState === 'loading') {
+        sceneState = 'ready';
+        if (phase === 'eyes' || phase === 'ignition') bridge.show(-2);
+      }
       scheduleDrive();
     }).catch(() => { sceneState = 'failed'; scheduleDrive(); });
   }
@@ -197,13 +221,13 @@
     sceneVisible = false;
     lastScenePosition = -1;
     bridge?.animatePortrait(false);
-    delete portrait.dataset.scene;
+    delete sceneFrame.dataset.scene;
     delete section.dataset.driving;
     passFilm.style.opacity = '0';
     film.style.opacity = '0';
   }
   const stills = [
-    [.10, 'pass', 'The headlights and front quarter of the parked M4.'],
+    [0, 'pass', 'The headlights and front quarter of the parked M4.'],
     [.30, 'profile', 'The parked M4 in profile.'],
     [.53, 'departure', 'The M4 at the garage shutter, seen from behind.'],
     [.78, 'exit', 'The M4 beyond the raised garage door.']
@@ -226,7 +250,7 @@
     bridge.blend(opacity);
     sceneVisible = true;
     lastScenePosition = u;
-    portrait.dataset.scene = '';
+    sceneFrame.dataset.scene = '';
     passFilm.style.opacity = film.style.opacity = '0';
     still.hidden = true;
   }
@@ -245,12 +269,16 @@
     const smooth = approachFrames.filter(duration => duration <= 48).length;
     return smooth >= Math.ceil(approachFrames.length * .75) && approachFrames.at(-1) < 80;
   }
-  // A wheel notch may move 100+ CSS pixels in one event. Ease only the
-  // camera between those positions, keeping native touch and links immediate.
+  // A wheel notch or a short flick can cover many captured frames in one
+  // event. Ease only the lens. Native page position and direct links stay exact.
   let cameraY = scrollY, wheelUntil = 0, cameraTime = 0;
   window.addEventListener('wheel', event => {
     if (!event.ctrlKey && phase === 'rear' && !useStills() && !document.querySelector('dialog[open]') &&
-        (event.deltaMode || Math.abs(event.deltaY) >= 40)) wheelUntil = performance.now()+165;
+        event.deltaY) wheelUntil = performance.now()+320;
+  },{passive:true});
+  window.addEventListener('touchmove',event=>{
+    if(phase==='rear' && !useStills() && event.touches.length===1 &&
+       !document.querySelector('dialog[open]'))wheelUntil=performance.now()+640;
   },{passive:true});
   function resetCamera() { wheelUntil = 0; cameraY = scrollY; }
   for (const type of ['touchstart','pointerdown','keydown','resize','hashchange']) {
@@ -258,21 +286,25 @@
   }
   window.APDriveRoad = {
     resetCamera,
+    flightAudio:u=>audio?.flight(u),
     cameraPosition(now,request) {
       const delta = scrollY-cameraY;
-      if (now >= wheelUntil || !scrollY || Math.abs(delta) > 540 || Math.abs(delta) < 1) {
+      if (now >= wheelUntil || !scrollY || Math.abs(delta) > 1.12*innerHeight || Math.abs(delta)<.7) {
         cameraY = scrollY;
       } else {
         if (now !== cameraTime) {
-          const dt = now-cameraTime;
-          cameraY += delta * (1-Math.exp(-(dt > 55 || dt < 0 ? 16.67 : dt)/42));
+          const elapsed=now-cameraTime;
+          const dt=elapsed>55||elapsed<0?16.67:elapsed;
+          const travel=delta*(1-Math.exp(-dt/64));
+          const cap=dt*innerHeight*.00294;
+          cameraY+=Math.max(-cap,Math.min(cap,travel));
         }
         request();
       }
       cameraTime = now;
       return cameraY;
     },
-    coastReady:() => portrait.contentDocument?.documentElement.hasAttribute('data-coast-ready') === true,
+    coastReady:() => sceneFrame.contentDocument?.documentElement.hasAttribute('data-coast-ready') === true,
     hasCoastBudget,
     ready:() => sceneState === 'ready' && Boolean(bridge?.roadFrame) && !useStills() && !saveData(),
     show(pose, places) {
@@ -295,7 +327,7 @@
         section.dataset.galleryMode = '';
         stage.inert = true;
         bridge.blend(1);
-        portrait.dataset.scene = '';
+        sceneFrame.dataset.scene = '';
         passFilm.style.opacity = film.style.opacity = '0';
         still.hidden = true;
       }
@@ -312,21 +344,52 @@
       scheduleDrive();
     }
   };
+  let lensWidth=0, lensInset=0, lensFit=1, gateZoom=0, gateRise=0;
+  function fitDeparture() {
+    // The two portrait cameras have the same horizontal lens, but the road
+    // sensor is a little shorter. Match their visible fields at the shutter.
+    const w=stage.clientWidth, h=stage.clientHeight;
+    const visibleWidth=Math.max(w,h*624/1144);
+    gateZoom=tall.matches ? visibleWidth/Math.max(w,h*630/1198)-1 : 0;
+    gateRise=tall.matches ? .06*visibleWidth*(1198/630-1144/624) : 0;
+  }
+  function lineUpShutter(surface) {
+    if (!gateRise && !surface.style.transform) return;
+    const t=clamp((driveProgress-.14)/.65);
+    const ease=t*t*(3-2*t);
+    surface.style.transform=gateRise && ease ?
+      'translateY('+(ease*gateRise)+'px) scale('+(1+ease*gateZoom)+')' : '';
+  }
+  function fitOptics(){
+    fitDeparture();
+    const w=stage.clientWidth;
+    lensWidth=Math.max(w,stage.clientHeight*(tall.matches?630/1198:1.60));
+    lensFit=Math.min(1,w/(.878*lensWidth));
+    lensInset=.25*(w-lensWidth);
+    poster.style.setProperty('--optic-fit',lensFit);
+    frameLens(0);
+  }
+  function frameLens(u){
+    const t=clamp(u*2);
+    const pan=t*t*(3-2*t);
+    passFilm.style.transform='translateX('+(pan*lensInset)+'px) scale('+(lensFit+(1-lensFit)*pan)+')';
+  }
   function paintPass(position, opacity, manual) {
-    // Let the movie decoder play the original camera move at its authored rate.
-    // On devices that block video, animate the same parked camera coordinates.
-    // Start the next decoder only after the current take has buffered.
-    // The live GPU scene still waits until the end of the pass.
-    if (sceneState === 'idle' && accelerated === undefined) warmDrive();
-    if (manual || position > .80) prepareScene();
+    const frame=position*331;
+    // -2 to -1 lights the locked 3D car. The next 272 samples follow
+    // the exact camera coordinates used by driveCamera in the live garage.
+    const u=frame<=60?-2+frame/60:-1+(frame-60)/271;
+    if (sceneState === 'idle') warmDrive();
+    if (manual || position > .8) prepareScene();
+    if (manual && sceneState === 'ready') {
+      nativeFrame(u, opacity);
+      return;
+    }
+    frameLens(u+1);
     if (!manual) {
       still.hidden = true;
       if (passFilm.readyState < 2 || passFilm.seeking) return;
       passFilm.style.opacity = String(opacity);
-      if (opacity === 1) bridge?.animatePortrait(false);
-    } else if (sceneState === 'ready') {
-      still.hidden = true;
-      nativeFrame(position - 1, opacity);
     } else if (manual === 'seek' && Number.isFinite(passFilm.duration)) {
       // Keep the last decoded camera frame visible during the next seek.
       if (passFilm.seeking || passFilm.readyState < 2) return;
@@ -346,6 +409,7 @@
     const camera = window.APDriveRoad.cameraPosition(now,scheduleDrive);
     const covered = window.APRoad?.coversGarage(camera);
     departureCovered = !!covered;
+    if (covered) departureFrames?.rest();
     if (covered && phase === 'rear' && !audio) {
       driveProgress = section.hasAttribute('data-scroll') ? 1 : 0;
       if (!garageSettled) {
@@ -359,7 +423,7 @@
     const box = covered ? null : section.getBoundingClientRect();
     const progress = covered ? 1 : clamp((camera-scrollY-box.top) / Math.max(1, section.offsetHeight - stage.offsetHeight));
     const active = section.hasAttribute('data-scroll');
-    const visible = !covered && canSeePortrait(box, false);
+    const visible = !covered && canSeeGarage(box, false);
     driveProgress = phase === 'rear' && active ? progress : 0;
     const u = driveProgress * 1.60;
     const parked = phase === 'rear' && active && visible && window.scrollY <= 1;
@@ -369,10 +433,13 @@
     if (audio) {
       const road = window.APRoad;
       const along = road?.progress();
-      if (along > 0 && along < road.arrivalProgress && !document.hidden && !document.querySelector('dialog[open]')) {
-        if (lastAudioY !== window.scrollY) audio.drive(soundDistance(), true, road.listeningAt?.(along));
-      } else if (!visible || !active || u <= .48 || along >= road?.arrivalProgress) audio.park(soundDistance());
-      else if (lastAudioY !== window.scrollY) audio.drive(u);
+      if (!active || document.hidden || document.querySelector('dialog[open]')) audio.park(soundDistance());
+      else if (along >= road?.arrivalProgress) {
+        const jump=road.flightProgress();
+        if (jump!=null) audio.flight(jump);
+      } else if (along > 0) {
+        if (lastAudioY !== window.scrollY) audio.drive(1.294545+along*7.5,true,road.listeningAt(along));
+      } else if (visible && (lastAudioY !== window.scrollY || u>0)) audio.drive(u);
     }
     lastAudioY = window.scrollY;
     if (section.hasAttribute('data-gallery-mode') && window.APRoad?.progress() > 0) return;
@@ -384,18 +451,32 @@
       return;
     }
     still.hidden = true;
-    // A deep link can open the issue while the portrait is still unmounted.
+    // Deep links may reach the work before the garage has mounted.
     if (!visible || !poster.querySelector('img[src]') || !eyes.hidden) return;
     section.toggleAttribute('data-driving', progress > 0);
     prepareScene();
+    if (departureFrames && stagedDeparture !== departureFile()) {
+      departureFrames.release();
+      departureFrames = null;
+    }
     if (sceneState === 'ready' && !exhaustFilm.active) {
       nativeFrame(u, 1);
+    } else if (departureFrames?.ready() && departureFrames.seek(Math.round(driveProgress*180)) != null) {
+      lineUpShutter(departureFrames.canvas);
+      departureFrames.canvas.hidden = false;
+      film.style.opacity = passFilm.style.opacity = '0';
     } else if (u === 0 && passFilm.ended) {
-      // Keep the exact final camera frame on screen while the 3D room warms up.
-      passFilm.style.opacity = '1';
-      film.style.opacity = '0';
+      // Stay on the end of the orbit until the first parked frame is decoded.
+      frameLens(1);
+      lineUpShutter(film);
+      passFilm.style.opacity = departureDecoded ? '0' : '1';
+      film.style.opacity = departureDecoded ? '1' : '0';
+      if (departureDecoded) seekDrive();
     } else {
+      departureFrames?.release();
+      departureFrames = null;
       loadFilm(film, 'departure');
+      lineUpShutter(film);
       seekDrive();
       film.style.opacity = departureDecoded ? '1' : '0';
       passFilm.style.opacity = !departureDecoded && passFilm.ended ? '1' : '0';
@@ -412,7 +493,7 @@
     scheduleDrive();
   }
 
-  function canSeePortrait(box = section.getBoundingClientRect(), roadCovers = window.APRoad?.coversGarage()) {
+  function canSeeGarage(box = section.getBoundingClientRect(), roadCovers = window.APRoad?.coversGarage()) {
     return box.bottom > 1 && box.top < innerHeight && !document.hidden &&
       !document.querySelector('dialog[open]') && !roadCovers;
   }
@@ -429,52 +510,53 @@
     });
     else if (posterImage.complete) ready();
   }
-  function mountPortrait() {
-    if (!updateLook) return;
-    updateLook = false;
-    const {wide,tall} = openingPortraitFiles();
-    if (posterImage.getAttribute('src') === wide) return;
-    posterSource.srcset = tall;
-    posterImage.src = wide;
+  function mountPlate() {
+    if (posterImage.hasAttribute('src')) return;
+    posterSource.srcset = ignitionFrames.tall;
+    posterImage.src = ignitionFrames.wide;
     decodePlate();
   }
   posterImage.addEventListener('load', decodePlate);
   posterImage.addEventListener('error', () => {
     ++plateVersion;
-    const failed = posterImage.getAttribute('src');
-    if (failed.startsWith('garage/looks/')) {
-      posterSource.srcset = 'garage/original/cover-portrait.webp';
-      posterImage.src = 'garage/original/cover-wide.webp';
-    } else if (failed === 'garage/original/cover-wide.webp') {
-      // Both photographs are unavailable. Use the opening camera's actual
-      // first frame as the plate, with the same decode gate before the wink.
+    if (posterImage.getAttribute('src') === ignitionFrames.wide) {
       posterSource.srcset = 'garage/art/pass-tall.webp';
       posterImage.src = 'garage/art/pass-wide.webp';
     } else {
       plateReady = true;
-      if (automatic()) skipOpening();
+      if (automatic()) loadFilm(passFilm,'pass');
     }
   });
-  portrait.addEventListener('load', () => {
-    const liveStage = portrait.contentDocument?.getElementById('stage');
+  sceneFrame.addEventListener('load', () => {
+    const liveStage = sceneFrame.contentDocument?.getElementById('stage');
     if (!liveStage) return;
-    bridge = portrait.contentWindow.apGarageDrive;
+    bridge = sceneFrame.contentWindow.apGarageDrive;
     bridge?.animatePortrait(false);
-    portrait.contentWindow.addEventListener('ap-drive-context-lost', () => {
+    if(bridge && automatic()) prepareScene();
+    sceneFrame.contentWindow.addEventListener('ap-drive-context-lost', () => {
       if (sceneVisible) bridge.cover();
       sceneState = 'failed';
       sceneVisible = false;
       window.dispatchEvent(new Event('ap-road-context-lost'));
-      delete portrait.dataset.scene;
+      delete sceneFrame.dataset.scene;
       scheduleDrive();
     });
     scheduleDrive();
   });
-  const playback = createOpeningPlayback({film:passFilm, onPhase:setPhase, paintPass, portraitReady:() => plateReady});
+  function readyToWink() {
+    if (sceneState === 'ready') return true;
+    const waiting = requestLive && (sceneState === 'idle' || sceneState === 'loading') &&
+      performance.now() < waitForSceneUntil;
+    return plateReady && !waiting;
+  }
+  const playback = createOpeningPlayback({film:passFilm, onPhase:setPhase, paintPass, plateReady:readyToWink,
+    nativeReady:() => sceneState==='ready' && !useStills()});
   let wheelQuietUntil = 0, wheelTimer = 0, gatedTouch = false;
   const heldKeys = new Set();
   function setPhase(next) {
     phase = section.dataset.phase = next;
+    if (next !== 'rear' && departureFrames) departureFrames.canvas.hidden = true;
+    if (next === 'rear' && sceneState === 'recorded') window.APRoad?.primeEntrance();
     const locked = automatic() && !useStills();
     if (locked) {
       window.addEventListener('wheel', guardWheel, {passive:false});
@@ -492,17 +574,25 @@
       history.scrollRestoration = 'auto';
     }
     section.toggleAttribute('data-ready', next !== 'eyes');
-    section.toggleAttribute('data-portrait-shot', (next === 'portrait' || next === 'pass') && !useStills());
     if (next === 'eyes') {
       showCover();
       still.hidden = true;
       eyes.hidden = false;
-      mountPortrait();
+      fitOptics();
+      mountPlate();
+      if (!useStills() && (requestLive || !matchMedia('(pointer: coarse)').matches)) {
+        // Only an explicitly requested live pass waits for model compilation.
+        waitForSceneUntil = requestLive ? performance.now()+14500 : 0;
+        setTimeout(() => {
+          if (phase === 'eyes' && (accelerated ??= hasAcceleratedGraphics())) prepareScene();
+        }, 70);
+      }
       if (plateReady && !useStills()) loadFilm(passFilm, 'pass');
-    } else if (next === 'portrait') {
-      mountPortrait();
+    } else if (next === 'ignition') {
+      mountPlate();
+      audio?.ignition();
       warmDrive();
-      setTimeout(() => { if (phase === 'portrait') eyes.hidden = true; }, 540);
+      setTimeout(() => { if (phase === 'ignition') eyes.hidden = true; }, 280);
     } else {
       eyes.hidden = true;
     }
@@ -512,20 +602,9 @@
     playback.stop();
     setPhase(useStills() ? 'stills' : 'rear');
   }
-  function refreshOutfit() {
-    updateLook = true;
-    if (poster.querySelector('img[src]') && canSeePortrait() && !document.hidden) mountPortrait();
-  }
-  window.addEventListener('storage', event => {
-    if (event.key === outfitKey || event.key === null) refreshOutfit();
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && updateLook && poster.querySelector('img[src]') && canSeePortrait()) mountPortrait();
-  });
   window.addEventListener('pageshow', event => {
-    if (event.persisted) refreshOutfit();
     if (automatic() && !useStills()) window.scrollTo(0, 0);
-    else if (!directWork && canSeePortrait()) mountPortrait();
+    else if (!directWork && canSeeGarage()) mountPlate();
     scheduleDrive();
   });
   window.addEventListener('scroll', () => {
@@ -537,7 +616,7 @@
       }
     }
     const covered = window.APRoad?.coversGarage(window.scrollY);
-    if (updateLook && !covered && canSeePortrait(undefined, false)) mountPortrait();
+    if (!covered && canSeeGarage(undefined, false)) mountPlate();
     if (!location.hash && !entryParams.has('open')) {
       const reading = covered && Boolean(history.state?.apReadingIssue) || section.getBoundingClientRect().bottom <= 1;
       if (reading !== Boolean(history.state?.apReadingIssue)) {
@@ -595,7 +674,7 @@
     if (wasQuiet === useStills()) return;
     if (useStills()) skipOpening();
     else if (phase === 'stills') {
-      if (window.scrollY <= 1 && canSeePortrait()) playback.play();
+      if (window.scrollY <= 1 && canSeeGarage()) playback.play();
       else setPhase('rear');
     }
   }
@@ -608,7 +687,7 @@
     audio?.park(soundDistance());
     scheduleDrive();
   }
-  window.addEventListener('resize', resetDriveState);
+  window.addEventListener('resize', () => { if(automatic()) fitOptics(); else fitDeparture(); resetDriveState(); });
   window.addEventListener('pagehide', resetDriveState);
   document.addEventListener('visibilitychange', resetDriveState);
   for (const skip of document.querySelectorAll('.opening-skip,.skip[href="#work"]')) {
@@ -622,6 +701,6 @@
   if (!directWork && !resumeReading) playback.play(useStills());
   else {
     skipOpening();
-    if (!directWork && !resumeReading && canSeePortrait()) mountPortrait();
+    if (!directWork && !resumeReading && canSeeGarage()) mountPlate();
   }
 })();
