@@ -132,7 +132,7 @@
       const playhead = flight.filmed ? cliffFilm?.playhead() : undefined;
       if (Number.isFinite(playhead)) {
         // Let the next captured frame lead the dissolve, even when a phone has to buffer.
-        next = Math.min(next, Math.max(flight.u, playhead + 1000 / (24 * flightDuration)));
+        next = Math.min(next, Math.max(flight.u, playhead + 1000 / (60 * flightDuration)));
       }
       flight.u = next;
     }

@@ -2,8 +2,10 @@
 // The image and the wall links share the capture camera's exact dimensions.
 (() => {
   const media = new URL('garage/art/', document.currentScript.src);
-  const lastFrame = 288, fps = 24;
-  const captures = {tall:{width:576,height:1056},wide:{width:1280,height:800}};
+  // Both films include the endpoint. The emergency atlas is sampled by
+  // normalized distance, independent of the full-resolution film cadence.
+  const fps = 60, lastFrame = 12*fps, lastTile = 96;
+  const captures = {tall:{width:624,height:1144},wide:{width:1440,height:900}};
   window.createRoadPlayback = function createRoadPlayback(stage, schedule) {
     const viewport = stage.querySelector('.road-viewport');
     const video = viewport.querySelector('.road-recording');
@@ -47,14 +49,14 @@
         lastScroll = now;
         lastPosition = p;
       }
-      const error = p*lastFrame - video.currentTime*fps;
+      const error = p*lastFrame/fps - video.currentTime;
       if (blocked || document.hidden || video.readyState < 2 || video.seeking ||
-          speed < .45 || speed > 2 || (!delta && elapsed > 38) || Math.abs(error) > 2 ||
+          speed < .45 || speed > 2 || (!delta && elapsed > 38) || Math.abs(error) > .08 ||
           p >= .99 || (cruising && video.paused)) {
         stopCruise();
         return false;
       }
-      const rate = Math.max(.35, Math.min(2.25, speed + error*.24));
+      const rate = Math.max(.35, Math.min(2.25, speed + error*5.76));
       if (Math.abs(rate - video.playbackRate) > .12) video.playbackRate = rate;
       if (!cruising) {
         cruising = true;
@@ -84,8 +86,8 @@
       // Copy just the current tile without uploading the entire atlas to the GPU.
       context ??= stripView.getContext('2d',{alpha:false,willReadFrequently:true});
       if (!context) { sheetFailed = true; return; }
-      stripView.width = profile === 'tall' ? 192 : 320;
-      stripView.height = profile === 'tall' ? 352 : 200;
+      stripView.width = profile === 'tall' ? 216 : 384;
+      stripView.height = profile === 'tall' ? 396 : 240;
       const image = sheet = new Image();
       image.decoding = 'async';
       image.fetchPriority = 'high';
@@ -206,8 +208,8 @@
           // a 60 Hz screen. Measure across several frames so a steady pan
           // doesn't continually drop back to the fast-swipe sheet.
           const distance = Math.abs(nextFrame-sampledFrame);
-          if (changedAt && elapsed < 240 && distance >= 3 && distance*1000 > 30*elapsed) movingUntil = now+100;
-          if (!changedAt || elapsed >= 100 || distance >= 4) {
+          if (changedAt && elapsed < 240 && distance >= 7 && distance*1000 > 75*elapsed) movingUntil = now+100;
+          if (!changedAt || elapsed >= 100 || distance >= 10) {
             changedAt = now;
             sampledFrame = nextFrame;
           }
@@ -218,19 +220,17 @@
         // Keep the full-quality decoded frame during a short local seek.
         // A slow decoder or a jump across rooms still gets the swipe sheet.
         const localSeek = video.src.startsWith('blob:') && performance.now()-seekStart < 95;
-        if (shown !== null && (cruising || Math.abs(shown-p) < (localSeek ? 24/lastFrame : sheetReady ? 2/lastFrame : .12))) {
+        if (shown !== null && (cruising || Math.abs(shown-p) < (localSeek ? 1/12 : sheetReady ? 5/lastFrame : .12))) {
           return layer('film',shown);
         }
-        // The small sheet samples every third film frame. A slow decoder can
-        // catch up while the visitor still sees the camera follow each scroll.
-        if (sheetReady && (!photographReady || Math.abs(p-stillProgress) > 1.5/lastFrame)) {
-          const next = Math.round(p*lastFrame/3);
+        if (sheetReady && (!photographReady || Math.abs(p-stillProgress) > .5/lastTile)) {
+          const next = Math.round(p*lastTile);
           if (tile !== next) {
             const w = stripView.width, h = stripView.height;
             context.drawImage(sheet,next%10*w,Math.floor(next/10)*h,w,h,0,0,w,h);
             tile = next;
           }
-          return layer('scrub',next*3/lastFrame);
+          return layer('scrub',next/lastTile);
         }
       }
       if (photographReady) {

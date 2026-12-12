@@ -108,9 +108,10 @@
   }
   function seekDrive() {
     if (!Number.isFinite(film.duration) || film.seeking) return;
-    // One seek per distinct 24 fps frame, even on a 120 Hz touch panel.
-    const frame = Math.round(driveProgress * Math.max(0, Math.round(film.duration * 24) - 1));
-    if (Math.round(film.currentTime * 24) !== frame) film.currentTime = frame / 24;
+    // One seek per distinct departure frame, even on a 120 Hz touch panel.
+    const fps = 60;
+    const frame = Math.round(driveProgress * Math.max(0, Math.round(film.duration * fps) - 1));
+    if (Math.round(film.currentTime * fps) !== frame) film.currentTime = frame / fps;
   }
   film.addEventListener('loadedmetadata', seekDrive);
   film.addEventListener('seeked', seekDrive);
@@ -120,9 +121,12 @@
   });
   let stagedDeparture = '', departureURL = '';
   function warmDrive() {
-    if (sceneState !== 'idle' || phase === 'eyes' || document.hidden || useStills() || saveData() ||
+    if (sceneState !== 'idle' || document.hidden || useStills() || saveData() ||
         !automatic() || !window.stageDriveTake || !passFilm.buffered.length ||
         !(passFilm.buffered.end(passFilm.buffered.length - 1) >= passFilm.duration - .1)) return;
+    // Phones always use the filmed garage. Start filling their decoder as
+    // soon as the pass is safe; keep the desktop GPU probe out of the wink.
+    if (phase === 'eyes' && !matchMedia('(pointer: coarse)').matches) return;
     if (accelerated ??= hasAcceleratedGraphics()) return;
     sceneState = 'recorded';
     const file = 'garage/art/departure-' + (tall.matches ? 'tall' : 'wide') + '.mp4';
@@ -328,8 +332,8 @@
       // Keep the last decoded camera frame visible during the next seek.
       if (passFilm.seeking || passFilm.readyState < 2) return;
       still.hidden = true;
-      const at = position * (passFilm.duration - 1 / 24);
-      if (Math.abs(passFilm.currentTime - at) >= 1 / 48) passFilm.currentTime = at;
+      const at = position * (passFilm.duration - 1 / 60);
+      if (Math.abs(passFilm.currentTime - at) >= 1 / 120) passFilm.currentTime = at;
       passFilm.style.opacity = String(opacity);
     } else {
       passFilm.style.opacity = '0';

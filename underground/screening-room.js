@@ -73,7 +73,9 @@
       screen.style.transform = relative.toString();
       // The photographed foreground (including the front seats and window pillars)
       // occludes the projection in exactly the same places as the live renderer.
-      const tile = viewport.dataset.layer === 'stills' ? 289 : Math.round(288 * progress);
+      // Tiles 0–150 match the 60 fps drive past Vantara. Tile 289 is
+      // reserved for the stationary window in the reduced-motion view.
+      const tile = viewport.dataset.layer === 'stills' ? 289 : Math.round(720 * progress);
       screen.style.maskPosition = (100 * (tile % 18) / 17) + '% ' + (100 * Math.floor(tile / 18) / 16) + '%';
     }
     function wantsFilm() {

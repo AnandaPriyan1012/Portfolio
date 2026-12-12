@@ -33,7 +33,7 @@
     let distance=0, cameraX=0, cameraZ=0, carZ=0, eye=1.66, cabin=false;
     let yaw=0, sinYaw=0, cosYaw=1, seatProgress=0, flightProgress=0;
     let carHeight=0, carPitch=0, carRoll=0, air=0, cameraPitch=0;
-    let compact=false, disposed=false;
+    let compact=false, disposed=false, carX=0, heading=0, steering=0;
     function measure(capture) {
       const w=capture?.width ?? canvas.clientWidth, h=capture?.height ?? canvas.clientHeight;
       if (!(w && h)) return false;
@@ -51,7 +51,7 @@
       return (x - cameraX) * sinYaw + (z - cameraZ) * cosYaw;
     }
     function pose() {
-      return {width,height,focal,center,horizon,eye,cameraX,cameraZ,yaw,distance,carX:0,carZ,cabin,seatProgress,
+      return {width,height,focal,center,horizon,eye,cameraX,cameraZ,yaw,distance,carX,heading,steering,carZ,cabin,seatProgress,
         flightProgress,carHeight,carPitch,carRoll,air,cameraPitch};
     }
     function project(x, y, z) {
@@ -163,12 +163,22 @@
       horizon+=(height*((compact?.43:.485)+.055*falling)-horizon)*swing;
       focal*=1+.09*swing;
     }
+    // The lane bends a few centimetres between shopfronts. Derive steering
+    // from path curvature, independently of the passenger's side glances.
+    function lane(z) {
+      return .16*Math.cos((z-18.35)*Math.PI/15)*smooth(5,18,z)*(1-smooth(114,131,z));
+    }
     function position(value = 0, seat = 0, flight = 0, capture) {
       if (disposed || !measure(capture)) return false;
       distance = clamp(Number(value) || 0) * routeLength;
       seatProgress=clamp(Number(seat)||0);
       flightProgress=distance===routeLength?clamp(Number(flight)||0):0;
       carHeight=carPitch=carRoll=air=cameraPitch=0;
+      carX=lane(distance);
+      const back=lane(distance-.5),ahead=lane(distance+.5),slope=ahead-back;
+      heading=Math.atan(slope);
+      const curvature=4*(ahead+back-2*carX)/Math.pow(1+slope*slope,1.5);
+      steering=14.5*Math.atan(2.86*curvature);
       // Cut on the first concrete pier from the garage tracking shot to an eye
       // inside the M4. The shoulder turns toward each room while the car passes.
       const stage = (distance+gazeLead-firstWork)/interval;
@@ -191,6 +201,12 @@
         focal=Math.min(height*.82,width*(compact?1.04:.64));
         center=width*.5;
         horizon=height*(compact?.53:.54);
+        const forward=1-smooth(.02,.86,glance);
+        cameraX+=(carX-(compact?.36:.25))*forward;
+        yaw+=heading*forward;
+        eye+=forward*(.035+.003*Math.sin(distance*1.4));
+        horizon-=height*forward*(compact?.095:.046);
+        carRoll=curvature*.68;
       }else if(shot==='street'){
         // Pick the M4 up on the far side of the last pier and let it lead
         // the eye out. The lens holds its focal length across the threshold.

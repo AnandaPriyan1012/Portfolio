@@ -2,7 +2,7 @@
 // uses its own media clock so a slow frame cannot cut the shot short.
 function createOpeningPlayback({film, onPhase, paintPass, portraitReady}) {
   const portraitHold = 1370;
-  const passDuration = 4542;
+  const passDuration = 272 * 1000 / 60;
   // A slow paint may cross an entire pose. Still show both open lamps,
   // the closed right lamp, and the reopened pair before leaving the canvas.
   const lampPoses = [.37, .61, .90];

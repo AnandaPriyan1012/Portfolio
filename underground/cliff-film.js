@@ -111,7 +111,7 @@
       if (video.requestVideoFrameCallback) next.token = video.requestVideoFrameCallback(wakeFrame);
       // A stalled decoder may have no frame to deliver. Recheck playback and
       // the contact controls until frames resume, including on older players.
-      next.timer = setTimeout(wakeFrame,next.token === undefined ? 1000/24 : 180);
+      next.timer = setTimeout(wakeFrame,next.token === undefined ? 1000/60 : 180);
     }
     function surface(name) {
       if (current.surface === name) return;
@@ -144,7 +144,7 @@
       }
       if (!video || video.readyState < 2 || current.failed) return;
       const target = progress * duration;
-      const tolerance = stopped ? .5/24 : .32;
+      const tolerance = stopped ? .5/60 : .32;
       if (!video.seeking && Math.abs(video.currentTime - target) > tolerance) video.currentTime = target;
       if (!stopped) play();
       if (!video.seeking) surface('film');
