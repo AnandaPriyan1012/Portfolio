@@ -490,7 +490,7 @@
       if (board.getAttribute('aria-hidden') !== String(!near)) board.setAttribute('aria-hidden', String(!near));
       board.toggleAttribute('data-near', near);
       if (!visible) continue;
-      board.style.width = s.width.toFixed(2) + 'px';
+      if (!board.style.width) board.style.width = s.width + 'px';
       board.style.zIndex = String(100 - Math.min(99, Math.round(s.depth)));
       board.style.opacity = String(s.opacity);
       board.style.transform = s.transform;

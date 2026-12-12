@@ -7,6 +7,7 @@ html[data-opening-lock] .drive-frame{touch-action:pinch-zoom}
 .drive-intro[data-stills]{height:330vh;height:330svh}
 .drive-frame{position:sticky;top:0;isolation:isolate;overflow:hidden}
 .road-enabled #drive{z-index:1}
+.road-enabled .drive-intro[data-pin-lens] .drive-frame{position:fixed;inset:0;width:100%}
 /* Garage strip lights cross the navigation as the camera turns. */
 .drive-intro:not([data-gallery-mode]) .drive-frame::after{
   content:"";position:absolute;inset:0 0 auto;height:calc(96px + env(safe-area-inset-top));

@@ -132,7 +132,7 @@
   const departureFile = () => 'garage/art/departure-' + (tall.matches ? 'tall' : 'wide') + '.mp4';
   function warmDrive() {
     if (sceneState !== 'idle' || document.hidden || useStills() || saveData() ||
-        !automatic() || !window.stageDriveTake) return;
+        !automatic() || !window.stageDriveTake || !window.APRoad) return;
     // Some WebKit players report HAVE_ENOUGH_DATA with no buffered ranges.
     // Do not make the first swipe pay for both films in that case.
     const ranges = passFilm.buffered;
@@ -140,23 +140,26 @@
     if (!buffered && passFilm.readyState < HTMLMediaElement.HAVE_ENOUGH_DATA) return;
     // Fill the touch decoder as soon as the pass is safe. Avoid competing
     // with the wink on devices which are preparing the real-time camera.
-    if (phase === 'eyes' && !matchMedia('(pointer: coarse)').matches) return;
+    if (phase === 'eyes' && accelerated == null && !matchMedia('(pointer: coarse)').matches) return;
     if (accelerated ??= hasAcceleratedGraphics()) return;
     sceneState = 'recorded';
+    stageDeparture();
+    window.APRoad.warmEntrance();
+  }
+  function stageDeparture() {
     const file = departureFile();
-    window.stageDriveTake(file).then(url => {
-      if (film.hasAttribute('src') || useStills() || file !== departureFile()) return;
-      stagedDeparture = file;
-      departureURL = url;
-      if (automatic()) {
-        departureFrames = window.createTakeWindow?.(film,url,181,scheduleDrive,()=>{
-          departureFrames = null;
-          if (!useStills()) loadFilm(film,'departure');
-        });
-      }
-      if (!departureFrames) loadFilm(film,'departure');
+    stagedDeparture = file;
+    departureURL = '';
+    departureFrames = window.createTakeWindow?.(film,file,181,scheduleDrive,data=>{
+      departureFrames = null;
+      departureURL = window.reuseDriveTake(file,data);
+      if (!useStills()) loadFilm(film,'departure');
     });
-    window.APRoad?.warmEntrance();
+    if (!departureFrames) window.stageDriveTake(file).then(url => {
+      if (film.hasAttribute('src') || useStills() || file !== departureFile()) return;
+      departureURL = url;
+      loadFilm(film,'departure');
+    });
   }
   let accelerated;
   passFilm.addEventListener('canplaythrough', warmDrive);
@@ -169,7 +172,7 @@
   });
   function loadFilm(video, shot) {
     const source = 'garage/art/' + shot + '-' + (tall.matches ? 'tall' : 'wide');
-    const src = source+'.mp4' === stagedDeparture ? departureURL : source+'.mp4';
+    const src = departureURL && source+'.mp4' === stagedDeparture ? departureURL : source+'.mp4';
     if (video.getAttribute('src') !== src) {
       if (video === film) departureDecoded = false;
       video.poster = source + '.webp';
@@ -271,7 +274,7 @@
   }
   // A wheel notch or a short flick can cover many captured frames in one
   // event. Ease only the lens. Native page position and direct links stay exact.
-  let cameraY = scrollY, wheelUntil = 0, cameraTime = 0;
+  let cameraY = scrollY, wheelUntil = 0, cameraTime = 0, following = false;
   window.addEventListener('wheel', event => {
     if (!event.ctrlKey && phase === 'rear' && !useStills() && !document.querySelector('dialog[open]') &&
         event.deltaY) wheelUntil = performance.now()+320;
@@ -280,27 +283,45 @@
     if(phase==='rear' && !useStills() && event.touches.length===1 &&
        !document.querySelector('dialog[open]'))wheelUntil=performance.now()+640;
   },{passive:true});
-  function resetCamera() { wheelUntil = 0; cameraY = scrollY; }
-  for (const type of ['touchstart','pointerdown','keydown','resize','hashchange']) {
+  function resetCamera() {
+    wheelUntil = cameraTime = 0;
+    following = false;
+    cameraY = scrollY;
+    section.removeAttribute('data-pin-lens');
+  }
+  // A second finger stroke often begins before the preceding flick settles.
+  // Keep the lens continuous across strokes. Navigation remains immediate.
+  for (const type of ['keydown','resize','hashchange','visibilitychange']) {
     window.addEventListener(type, resetCamera, {passive:true});
   }
+  window.addEventListener('pointerdown',event=>{
+    if (event.pointerType !== 'touch') resetCamera();
+  },{passive:true});
   window.APDriveRoad = {
     resetCamera,
     flightAudio:u=>audio?.flight(u),
     cameraPosition(now,request) {
-      const delta = scrollY-cameraY;
-      if (now >= wheelUntil || !scrollY || Math.abs(delta) > 1.12*innerHeight || Math.abs(delta)<.7) {
-        cameraY = scrollY;
+      const y = Math.max(0,scrollY), delta = y-cameraY;
+      if ((!following && now >= wheelUntil) || Math.abs(delta)<.45) {
+        cameraY = y;
+        following = false;
       } else {
+        following = true;
         if (now !== cameraTime) {
           const elapsed=now-cameraTime;
           const dt=elapsed>55||elapsed<0?16.67:elapsed;
-          const travel=delta*(1-Math.exp(-dt/64));
-          const cap=dt*innerHeight*.00294;
+          const travel=delta*(1-Math.exp(-dt/59));
+          // Catch a fast trackpad flick progressively. A hard cut above one
+          // viewport used to skip the entire window move on a large notch.
+          const jump=Math.max(0,Math.abs(delta)/innerHeight-.25);
+          const cap=dt*innerHeight*(.00294+Math.min(.0036,jump*.00275));
           cameraY+=Math.max(-cap,Math.min(cap,travel));
         }
         request();
       }
+      // Native scroll can leave the sticky runway before the lens reaches
+      // the shutter. Keep its picture pinned until the street takes over.
+      section.toggleAttribute('data-pin-lens',following && y>1.8*innerHeight && cameraY<1.82*innerHeight);
       cameraTime = now;
       return cameraY;
     },
@@ -426,7 +447,7 @@
     const visible = !covered && canSeeGarage(box, false);
     driveProgress = phase === 'rear' && active ? progress : 0;
     const u = driveProgress * 1.60;
-    const parked = phase === 'rear' && active && visible && window.scrollY <= 1;
+    const parked = phase === 'rear' && active && visible && camera <= 1 && window.scrollY <= 1;
     rev.setAvailable(parked);
     replay.hidden = !parked;
     driveCue.hidden = !parked;
@@ -457,7 +478,7 @@
     prepareScene();
     if (departureFrames && stagedDeparture !== departureFile()) {
       departureFrames.release();
-      departureFrames = null;
+      stageDeparture();
     }
     if (sceneState === 'ready' && !exhaustFilm.active) {
       nativeFrame(u, 1);
@@ -465,7 +486,7 @@
       lineUpShutter(departureFrames.canvas);
       departureFrames.canvas.hidden = false;
       film.style.opacity = passFilm.style.opacity = '0';
-    } else if (u === 0 && passFilm.ended) {
+    } else if ((u === 0 || departureFrames) && passFilm.ended) {
       // Stay on the end of the orbit until the first parked frame is decoded.
       frameLens(1);
       lineUpShutter(film);
@@ -503,7 +524,6 @@
     const ready = () => {
       if (version !== plateVersion || !posterImage.naturalWidth) return;
       plateReady = true;
-      if (phase === 'eyes' && !useStills()) loadFilm(passFilm, 'pass');
     };
     if (posterImage.decode) posterImage.decode().then(ready, () => {
       if (posterImage.complete) ready();
@@ -584,10 +604,12 @@
         // Only an explicitly requested live pass waits for model compilation.
         waitForSceneUntil = requestLive ? performance.now()+14500 : 0;
         setTimeout(() => {
-          if (phase === 'eyes' && (accelerated ??= hasAcceleratedGraphics())) prepareScene();
+          if (phase !== 'eyes') return;
+          if (accelerated ??= hasAcceleratedGraphics()) prepareScene();
+          else warmDrive();
         }, 70);
       }
-      if (plateReady && !useStills()) loadFilm(passFilm, 'pass');
+      if (!useStills()) loadFilm(passFilm, 'pass');
     } else if (next === 'ignition') {
       mountPlate();
       audio?.ignition();

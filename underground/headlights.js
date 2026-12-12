@@ -81,7 +81,9 @@ function createHeadlightScreen() {
   const canvas = document.getElementById('openingEyes');
   const ctx = canvas.getContext('2d', {alpha:false});
   if (!ctx || typeof Path2D === 'undefined') return null;
-  const lamp = createLampTemplate();
+  // Precomputed losslessly from createLampTemplate(). Keep the drawing path
+  // for a cold replay, missing assets and the standalone garage.
+  const lamp = window.apLamp?.naturalWidth === 800 ? window.apLamp : createLampTemplate();
   const emblem = document.getElementById('apMonogram').content.querySelector('svg');
   const logo = document.createElement('canvas');
   const view = emblem.viewBox.baseVal;

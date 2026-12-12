@@ -31,6 +31,12 @@
     (() => {
       const nav = performance.getEntriesByType('navigation')[0]?.type;
       if (!opensDrive || nav === 'back_forward') return;
+      // The matrix only needs the luminance samples of a single lamp.
+      // Decode the exact stencil before the first animation callback.
+      const lamp = window.apLamp = new Image();
+      lamp.fetchPriority = 'high';
+      lamp.src = 'assets/m4-lamp-stencil.webp';
+      lamp.decode?.().catch(() => {});
       const files = ignitionFrames;
       const preload = document.createElement('link');
       preload.rel = 'preload';
@@ -42,9 +48,16 @@
   </script>
   <link rel="icon" href="assets/ap.svg">
   <link rel="preload" href="assets/HingeDisplay.otf" as="font" type="font/otf" crossorigin>
+  <link rel="preload" href="assets/Absans-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="garage/original/drive-sound.js" fetchpriority="low">
   <link rel="stylesheet" href="work.css">
   <link rel="stylesheet" href="drive-opening.css">
+  <script src="headlights.js" defer fetchpriority="high"></script>
+  <script src="opening-playback.js" defer fetchpriority="high"></script>
+  <script src="parked-rev.js" defer></script>
+  <script src="exhaust-film.js" defer></script>
+  <script src="camera-buffer.js" defer></script>
+  <script src="drive-opening.js" defer fetchpriority="high"></script>
   <link rel="stylesheet" href="project-studies.css">
   <link rel="stylesheet" href="film-programme.css">
   <link rel="stylesheet" href="case-edition.css">
@@ -54,12 +67,6 @@
   <script src="type-label.js" defer></script>
   <script src="work.js" defer></script>
   <script src="edition-print.js" defer></script>
-  <script src="headlights.js" defer></script>
-  <script src="opening-playback.js" defer></script>
-  <script src="parked-rev.js" defer></script>
-  <script src="exhaust-film.js" defer></script>
-  <script src="camera-buffer.js" defer></script>
-  <script src="drive-opening.js" defer></script>
   <link rel="stylesheet" href="night-drive.css">
   <link rel="stylesheet" href="screening-room.css">
   <script src="gallery-road.js" defer></script>

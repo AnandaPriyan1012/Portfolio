@@ -12,6 +12,7 @@
     const screen = document.createElement('div');
     screen.className = 'screening-aperture';
     const viewport = board.closest('.road-viewport');
+    const stage = board.closest('.gallery-stage');
     const video = document.createElement('video');
     video.id = 'vantara-wall-film';
     video.playsInline = true;
@@ -81,7 +82,7 @@
         return;
       }
       if (!screen.hasAttribute('data-filmed')) screen.setAttribute('data-filmed', '');
-      screen.style.width = projection.width + 'px';
+      if (!screen.style.width) screen.style.width = projection.width + 'px';
       const relative = new DOMMatrix(entrance.transform).inverse().multiply(new DOMMatrix(projection.transform));
       screen.style.transform = relative.toString();
       // The photographed foreground (including the front seats and window pillars)
@@ -180,7 +181,7 @@
       const now = performance.now();
       // The recorded wall has baked lighting. Both live spill surfaces are
       // hidden in this mode, so avoid a synchronous video-to-CPU readback.
-      if (viewport?.dataset.layer || !sampleEnabled || !nearby || motion.matches || video.paused || video.readyState < 2 ||
+      if (viewport?.dataset.layer || stage?.hasAttribute('data-native') || !sampleEnabled || !nearby || motion.matches || video.paused || video.readyState < 2 ||
           now - lastLightSample < 390 || !screen.hasAttribute('data-projecting')) return;
       lastLightSample = now;
       try {
@@ -221,7 +222,7 @@
       nearby = nextNear;
       focused = nextFocus;
       visible = nextVisible;
-      if (visible && !viewport?.dataset.layer) mountFacade();
+      if (visible && !viewport?.dataset.layer && !stage?.hasAttribute('data-native')) mountFacade();
       sync();
     }
     return {

@@ -85,7 +85,9 @@
       const placeDepth = cameraDepth(x,z), firstDepth = cameraDepth(x,start);
       const p = project(x,(sill+top)/2,z);
       const corners = [project(x,top,start),project(x,top,end),project(x,sill,end),project(x,sill,start)];
-      const cssWidth = Math.max(1,span * focal / Math.max(2,placeDepth));
+      // Keep the layout plane fixed (1392 × 800 or 1392 × 783). The
+      // perspective matrix alone scales the hit area and the projection.
+      const cssWidth = 1392;
       // A horizontal artwork pixel moves along the street. A vertical pixel moves down the wall.
       // CSS perspective divides by the same optical depth as the camera projecting the M4.
       const du = -side * span / cssWidth / Math.max(.08,firstDepth);

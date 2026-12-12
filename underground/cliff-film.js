@@ -45,6 +45,13 @@
   // memory so reverse gestures don't open a series of remote range requests.
   // Keep the original HTTP path on players that cannot decode blob URLs.
   const takes = new Map();
+  window.reuseDriveTake = function(url,data) {
+    const address = new URL(url,document.baseURI).href;
+    if (!data) return address;
+    const objectURL = URL.createObjectURL(new Blob([data],{type:'video/mp4'}));
+    takes.set(address,Promise.resolve(objectURL));
+    return objectURL;
+  };
   window.stageDriveTake = function(url) {
     const address = new URL(url,document.baseURI).href;
     if (takes.has(address)) return takes.get(address);

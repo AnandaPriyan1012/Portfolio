@@ -652,6 +652,15 @@ html.garage-room #lookPreview #stage {visibility:visible}
 #room-failure[hidden] {display:none}
 </style>
 <script>const garageQuery = new URLSearchParams(location.search);
+// The embedded camera starts on the actual model. Leave the portrait plates
+// and wardrobe to the standalone garage, where visitors can try on a look.
+const embeddedNative = !!window.frameElement && garageQuery.has('cinematic') && garageQuery.has('native');
+if(embeddedNative){
+  const model=document.createElement('link');
+  model.rel='preload';model.as='fetch';model.crossOrigin='anonymous';
+  model.href='art/m4.glb';model.fetchPriority='low';
+  document.head.append(model);
+}
 document.documentElement.classList.add(garageQuery.has('cinematic') ? 'garage-cinematic' : garageQuery.has('cover') ? 'garage-cover-only' : 'garage-room');</script>
 <link rel="stylesheet" href="portrait-motion.css">
 </head>
@@ -666,7 +675,7 @@ document.documentElement.classList.add(garageQuery.has('cinematic') ? 'garage-ci
   <button id="eyeSkip" type="button" aria-label="Skip headlight intro"><span>Skip intro ↗</span></button>
   <div id="world" aria-hidden="true">
     <div id="plate">
-      <img id="scene" alt="" src="original/garage.webp" draggable="false">
+      <img id="scene" alt="" draggable="false">
       <canvas id="kit"></canvas>
       <div id="ceiling"></div>
       <div id="lights"></div>
@@ -917,11 +926,13 @@ const clamp=(a,min=0,max=1)=>Math.min(max,Math.max(min,a));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
 const ramp=(a,b,t)=>smooth((t-a)/(b-a));
-const desktopAsset=scene.src;
+const desktopAsset="original/garage.webp";
 const eyes=$('openingEyes'),skipEyes=$('eyeSkip');
 const desktop=new Image(),phone=new Image();
-desktop.src=desktopAsset;phone.src=phoneAsset;
-$('garageStill').src=desktopAsset;
+if(!embeddedNative){
+  scene.src=desktop.src=desktopAsset;phone.src=phoneAsset;
+  $('garageStill').src=desktopAsset;
+}
 let W,H,dpr,portrait,box,lamps,frameId=0,stillTimer=0,started=0,progress=0,ready=false;
 let photoMode=false,zoom=1,panX=0,panY=0,headlights=true;
 let lightCanvas,blackoutCanvas,baseArt,plateBox,activeLampMode;
@@ -1015,12 +1026,12 @@ function loadOutfit(){
   return {index:-1,colour:2};
 }
 let outfit=loadOutfit(),wardrobeReady=false,renderedLook='';
-const studio=['original/bay.webp','original/bay-mobile.webp','original/wardrobe.webp','original/sweatshirts.webp'].map(src=>{
+const studio=embeddedNative?[]:['original/bay.webp','original/bay-mobile.webp','original/wardrobe.webp','original/sweatshirts.webp'].map(src=>{
   const img=new Image();img.src=src;return img;
 });
 const kit=$('kit'),cutout=$('cutout');
 const dressed=()=>wardrobeReady&&outfit.index!==-1;
-const wardrobeLoad=Promise.all(studio.map(img=>img.decode())).then(()=>{wardrobeReady=true}).catch(()=>{});
+const wardrobeLoad=embeddedNative?null:Promise.all(studio.map(img=>img.decode())).then(()=>{wardrobeReady=true}).catch(()=>{});
 function wear(index,colour){
   if(index===outfit.index&&colour===outfit.colour)return;
   outfit={index,colour};
@@ -1271,7 +1282,7 @@ $('progress').onblur=()=>stage.classList.remove('scrubbing');
 $('beam').onclick=()=>{finish();toggleLights()};
 reduced.addEventListener('change',()=>{if(reduced.matches)finish()});
 window.addEventListener('resize',()=>{if(ready)arrange()});
-Promise.all([logo.decode(),desktop.decode(),phone.decode(),wardrobeLoad,document.fonts.ready]).then(()=>{
+if(!embeddedNative)Promise.all([logo.decode(),desktop.decode(),phone.decode(),wardrobeLoad,document.fonts.ready]).then(()=>{
   const skipped=progress===1;
   ready=true;arrange();
   if(skipped||document.querySelector('dialog[open]'))finish();
@@ -1598,6 +1609,14 @@ if(location.hash||new URL(location.href).searchParams.has('open'))showWorkRoute(
 </script>
 <script id="m4file" type="application/octet-stream" data-url="art/m4.glb"></script>
 <script src="cinematic-fallback.js"></script><script src="entry.js"></script>
-<script src="portrait-water.js"></script><script src="portrait-light.js"></script><script src="portrait-figure.js"></script><script src="portrait-paint.js"></script><script src="portrait-motion.js"></script>
+<script>
+if(!embeddedNative && garageQuery.has('cinematic')){
+  for(const src of ['portrait-water.js','portrait-light.js','portrait-figure.js','portrait-paint.js','portrait-motion.js']){
+    const script=document.createElement('script');
+    script.async=false;script.src=src;
+    document.head.append(script);
+  }
+}
+</script>
 </body>
 </html>

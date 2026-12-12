@@ -175,6 +175,7 @@
       const {width:filmW,height:filmH} = captures[next];
       gateShift = Math.min(0,w-h*filmW/filmH)*.25;
       if (profile !== next) {
+        const restart = Boolean(frameWindow);
         discardVideo();
         clearSheet();
         profile = next;
@@ -182,6 +183,9 @@
         delete viewport.dataset.layer;
         still = null;
         photograph.style.removeProperty('background-image');
+        // Keep the same decoder strategy when the screen turns. Only the
+        // old orientation's samples and pending request belong to that view.
+        if (restart) startWindow();
       }
       viewport.dataset.capture = profile;
       viewport.style.width = filmW + 'px';
@@ -252,15 +256,25 @@
     });
     function display(p, stillIndex, stillProgress, lowMotion, arrived = false) {
       p=timeAt(p);
-      if (frameWindow) {
-        const at = !lowMotion && frameWindow.ready() ? frameWindow.seek(Math.round(p*lastFrame)) : null;
+      if (frameWindow && !lowMotion) {
+        const frame = Math.round(p*lastFrame);
+        const at = frameWindow.available(frame) ? frameWindow.seek(frame) : null;
         if (at != null) {
           if (arrived) frameWindow.rest();
           shown = at/lastFrame;
           return layer('film',shown);
         }
-        // Reaching the road before the cache is warm must never delay entry.
-        frameWindow?.release();
+        // A very fast flick can outrun the stream. Keep the same transfer
+        // alive while the atlas covers the missing part of the drive.
+        if (frameWindow) {
+          prepareSheet();
+          if (sheetReady) return showTile(p);
+          if (!sheetFailed) return shown == null ? null : layer('film',shown);
+          frameWindow.release();
+          frameWindow = null;
+        }
+      } else if (frameWindow) {
+        frameWindow.release();
         frameWindow = null;
       }
       // A seekable local film already includes every stop. Allocate the
@@ -310,12 +324,7 @@
           return layer('film',shown);
         }
         if (sheetReady && (!photographReady || Math.abs(p-timeAt(stillProgress)) > .5/lastTile)) {
-          const next = Math.round(p*lastTile);
-          if (tile !== next) {
-            stripView.style.backgroundPosition=(next%10*100/9)+'% '+(Math.floor(next/10)*100/9)+'%';
-            tile = next;
-          }
-          return layer('scrub',next/lastTile);
+          return showTile(p);
         }
       }
       if (photographReady) {
@@ -328,25 +337,40 @@
       delete viewport.dataset.layer;
       return null;
     }
+    function showTile(p) {
+      const next = Math.round(p*lastTile);
+      if (tile !== next) {
+        stripView.style.backgroundPosition=(next%10*100/9)+'% '+(Math.floor(next/10)*100/9)+'%';
+        tile = next;
+      }
+      return layer('scrub',next/lastTile);
+    }
     function unavailable(lowMotion) {
       return Boolean((lowMotion || failed && sheetFailed) && still?.complete && !still.naturalWidth);
     }
     // Fetch while the opening is playing. The first scroll should never
     // need to start a range request or draw the atlas behind the garage.
+    function startWindow() {
+      stagedProfile = profile;
+      stagedURL = '';
+      frameWindow = window.createTakeWindow?.(video,source(),lastFrame+1,schedule,data=>{
+        frameWindow = null;
+        shown = null;
+        stagedURL = window.reuseDriveTake(source(),data);
+        loadRoad();
+      });
+    }
     function warmEntrance(width,height) {
       sizeForCapture(width,height);
-      const name = stagedProfile = profile;
-      stagedURL = '';
+      if (frameWindow || video.hasAttribute('src')) return;
+      startWindow();
+      if (frameWindow) return;
+      const name = profile;
       window.stageDriveTake(source()).then(url => {
         if (profile !== name || stagedProfile !== name) return;
         stagedURL = url;
         if (!video.hasAttribute('src') && !requested) {
-          frameWindow = window.createTakeWindow?.(video,url,lastFrame+1,schedule,()=>{
-            frameWindow = null;
-            shown = null;
-            loadRoad();
-          });
-          if (!frameWindow) loadRoad();
+          loadRoad();
         }
         if (!url.startsWith('blob:')) prepareSheet();
       });
