@@ -45,7 +45,7 @@
   height: auto;
   aspect-ratio: 16 / 9;
   transform-origin: 0 0;
-  mask-size: 1800% 1700%;
+  mask-size: 800% 800%;
   mask-repeat: no-repeat;
   box-shadow: none;
 }

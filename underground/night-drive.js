@@ -37,6 +37,7 @@
   const folio = document.getElementById('road-folio');
   const category = document.getElementById('road-category');
   const meter = stage.querySelector('.road-meter i');
+  const controls = [stage.querySelector('.road-header'),caption,meter.parentElement];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = value => Math.max(0, Math.min(1, value));
   let road, frame = 0, current = -1, stops = [], lastHash = '', staticView = false;
@@ -47,7 +48,7 @@
   const contactDissolve = 1400;
   let cliffFilm, filmSetup, filmRequest, filmStatus, flight, skipArrival = false;
   let lastDusk = '';
-  let seat = null, warming = 0, warmed = false;
+  let seat = null, warming = 0, warmed = false, warmPosition;
   const seatHash = '#cinema-seat';
 
   function viewportSize() {
@@ -184,7 +185,9 @@
     const entry = seat;
     if (!linked) history.pushState({apSeat:true}, '', seatHash);
     stage.dataset.cinemaSeat = 'entering';
-    seatPlayer.enter();
+    // Move the projector on the user gesture, before starting the unmuted film.
+    if (medium !== 'native') seatFilm.admit();
+    seatPlayer.enter(linked);
     if (medium !== 'native') prepareSeatFilm(entry);
     schedule();
     return true;
@@ -245,6 +248,7 @@
         medium = 'recorded';
         window.APDriveRoad.leave();
         delete stage.dataset.native;
+        seatFilm.admit();
         prepareSeatFilm(seat);
         return;
       }
@@ -269,11 +273,6 @@
     if (!enterSeat(target === cinemaBoard ? open : target)) return;
     event.preventDefault();
     event.stopPropagation();
-  });
-  cinemaBoard.addEventListener('click', () => {
-    const film = cinemaBoard.querySelector('video');
-    if (film?.readyState >= 2) cinemaBoard.dataset.filmStart = Math.floor(film.currentTime);
-    else delete cinemaBoard.dataset.filmStart;
   });
 
   // The dissolve takes place while the garage camera is still pinned in its doorway.
@@ -313,6 +312,7 @@
     delete stage.dataset.native;
     delete stage.dataset.loading;
     stage.removeAttribute('style');
+    controls.forEach(control => control.style.removeProperty('opacity'));
     window.APDriveRoad?.leave();
     playback.release();
     boards.forEach(board => {
@@ -333,6 +333,7 @@
       // The stable caption is the corresponding link in keyboard order.
       boards.forEach(board => { board.tabIndex = -1; });
       road.position(0);
+      setCaption(0);
     }
     if (road) {
       const layout = bounds();
@@ -362,7 +363,7 @@
     const camera = window.APDriveRoad?.cameraPosition(now,schedule) ?? scrollY;
     const fade = stageOpacity(layout,camera);
     const p = clamp((camera - start) / span);
-    const isStill = openingMode === 'stills' || (!fullDrive && (reduced.matches || lowData.matches || Boolean(navigator.connection?.saveData)));
+    const isStill = !fullDrive && (reduced.matches || lowData.matches || Boolean(navigator.connection?.saveData));
     const quietFlight = isStill && location.hash !== '#finale';
     const arrived = p >= arrivalProgress;
     visibleRoutePosition = fade >= .96 ? p : undefined;
@@ -418,12 +419,23 @@
     // Start the coast while four stops remain on the recorded route.
     const warmFlight = native ? p > .85 && !window.APDriveRoad.hasCoastBudget() : p >= stops[stops.length - 4];
     if (warmFlight && !arrived) prepareFlight(quietFlight);
+    // Decode the seat flight only if the visitor stops at Vantara. Tapping
+    // the wall still starts preparation immediately via enterSeat().
     const warmSeat = !native && index===1 && fade>=.96 && !warmed && !isStill;
-    if (warmSeat && !warming && seatPlayer) warming = setTimeout(() => {
+    if (warming && (!warmSeat || warmPosition !== scrollY)) {
+      clearTimeout(warming);
       warming = 0;
-      if (!seat) { warmed = true; prepareProjector()?.prepare(); }
-    }, 420);
-    if (!warmSeat && warming) { clearTimeout(warming); warming=0; }
+    }
+    if (warmSeat && !warming && seatPlayer) {
+      warmPosition = scrollY;
+      warming = setTimeout(() => {
+        warming = 0;
+        if (!seat && !document.hidden && scrollY === warmPosition && current === 1) {
+          warmed = true;
+          prepareProjector()?.prepare();
+        }
+      }, 420);
+    }
     // A video seek can span several scroll events. Keep the hit areas and
     // Vantara screen on the actual displayed frame until a new one arrives.
     const key = native || displayed == null ? '' :
@@ -466,9 +478,10 @@
     lastFade = fade;
     stage.style.visibility = fade > 0 ? 'visible' : 'hidden';
     stage.style.opacity = fade > 0 ? '1' : '0';
-    stage.style.setProperty('--route-ui',String(fade * fade * (3 - 2 * fade)));
+    const opacity = String(fade * fade * (3 - 2 * fade));
+    for (const control of controls) control.style.opacity = opacity;
     stage.style.pointerEvents = fade >= .96 ? 'auto' : 'none';
-    stage.inert = fade < .96;
+    if (stage.inert !== (fade < .96)) stage.inert = fade < .96;
   }
   function jumpTo(index) {
     prepare();
@@ -532,8 +545,9 @@
       if (medium || staticView || progress() > 0) return;
       const {width,height} = viewportSize();
       playback.warmEntrance(width,height);
+      cinema?.primeMask(width / height < .87 ? 'tall' : 'wide');
     },
-    coversGarage:position => !staticView && stageOpacity(bounds(), position) >= 1,
+    coversGarage:(position = scrollY) => !staticView && position > bounds().start,
     progress:() => staticView ? undefined : progress(),
     listeningAt:p => road?.listeningAt(p) ?? 'garage',
     restore(value) {
@@ -543,6 +557,7 @@
     }
   };
   document.documentElement.classList.add('road-enabled');
+  arrival.hidden = true;
   window.addEventListener('scroll', schedule, {passive:true});
   window.addEventListener('popstate', () => { if (seat && location.hash !== seatHash) startReturn(); });
   window.addEventListener('ap-road-context-lost', schedule);

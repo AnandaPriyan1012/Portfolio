@@ -19,6 +19,21 @@
     let sheet, sheetReady = false, sheetFailed = false, context, tile = -1, displayedProgress = 0;
     let changedAt = 0, movingUntil = 0, wake = 0, sampledFrame = 0;
     let stagedProfile = '', stagedURL = '', seekStart = 0;
+    let buffered = [];
+    function refreshBuffer() {
+      const ranges = video.buffered;
+      buffered = [];
+      for (let i=0; i<ranges.length; i++) buffered.push([ranges.start(i), ranges.end(i)]);
+    }
+    function hasFrames(at) {
+      if (video.src.startsWith('blob:')) return true;
+      // The decoder needs the preceding keyframe as well as the target.
+      for (const [start,end] of buffered) {
+        if (start <= Math.max(0,at-.18) && end >= at) return true;
+      }
+      return false;
+    }
+    video.addEventListener('progress', refreshBuffer);
     const source = () => new URL('road-' + profile + '.mp4',media).href;
     function loadRoad() {
       if (failed || video.hasAttribute('src')) return;
@@ -45,18 +60,25 @@
       const elapsed = now - lastScroll;
       if (delta) {
         const rate = delta * lastFrame * 1000 / (fps * Math.max(1,elapsed));
-        speed = elapsed > 90 || delta < 0 ? 0 : speed*.72 + rate*.28;
+        const gain = 1-Math.exp(-elapsed/48);
+        speed = elapsed > 95 || delta < 0 ? 0 : speed+(rate-speed)*gain;
         lastScroll = now;
         lastPosition = p;
       }
-      const error = p*lastFrame/fps - video.currentTime;
+      const target = p*lastFrame/fps;
+      const error = target - video.currentTime;
+      // Wheel bursts regularly reach 3x. Stay in sequential playback when
+      // the next frames are resident. Brake as we reach the scroll target.
+      const limit = hasFrames(target) ? 3.6 : 2;
       if (blocked || document.hidden || video.readyState < 2 || video.seeking ||
-          speed < .45 || speed > 2 || (!delta && elapsed > 38) || Math.abs(error) > .08 ||
+          speed < (cruising ? .29 : .48) || speed > limit + (cruising ? .4 : 0) ||
+          (!delta && (elapsed > 55 || error <= .012)) || error < -.035 || error > .13 ||
           p >= .99 || (cruising && video.paused)) {
         stopCruise();
         return false;
       }
-      const rate = Math.max(.35, Math.min(2.25, speed + error*5.76));
+      const pace = delta ? speed + (error-.023)*7 : Math.min(speed,error*30);
+      const rate = Math.max(.3, Math.min(limit+.2, pace));
       if (Math.abs(rate - video.playbackRate) > .12) video.playbackRate = rate;
       if (!cruising) {
         cruising = true;
@@ -115,6 +137,7 @@
         video.load();
       }
       shown = null;
+      buffered = [];
       seekStart = 0;
       failed = false;
     }
@@ -160,7 +183,7 @@
       const target = requested/fps;
       if (Math.abs(video.currentTime-target) > .42/fps) {
         const wait = movingUntil - performance.now();
-        if (!video.src.startsWith('blob:') && sheetReady && wait > 0) {
+        if (!hasFrames(target) && sheetReady && wait > 0) {
           if (!wake) wake = setTimeout(() => { wake = 0; schedule(); }, wait);
           return;
         }
@@ -172,7 +195,10 @@
     for (const event of ['loadeddata','seeked']) video.addEventListener(event, () => {
       if (!profile || !video.hasAttribute('src')) return;
       if (!video.seeking && video.readyState >= 2) shown = Math.min(1,video.currentTime*fps/lastFrame);
-      seek();
+      // Let the next paint consider sequential playback before requesting
+      // another seek. Otherwise a rapid swipe can keep seeking indefinitely.
+      refreshBuffer();
+      if (!sequential) seek();
       schedule();
     });
     video.addEventListener('error', () => {
@@ -219,7 +245,7 @@
         if (!sequential || !followScroll(p)) seek();
         // Keep the full-quality decoded frame during a short local seek.
         // A slow decoder or a jump across rooms still gets the swipe sheet.
-        const localSeek = video.src.startsWith('blob:') && performance.now()-seekStart < 95;
+        const localSeek = hasFrames(requested/fps) && performance.now()-seekStart < 95;
         if (shown !== null && (cruising || Math.abs(shown-p) < (localSeek ? 1/12 : sheetReady ? 5/lastFrame : .12))) {
           return layer('film',shown);
         }
@@ -263,6 +289,11 @@
       requested = 0;
       if (stagedProfile !== profile || stagedURL) loadRoad();
       seek();
+      if (shown === 0) {
+        layer('film',0);
+        lastScroll = performance.now();
+        speed = lastPosition = 0;
+      }
     }
     return {warmEntrance,prime,stopCruise,sizeForCapture,display,release,unavailable,progress:() => displayedProgress,capture:() => captures[profile]};
   };
