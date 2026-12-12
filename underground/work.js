@@ -292,7 +292,8 @@
     history.replaceState(history.state,'',url);
     if (!valid(oldProject)) requestAnimationFrame(() => document.getElementById(oldProject)?.scrollIntoView());
   } else if ((!url.hash && url.searchParams.has('open')) ||
-      (url.hash && !valid(canonical(url.hash.slice(1))) && !document.getElementById(url.hash.slice(1)))) {
+      (url.hash && !['#cinema-seat', '#finale'].includes(url.hash) &&
+        !valid(canonical(url.hash.slice(1))) && !document.getElementById(url.hash.slice(1)))) {
     url.searchParams.delete('open');
     url.hash = 'work';
     history.replaceState(history.state, '', url);

@@ -26,6 +26,19 @@
     for (const control of [play, seek, mute]) control.setAttribute('aria-controls', video.id);
     let phase = 'road';
     let muted = false;
+    let waitTimer;
+    function clearWait() {
+      clearTimeout(waitTimer);
+      status.textContent = '';
+    }
+    function waiting() {
+      if (phase === 'road' || phase === 'leaving') return;
+      clearTimeout(waitTimer);
+      waitTimer = setTimeout(() => {
+        if (phase === 'seated' && !video.paused && video.readyState < 3 && !video.error)
+          status.textContent = 'Buffering trailer…';
+      }, 480);
+    }
 
     function clock(value) {
       const seconds = Math.max(0, Math.floor(value));
@@ -93,7 +106,11 @@
     for (const event of ['play', 'pause', 'loadedmetadata', 'durationchange', 'timeupdate', 'seeked', 'ended']) {
       video.addEventListener(event, update);
     }
-    video.addEventListener('playing', () => { status.textContent = ''; update(); });
+    video.addEventListener('waiting', waiting);
+    video.addEventListener('playing', () => { clearWait(); update(); });
+    video.addEventListener('pause', () => {
+      if (!video.error && status.textContent === 'Buffering trailer…') clearWait();
+    });
     video.addEventListener('error', () => {
       if (phase !== 'road') status.textContent = 'Film unavailable. Press Play to retry.';
     });
@@ -104,14 +121,15 @@
     });
     return {
       video, setProgress,
-      enter() {
+      enter(linked = false) {
         if (phase !== 'road') return;
         phase = 'entering';
         transport.hidden = true;
         status.textContent = '';
         setProgress(0);
         dialog.showModal();
-        cinema.takeSeat(muted);
+        // A cold link has no audio gesture. Start silently until Unmute.
+        cinema.takeSeat(linked || muted);
         update();
       },
       settle() {
@@ -119,11 +137,13 @@
         phase = 'seated';
         transport.hidden = false;
         setProgress(1);
+        if (video.readyState < 3) waiting();
         update();
       },
       leave() {
         if (phase !== 'entering' && phase !== 'seated') return;
         phase = 'leaving';
+        clearWait();
         if (transport.contains(document.activeElement)) back.focus({preventScroll:true});
         transport.hidden = true;
         status.textContent = '';

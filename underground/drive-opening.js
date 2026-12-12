@@ -9,14 +9,13 @@
   const film = section.querySelector('.departure-film');
   const passFilm = section.querySelector('.parked-pass');
   const still = section.querySelector('.drive-still');
-  const motionChoice = section.querySelector('.motion-choice');
   const tall = matchMedia('(max-aspect-ratio: 94/100)');
   const soundButton = section.querySelector('.departure-sound');
   const roadSound = document.getElementById('road-sound');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const reducedData = matchMedia('(prefers-reduced-data: reduce)');
   const saveData = () => reducedData.matches || navigator.connection?.saveData === true;
-  const useStills = () => openingMode === 'stills' || (!fullDrive && (reduced.matches || saveData()));
+  const useStills = () => !fullDrive && (reduced.matches || saveData());
   const coverHash = () => ['#drive', '#garage-cover'].includes(location.hash);
   const directWork = !opensDrive;
   const navigation = performance.getEntriesByType('navigation')[0]?.type;
@@ -24,7 +23,7 @@
   const outfitKey = 'ap-underground.look.v1';
   let updateLook = true, plateReady = false, plateVersion = 0;
   let phase = '', driveFrame = 0, driveProgress = 0, lastScenePosition = -1, lastAudioY = window.scrollY;
-  let garageSettled = false;
+  let garageSettled = false, departureCovered = false;
   let bridge, sceneState = 'idle', sceneVisible = false, departureDecoded = false;
   let audioContext, audio, connecting, soundOn = false, soundChange = 0;
   const replay = section.querySelector('.opening-replay');
@@ -107,7 +106,7 @@
     if (!driveFrame) driveFrame = requestAnimationFrame(paintDrive);
   }
   function seekDrive() {
-    if (!Number.isFinite(film.duration) || film.seeking) return;
+    if (departureCovered || !Number.isFinite(film.duration) || film.seeking) return;
     // One seek per distinct departure frame, even on a 120 Hz touch panel.
     const fps = 60;
     const frame = Math.round(driveProgress * Math.max(0, Math.round(film.duration * fps) - 1));
@@ -342,9 +341,11 @@
   }
   function paintDrive(now = performance.now()) {
     driveFrame = 0;
-    // Once the street fills the window, the garage stays at its exit mark.
-    // Its dimensions are needed again only when the visitor scrolls back.
-    const covered = window.APRoad?.coversGarage();
+    // The road replaces the picture at the cut. Only its labels continue
+    // fading in. Stop seeking the outgoing movie even with sound enabled.
+    const camera = window.APDriveRoad.cameraPosition(now,scheduleDrive);
+    const covered = window.APRoad?.coversGarage(camera);
+    departureCovered = !!covered;
     if (covered && phase === 'rear' && !audio) {
       driveProgress = section.hasAttribute('data-scroll') ? 1 : 0;
       if (!garageSettled) {
@@ -356,7 +357,6 @@
     }
     garageSettled = false;
     const box = covered ? null : section.getBoundingClientRect();
-    const camera = window.APDriveRoad.cameraPosition(now,scheduleDrive);
     const progress = covered ? 1 : clamp((camera-scrollY-box.top) / Math.max(1, section.offsetHeight - stage.offsetHeight));
     const active = section.hasAttribute('data-scroll');
     const visible = !covered && canSeePortrait(box, false);
@@ -407,9 +407,6 @@
     const quiet = useStills();
     section.toggleAttribute('data-stills', quiet);
     section.toggleAttribute('data-scroll', !quiet);
-    motionChoice.hidden = !(quiet || reduced.matches || saveData());
-    motionChoice.href = quiet ? '?opening=full' : '?opening=stills';
-    motionChoice.textContent = quiet ? 'Play full opening' : 'Use stills';
     if (quiet && soundOn) mute();
     soundLabel();
     scheduleDrive();
