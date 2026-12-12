@@ -435,7 +435,7 @@
           warmed = true;
           prepareProjector()?.prepare();
         }
-      }, 1150);
+      }, 1680);
     }
     // A video seek can span several scroll events. Keep the hit areas and
     // Vantara screen on the actual displayed frame until a new one arrives.

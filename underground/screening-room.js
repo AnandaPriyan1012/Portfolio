@@ -255,11 +255,13 @@
         // when parked, continuing the same shot from the exact road frame.
         if (nextNear && nextVisible && viewport?.dataset.layer === 'film' && manual === null) {
           setWall(false,false,nextVisible);
+          if (!nextFocus) return;
+          const mark = scrollY;
           parkedTimer = setTimeout(() => {
-            if (seat || passingFrame < 0) return;
+            if (seat || passingFrame < 0 || Math.abs(scrollY-mark)>3) return;
             matchWall();
             setWall(true,nextFocus,nextVisible);
-          }, 560);
+          }, location.hash === '#stop-vantara' ? 180 : 1050);
         } else setWall(nextNear,nextFocus,nextVisible);
       }
     };
