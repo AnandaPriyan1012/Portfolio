@@ -55,22 +55,24 @@
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden','true');
     canvas.className = count === 181 ? 'departure-buffer' : 'road-buffer';
-    const hold = new Map(), pending = new Set();
-    let decoder, index, context;
+    const hold = new Map();
+    // Neighbouring keyframe groups can decode independently. One decoder
+    // can refill while the other still holds the pictures we just passed.
+    const lanes = [null,null];
+    let index, context;
     const transfer = new AbortController();
     let received = 0, waitingFor = 0, readWatch = 0;
-    let last = -1, target = 0, next = 0, reverse = false, active = false, dead = false;
+    let last = -1, target = 0, reverse = false, active = false, dead = false;
     let watch = 0, startWatch = 0, idle = 0, missed = 0;
 
     function suspend() {
       clearTimeout(idle);
       clearTimeout(watch);
       idle = watch = 0;
-      if (decoder && decoder.state !== 'closed') decoder.close();
-      decoder = null;
+      for (const lane of lanes) if (lane && lane.decoder.state!=='closed') lane.decoder.close();
+      lanes.fill(null);
       for (const frame of hold.values()) frame.close();
       hold.clear();
-      pending.clear();
     }
     function release() {
       if (dead) return;
@@ -96,30 +98,18 @@
     function draw(k) {
       const frame = hold.get(k);
       context.drawImage(frame,0,0);
-      hold.delete(k);
-      frame.close();
       last = k;
     }
-    function retain(frame) {
+    function retain(frame,lane) {
       const k = Math.round(frame.timestamp*fps/1e6);
-      pending.delete(k);
-      if (dead || hold.has(k) || k===last || Math.abs(k-target)>12) {
+      const group = Math.floor(k/keySpacing);
+      // Packets that drain reordered frames from this group can produce
+      // pictures belonging to the other decoder. Never retain them here.
+      if (dead || hold.has(k) || lane.group!==group || lanes[group%2]!==lane) {
         frame.close();
         return;
       }
       hold.set(k,frame);
-      // Retaining the whole drive would exhaust the phone's decoder surfaces.
-      // Favour upcoming frames, with room for a short change of direction.
-      if (hold.size>8) {
-        const center = target+(reverse ? -3 : 3);
-        let worst = -1, gap = -1;
-        for (const key of hold.keys()) {
-          const d = Math.abs(key-center);
-          if (d>gap) { worst=key; gap=d; }
-        }
-        hold.get(worst).close();
-        hold.delete(worst);
-      }
       if (last<0 && k===0) {
         try {
           canvas.width = frame.displayWidth;
@@ -132,55 +122,68 @@
         } catch { fallback(); }
         return;
       }
-      if (k===target || (last<target ? k>last && k<target : k<last && k>target)) schedule();
+      if (last!==target && (k===target || (last<target ? k>last && k<target : k<last && k>target))) schedule();
     }
-    function open() {
-      const current = decoder = new VideoDecoder({
-        output:retain,
-        error:() => { if (current===decoder) fallback(); }
+    function open(i) {
+      const lane = lanes[i] = {next:-1,group:-1};
+      lane.decoder = new VideoDecoder({
+        output:frame=>retain(frame,lane),
+        error:()=>{ if (lane===lanes[i]) fallback(); }
       });
-      current.configure(index.config);
-      next = Math.floor(target/keySpacing)*keySpacing;
+      lane.decoder.configure(index.config);
+      return lane;
+    }
+    function queue(group) {
+      const i = group%2;
+      // Decode just beyond the group to drain the last B-frames. Flushing
+      // the decoder at every keyframe blocks delivery on some hardware.
+      const begin = group*keySpacing, end = Math.min(count,begin+keySpacing+index.reorder);
+      const lane = lanes[i] || open(i);
+      const decoder = lane.decoder;
+      if (group!==lane.group) {
+        for (const [k,picture] of hold) {
+          if (Math.floor(k/keySpacing)!==lane.group) continue;
+          picture.close();
+          hold.delete(k);
+        }
+        lane.group = group;
+        lane.next = begin;
+      }
+      if (lane.next===end) return;
+      while (lane.next<end) {
+        const frame = index.frames[lane.next];
+        const need = frame.data.byteOffset + frame.data.byteLength;
+        if (need>received) {
+          waitingFor = waitingFor ? Math.min(waitingFor,need) : need;
+          return;
+        }
+        decoder.decode(new EncodedVideoChunk(frame));
+        lane.next++;
+        if (last<0 && !startWatch) startWatch = setTimeout(fallback,2000);
+      }
+      if (index.reorder && end===count) decoder.flush().catch(()=>{ if (lane===lanes[i]) fallback(); });
     }
     function pump() {
-      if (!decoder) open();
-      if (decoder.decodeQueueSize>12) return;
-      // Leave room for a frame behind the lens. Decoding eight full frames
-      // ahead on the departure film used to evict the last one before use.
-      const {reorder} = index;
-      let through = Math.min(count-1,target+(reorder ? 8 : 6));
-      if (reverse) {
-        // AVC only decodes forward. Start the previous group while its
-        // last few images can still be covered by frames already in hand.
-        let missing = target;
-        const floor = Math.max(0,target-3);
-        while (missing >= floor && (missing === last || hold.has(missing) || pending.has(missing))) missing--;
-        if (missing < floor) return;
-        next = Math.floor(Math.max(0,target-6)/keySpacing)*keySpacing;
-        through = Math.min(count-1,missing+reorder);
-      } else if (target>=next+keySpacing || (target<next-1 && !hold.has(target) &&
-          !pending.has(target) && target!==last)) {
-        next = Math.floor(target/keySpacing)*keySpacing;
-      }
-      if (next>through) return;
-      while (next<=through) {
-        const frame = index.frames[next];
-        // The sample table is loaded first. Never submit an incomplete
-        // packet just because we have space reserved for it.
-        const end = frame.data.byteOffset + frame.data.byteLength;
-        if (end > received) {
-          waitingFor = end;
-          break;
-        }
-        next++;
-        pending.add(Math.round(frame.timestamp*fps/1e6));
-        decoder.decode(new EncodedVideoChunk(frame));
-        if (last < 0 && !startWatch) startWatch = setTimeout(fallback,2000);
-      }
-      if (next===count) {
-        const current = decoder;
-        current.flush().catch(()=>{ if (current===decoder) fallback(); });
-      }
+      const group = Math.floor(target/keySpacing);
+      queue(group);
+      // Warm both sides of the first boundary before the initial swipe.
+      // Elsewhere keep the group behind until the lens is moving away.
+      const previous = group>0 && target%keySpacing < (reverse ? 7 : 3);
+      const adjacent = group + (previous ? -1 : 1);
+      if (adjacent>=0 && adjacent*keySpacing<count) queue(adjacent);
+    }
+    function watchProgress() {
+      const painted = last;
+      watch = setTimeout(()=>{
+        watch=0;
+        if (dead || last===target || document.hidden || waitingFor) return;
+        // A decoder waking after a long stop can take more than one check.
+        // Never tear it down while the picture is still catching up.
+        if (last!==painted) missed=0;
+        else if (++missed>3) return fallback();
+        else if (missed===2) suspend();
+        schedule();
+      },120);
     }
     function seek(wanted) {
       if (dead || last<0) return null;
@@ -200,13 +203,7 @@
         if (nearest!==last) draw(nearest);
         pump();
         if (last===target) { clearTimeout(watch); watch=0; missed=0; }
-        else if (!watch && !waitingFor) watch=setTimeout(()=>{
-          watch=0;
-          if (dead || last===target || document.hidden || waitingFor) return;
-          if (++missed>2) return fallback();
-          next=Math.floor(target/keySpacing)*keySpacing;
-          schedule();
-        },100);
+        else if (!watch && !waitingFor) watchProgress();
         return last;
       } catch { fallback(); return null; }
     }
@@ -248,7 +245,7 @@
         if (!index && received >= 16384) await prepare(bytes.buffer);
         else if (waitingFor && received >= waitingFor) {
           waitingFor = 0;
-          if (decoder) pump();
+          if (lanes.some(Boolean)) pump();
           schedule();
         }
       }
@@ -266,7 +263,7 @@
     // Leave only the last canvas frame and compressed take while the camera
     // is offscreen. A reverse gesture can resume at the nearest sync sample.
     function rest() {
-      if (decoder && last>=0 && !idle) idle=setTimeout(suspend,1200);
+      if (lanes.some(Boolean) && last>=0 && !idle) idle=setTimeout(suspend,1200);
     }
     init().catch(fallback);
     return {seek,available,release,rest,canvas,ready:()=>!dead && last>=0};

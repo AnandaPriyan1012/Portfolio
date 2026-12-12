@@ -125,7 +125,40 @@
         if (sheet === image) { sheetFailed = true; schedule(); }
       });
     }
+    // Copy just the visible image when crossing the portrait breakpoint.
+    // The old decoder and atlas can then be released immediately. Keep the
+    // copy above the loading backdrop until the new camera has a picture.
+    let turnFrame;
+    function holdView() {
+      const name = viewport.dataset.layer;
+      if (turnFrame || !name || !displayedProgress) return;
+      const source = name==='scrub' ? sheet : name==='stills' ? still : frameWindow?.canvas || video;
+      if (!source || (source===video && video.readyState<2)) return;
+      const cols = name==='scrub' ? 10 : name==='stills' ? 3 : 1;
+      const cell = name==='scrub' ? tile : name==='stills' ? shownStill : 0;
+      const w = (source.naturalWidth || source.videoWidth || source.width)/cols;
+      const h = (source.naturalHeight || source.videoHeight || source.height)/cols;
+      if (!w || !h || cell<0) return;
+      const copy = document.createElement('canvas');
+      copy.width = w;
+      copy.height = h;
+      copy.setAttribute('aria-hidden','true');
+      copy.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none';
+      const ctx = copy.getContext('2d',{alpha:false});
+      if (!ctx) return;
+      try {
+        ctx.drawImage(source,cell%cols*w,Math.floor(cell/cols)*h,w,h,0,0,w,h);
+      } catch { return; }
+      viewport.append(copy);
+      turnFrame = copy;
+    }
+    function clearView() {
+      turnFrame.remove();
+      turnFrame.width = 1;
+      turnFrame = null;
+    }
     function layer(name,frame) {
+      if (turnFrame) clearView();
       if (viewport.dataset.layer !== name) viewport.dataset.layer = name;
       displayedProgress = name==='stills' ? frame : positionAt(frame);
       // At the garage threshold the previous shot crops at 75% horizontally.
@@ -176,6 +209,7 @@
       gateShift = Math.min(0,w-h*filmW/filmH)*.25;
       if (profile !== next) {
         const restart = Boolean(frameWindow);
+        if (profile) holdView();
         discardVideo();
         clearSheet();
         profile = next;
@@ -194,6 +228,7 @@
     }
     function release() {
       if (!profile) return;
+      if (turnFrame) clearView();
       profile = '';
       discardVideo();
       clearSheet();
@@ -260,6 +295,10 @@
         const frame = Math.round(p*lastFrame);
         const at = frameWindow.available(frame) ? frameWindow.seek(frame) : null;
         if (at != null) {
+          // A freshly opened decoder starts at the garage. Its first seek
+          // can still be pending when the new orientation's bytes arrive.
+          if ((turnFrame || (sheetReady && shown===null)) && Math.abs(at-frame)>1)
+            return sheetReady ? showTile(p) : null;
           if (arrived) frameWindow.rest();
           shown = at/lastFrame;
           return layer('film',shown);
@@ -317,6 +356,7 @@
         }
         loadRoad();
         if (!sequential || !followScroll(p)) seek();
+        if (turnFrame && shown===0 && requested>1) return sheetReady ? showTile(p) : null;
         // Keep the full-quality decoded frame during a short local seek.
         // A slow decoder or a jump across rooms still gets the swipe sheet.
         const localSeek = hasFrames(requested/fps) && performance.now()-seekStart < 95;
