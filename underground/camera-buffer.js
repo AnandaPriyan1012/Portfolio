@@ -62,7 +62,8 @@
     let index, context;
     const transfer = new AbortController();
     let received = 0, waitingFor = 0, readWatch = 0;
-    let last = -1, target = 0, reverse = false, active = false, dead = false;
+    let last = -1, target = 0, active = false, dead = false;
+    let boundary = 3;
     let watch = 0, startWatch = 0, idle = 0, missed = 0;
 
     function suspend() {
@@ -167,8 +168,8 @@
       const group = Math.floor(target/keySpacing);
       queue(group);
       // Warm both sides of the first boundary before the initial swipe.
-      // Elsewhere keep the group behind until the lens is moving away.
-      const previous = group>0 && target%keySpacing < (reverse ? 7 : 3);
+      // Keep the previous group when creeping or backing up at a gate.
+      const previous = group>0 && target%keySpacing < boundary;
       const adjacent = group + (previous ? -1 : 1);
       if (adjacent>=0 && adjacent*keySpacing<count) queue(adjacent);
     }
@@ -193,7 +194,13 @@
           video.after(canvas);
         }
         if (idle) { clearTimeout(idle); idle=0; }
-        if (wanted!==target) reverse = wanted<target;
+        if (wanted!==target) {
+          const step = wanted - target;
+          // Keep frames on either side of the key when direction changes.
+          // The longer road take can advance the next decode by one frame
+          // on a fast swipe, once we're clear of that boundary.
+          boundary = step < 0 ? 7 : (count > 181 && step >= 2 ? 2 : 3);
+        }
         target = wanted;
         let nearest = last;
         if (hold.has(target)) nearest=target;

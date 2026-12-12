@@ -6,6 +6,16 @@
   const canvas = stage.querySelector('.road-world');
   const boards = [...stage.querySelectorAll('.gallery-board')];
   const anchors = boards.map(board => document.getElementById('stop-' + board.dataset.case));
+  // The second desk reuses the bay's camera stop. A separate link in
+  // the caption provides a stable keyboard target regardless of projection.
+  const studio = stage.querySelector('.board-ac');
+  const dictation = document.createElement('a');
+  dictation.className = 'dictation-screen';
+  dictation.href = '#stilltype';
+  dictation.setAttribute('aria-label','Open Stilltype');
+  dictation.tabIndex = -1;
+  dictation.hidden = true;
+  studio.after(dictation);
   const cinemaBoard = stage.querySelector('.board-va');
   const cinema = window.createScreeningRoom?.(cinemaBoard, document.getElementById('screen-control'));
   const seatPlayer = cinema && window.createCinemaSeatPlayer?.(cinema, requestReturn);
@@ -53,6 +63,12 @@
   flightLayer.className = 'cliff-film';
   flightLayer.setAttribute('aria-hidden','true');
   arrival.before(flightLayer);
+  const companion = document.getElementById('road-companion');
+  const pairedWork = new Map([
+    ['hinge', ['drop-007', 'Shop Drop 007']],
+    ['accuflow', ['stilltype', 'Stilltype']],
+    ['studio', ['seventeen', 'Watch Seventeen · 0:20']]
+  ]);
   const folio = document.getElementById('road-folio');
   const category = document.getElementById('road-category');
   const meter = stage.querySelector('.road-meter i');
@@ -375,6 +391,16 @@
     const board = boards[index];
     folio.textContent = String(index + 1).padStart(2, '0') + ' / 08';
     category.textContent = board.dataset.kind;
+    const pair = pairedWork.get(board.dataset.case);
+    companion.hidden = !pair;
+    companion.closest('.road-caption-inner').toggleAttribute('data-studio', board === studio);
+    if (pair) {
+      companion.setAttribute('href', '#' + pair[0]);
+      const arrow = document.createElement('i');
+      arrow.setAttribute('aria-hidden','true');
+      arrow.textContent = '↗';
+      companion.replaceChildren(pair[1] + ' ', arrow);
+    }
     open.href = board.getAttribute('href');
     open.firstElementChild.textContent = board.dataset.name;
     open.setAttribute('aria-label', 'Open ' + board.dataset.name);
@@ -481,6 +507,11 @@
       const s = road.station(i,true);
       const visible = s.visible && s.opacity > .01 && (!isStill || i === index) && !arrived;
       const near = visible && s.focus > .23;
+      if (board === studio) {
+        const available = near && fullyVisible && index === i;
+        if (dictation.hidden === available) dictation.hidden = !available;
+        if (available) dictation.style.transform = road.dictationScreen().transform;
+      }
       if (board === cinemaBoard) {
         const focused = fullyVisible && index === i && near;
         cinema?.placeScreen(visible && !native ? road.screen() : null, s, playback.progress());
@@ -521,14 +552,17 @@
     paintNow();
     open.focus({preventScroll:true});
   }
-  function openDirectory() {
+  const parkedIndex = document.getElementById('parked-index');
+  let indexOpener = indexButton;
+  function openDirectory(event) {
+    indexOpener = event?.currentTarget === parkedIndex ? parkedIndex : indexButton;
     if (!directory.open) directory.showModal();
     directory.querySelector('.directory-close').focus();
     if (flight) { flight.last = 0; schedule(); }
   }
   function closeDirectory() {
     directory.close();
-    indexButton.focus({preventScroll:true});
+    indexOpener.focus({preventScroll:true});
     if (location.hash === '#project-index') history.replaceState(history.state, '', '#work');
     if (flight) { flight.last = 0; schedule(); }
   }
@@ -554,6 +588,7 @@
     lastHash = hash;
   }
   indexButton.addEventListener('click', openDirectory);
+  parkedIndex.addEventListener('click', openDirectory);
   directory.querySelector('.directory-close').addEventListener('click', closeDirectory);
   directory.addEventListener('cancel', event => { event.preventDefault(); closeDirectory(); });
   directory.addEventListener('click', event => {
@@ -564,14 +599,23 @@
     }
     const link = event.target.closest('a[href^="#"]');
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (link.closest('.features')) {
+      // work.js saves the camera position before opening the project.
+      directory.close();
+      return;
+    }
     event.preventDefault();
     directory.close();
     history.replaceState(history.state, '', link.hash);
     followFragment();
-    if (link.hash === '#about') arrival.querySelector('a').focus({preventScroll:true});
+    if (link.hash === '#about') email.focus({preventScroll:true});
   });
   window.APRoad = {
     flightProgress:()=>flight?.u,
+    reopenDirectory(hash, fromGarage) {
+      openDirectory({currentTarget:fromGarage ? parkedIndex : indexButton});
+      [...directory.querySelectorAll('.features a')].find(a => a.hash === hash)?.focus({preventScroll:true});
+    },
     arrivalProgress,
     primeEntrance() {
       if (medium || staticView || progress() > 0 || !playback.capture()) return;
@@ -591,7 +635,7 @@
     restore(value) {
       scrollToProgress(value);
       paintNow();
-      (arrival.hidden ? open : arrival.querySelector('a')).focus({preventScroll:true});
+      (arrival.hidden ? open : email).focus({preventScroll:true});
     }
   };
   document.documentElement.classList.add('road-enabled');

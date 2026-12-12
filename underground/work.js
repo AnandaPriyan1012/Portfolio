@@ -23,6 +23,10 @@
     ['farewell-video', {name:'Farewell video',kind:'Farewell AA',time:'4:18',poster:'farewell-film-still.jpg',drive:'https://drive.google.com/file/d/1zxuYX1UAG8FwYlfYhWP-SAnP4jaRx5MN'}]
   ]);
   const specials = new Map([
+    ['stilltype', {name:'Stilltype',category:'Offline dictation for Windows',page:'stilltype/'}],
+    ['drop-007', {name:'Drop 007',category:'A Hinge Display collection',page:'drop-007/'}],
+    ['one-last-change', {name:'One last change',category:'Behind the build',page:'one-last-change/'}],
+    ['seventeen', {name:'Seventeen',category:'Personal film · 0:20',page:'seventeen/'}],
     ['studio', {name:'Film archive',category:'Trailers, auditions & school films'}],
     ['outside-in', {name:'Outside In',category:'Interactive photography study'}],
     ['hinge', {name:'Hinge Display',category:'Original typeface'}]
@@ -72,9 +76,11 @@
     return img;
   }
   function renderArchive() {
-    for (const [id, film] of films) {
+    const programme = new Map(films);
+    programme.set('seventeen', {name:'Seventeen', kind:'Personal film', time:'0:20'});
+    for (const [id, film] of programme) {
       const row = link('', '#' + id, 'archive-row');
-      const photo = image(id === 'ted-ed-2026' ? 'assets/film-frames/teded-0025.webp' : 'assets/film-index/' + id + '.webp', '');
+      const photo = image(id === 'seventeen' ? 'seventeen/cover.webp' : id === 'ted-ed-2026' ? 'assets/film-frames/teded-0025.webp' : 'assets/film-index/' + id + '.webp', '');
       photo.loading = 'lazy';
       const credit = element('span');
       credit.append(element('strong', film.name), element('small', film.kind));
@@ -122,6 +128,7 @@
       video.load();
     }
     content.replaceChildren();
+    delete detail.dataset.fullpage;
   }
   function cancelEntrance() {
     for (const animation of entrance) animation.cancel();
@@ -139,6 +146,32 @@
   }
   window.addEventListener('beforeprint', cancelEntrance);
   reducedMotion.addEventListener('change', () => { if (reducedMotion.matches && !fullDrive) cancelEntrance(); });
+  // Full-screen projects stay independent, so a shared URL works without
+  // fetching the main camera sequence or the other projects.
+  function openPage(item) {
+    const frame = element('iframe', '', 'edition-page');
+    frame.title = item.name;
+    frame.setAttribute('allowfullscreen', '');
+    if (activeId === 'seventeen' && history.state?.apWatch && navigator.userActivation?.isActive) {
+      frame.setAttribute('allow', 'autoplay; fullscreen');
+      frame.setAttribute('data-watch', '');
+    }
+    frame.src = item.page;
+    detail.dataset.fullpage = '';
+    const onMessage = event => {
+      if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
+      if (event.data === 'ap:leave-project') exitCase();
+    };
+    window.addEventListener('message', onMessage);
+    frame.addEventListener('load', () => {
+      if (frame.isConnected && frame.contentDocument?.querySelector('[data-exit-project]')) {
+        detail.dataset.fullpage = 'loaded';
+        frame.focus({preventScroll:true});
+      }
+    }, {once:true});
+    content.append(frame);
+    teardownCase = () => window.removeEventListener('message', onMessage);
+  }
   function show(id) {
     if (activeId === id && detail.open) return;
     clearMedia();
@@ -148,7 +181,8 @@
     kind.textContent = item.category || item.kind + ' · ' + item.time;
     document.title = item.name + ' — Ananda Priyan';
     detail.dataset.project = id;
-    if (workCases.has(id)) {
+    if (item.page) openPage(item);
+    else if (workCases.has(id)) {
       if (!window.APStudies?.mount(content, id, item)) {
         for (const [label, href] of item.links) content.append(link(label, href));
       }
@@ -158,6 +192,13 @@
     else if (id === 'studio') renderArchive();
     else if (id === 'hinge') teardownCase = window.APTypeLabel?.mount(content);
     else outsideIn();
+    if (id === 'hinge' || id === 'accuflow') {
+      const tee = id === 'hinge';
+      const more = link('', tee ? '#drop-007' : '#stilltype', 'edition-related');
+      more.append(element('small', tee ? 'Hinge on fabric' : 'Another build'),
+        element('strong', tee ? 'Shop Drop 007 ↗' : 'Try Stilltype ↗'));
+      content.append(more);
+    }
     if (!detail.open) detail.showModal();
     detail.scrollTop = 0;
     const reading = history.state?.apCaseReading;
@@ -168,7 +209,7 @@
       });
     } else {
       back.focus({preventScroll:true});
-      enterCase();
+      if (!item.page) enterCase();
     }
   }
   function storyLinks(region, hash) {
@@ -178,6 +219,8 @@
     const rect = anchor.getBoundingClientRect();
     return {
       y: region === detail ? detail.scrollTop : window.scrollY,
+      garage: region === listing && window.scrollY <= 1,
+      directory: Boolean(anchor.closest('#route-directory')),
       routeProgress: region === listing ? window.APRoad?.progress() : undefined,
       width: innerWidth,
       height: innerHeight,
@@ -189,7 +232,12 @@
   function restoreReading(region, saved, fallback) {
     const scroller = region === detail ? detail : window;
     if (region === listing && Number.isFinite(saved?.routeProgress) && window.APRoad) {
-      window.APRoad.restore(saved.routeProgress, saved.hash);
+      if (saved.directory && document.getElementById('route-directory').open) return;
+      if (saved.garage) {
+        window.scrollTo({top:0, behavior:'instant'});
+        document.querySelector('.plate-proof')?.focus({preventScroll:true});
+      } else window.APRoad.restore(saved.routeProgress, saved.hash);
+      if (saved.directory && !document.getElementById('route-directory').open) window.APRoad.reopenDirectory(saved.hash, saved.garage);
       return;
     }
     const matches = saved?.hash ? storyLinks(region, saved.hash) : [];
@@ -260,6 +308,7 @@
     // Direct project links have no local listing behind them. Inner links
     // replace that entry so closing the sheet never leaves the portfolio.
     const state = {};
+    if (anchor.classList.contains('meet-film') || (id === 'seventeen' && anchor.id === 'road-companion')) state.apWatch = true;
     const filmStart = Number(anchor.dataset.filmStart);
     if (Number.isFinite(filmStart)) state.apFilmStart = filmStart;
     const destination = storyURL(id, filmStart);

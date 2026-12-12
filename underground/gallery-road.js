@@ -115,6 +115,11 @@
       }
       return wallPlane(side,x,z,span,sill,sill+span/windowRatio);
     }
+    function dictationScreen() {
+      // The fourth bay holds two projects. Project the right display and
+      // microphone at desk depth, behind the window rather than on the glass.
+      return wallPlane(1, glazingX + 1.038, firstWork + interval * 3 - 1.37, 2.94, .93, 3.73);
+    }
     function screen() {
       return wallPlane(1,8.41,34.65,4.48,1.02,3.54);
     }
@@ -258,7 +263,7 @@
       return true;
     }
     // The film capture calls draw() to sample the same camera used by the live scene.
-    return {position, draw:position, station, screen, stopProgress, pose,
+    return {position, draw:position, station, screen, dictationScreen, stopProgress, pose,
       listeningAt:progress=>listeningPosition(clamp(progress)*routeLength), dispose() { disposed=true; }};
   };
 })();

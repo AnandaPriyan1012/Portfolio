@@ -30,6 +30,8 @@
   let bridge, sceneState = 'idle', sceneVisible = false, departureDecoded = false;
   let audioContext, audio, connecting, soundOn = false, soundChange = 0;
   const replay = section.querySelector('.opening-replay');
+  const plateProof = section.querySelector('.plate-proof');
+  const parkedIndex = section.querySelector('#parked-index');
   const driveCue = section.querySelector('.drive-cue');
   const automatic = () => phase === 'eyes' || phase === 'ignition' || phase === 'pass';
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -144,7 +146,14 @@
     if (accelerated ??= hasAcceleratedGraphics()) return;
     sceneState = 'recorded';
     stageDeparture();
-    window.APRoad.warmEntrance();
+    // Don't initialize four video decoders on the first animation frame.
+    // The eye sequence and orbit give the road several seconds of cover.
+    if (phase !== 'eyes' || !departureFrames) window.APRoad.warmEntrance();
+    else setTimeout(() => {
+      if (sceneState !== 'recorded' || useStills() || saveData()) return;
+      window.APRoad.warmEntrance();
+      if (phase === 'rear') window.APRoad.primeEntrance();
+    },360);
   }
   function stageDeparture() {
     const file = departureFile();
@@ -370,6 +379,16 @@
     // The two portrait cameras have the same horizontal lens, but the road
     // sensor is a little shorter. Match their visible fields at the shutter.
     const w=stage.clientWidth, h=stage.clientHeight;
+    // Frame zero of each rear camera, cropped by object-position: 75% 50%.
+    // Only remeasure when fitting the lens, never during the drive.
+    const ratio = tall.matches ? 630/1198 : 1.6;
+    const sensorWidth = Math.max(w, h * ratio);
+    const plateX = w*.75 + sensorWidth * (tall.matches ? -.006 : .08);
+    const plateY = h*.5 + sensorWidth / ratio * (tall.matches ? -.039 : .06);
+    plateProof.style.left = plateX + 'px';
+    plateProof.style.top = plateY + 'px';
+    plateProof.style.width = sensorWidth * (tall.matches ? .145 : .124) + 'px';
+    plateProof.style.height = sensorWidth * .046 + 'px';
     const visibleWidth=Math.max(w,h*624/1144);
     gateZoom=tall.matches ? visibleWidth/Math.max(w,h*630/1198)-1 : 0;
     gateRise=tall.matches ? .06*visibleWidth*(1198/630-1144/624) : 0;
@@ -435,7 +454,7 @@
       driveProgress = section.hasAttribute('data-scroll') ? 1 : 0;
       if (!garageSettled) {
         rev.setAvailable(false);
-        replay.hidden = driveCue.hidden = true;
+        replay.hidden = driveCue.hidden = plateProof.hidden = parkedIndex.hidden = true;
         garageSettled = true;
       }
       return;
@@ -451,6 +470,11 @@
     rev.setAvailable(parked);
     replay.hidden = !parked;
     driveCue.hidden = !parked;
+    // Keep the original focus target available behind a modal. The HTML
+    // dialog makes the rest of the document inert until it closes.
+    const atPlate = phase === 'rear' && active && !covered && camera <= 1 && window.scrollY <= 1;
+    plateProof.hidden = !atPlate;
+    parkedIndex.hidden = !atPlate;
     if (audio) {
       const road = window.APRoad;
       const along = road?.progress();
@@ -685,7 +709,7 @@
   window.addEventListener('keyup', event => heldKeys.delete(event.key));
   window.addEventListener('blur', () => { heldKeys.clear(); gatedTouch = false; });
   window.addEventListener('hashchange', () => {
-    if (coverHash()) playback.play(useStills());
+    if (coverHash() && !history.state?.apListing?.garage) playback.play(useStills());
     else if (automatic()) skipOpening();
     scheduleDrive();
   });
@@ -709,7 +733,16 @@
     audio?.park(soundDistance());
     scheduleDrive();
   }
-  window.addEventListener('resize', () => { if(automatic()) fitOptics(); else fitDeparture(); resetDriveState(); });
+  // On mobile the opening can switch from 100svh to a fixed, full-height
+  // camera after the first measurement without firing a window resize.
+  function refitStage() {
+    if (!stage.clientWidth || !stage.clientHeight) return;
+    if (automatic()) fitOptics();
+    else fitDeparture();
+  }
+  if (window.ResizeObserver) new ResizeObserver(refitStage).observe(stage);
+  else window.addEventListener('resize', refitStage);
+  window.addEventListener('resize', resetDriveState);
   window.addEventListener('pagehide', resetDriveState);
   document.addEventListener('visibilitychange', resetDriveState);
   for (const skip of document.querySelectorAll('.opening-skip,.skip[href="#work"]')) {
@@ -719,6 +752,13 @@
     section.querySelector('.opening-skip').focus({preventScroll:true});
     playback.play(useStills());
   });
+  // Modal projects can cover either the parked car or the street. Give
+  // their soundtrack the room and resume the drive on return.
+  const projects = new MutationObserver(scheduleDrive);
+  for (const sheet of document.querySelectorAll('#detail, #route-directory')) {
+    projects.observe(sheet, {attributes:true, attributeFilter:['open']});
+  }
+  fitDeparture();
   syncTravel();
   if (!directWork && !resumeReading) playback.play(useStills());
   else {

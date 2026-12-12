@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="/seventeen/">
+  <link rel="canonical" href="https://anandapriyan.vercel.app/seventeen/">
+  <meta property="og:title" content="Seventeen · A film by Ananda Priyan">
+  <meta property="og:description" content="Seventeen. A 20-second film by Ananda Priyan about the last change that never is.">
+  <meta property="og:url" content="https://anandapriyan.vercel.app/seventeen/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://anandapriyan.vercel.app/seventeen/cover.webp">
+  <meta property="og:image:width" content="1440">
+  <meta property="og:image:height" content="810">
+  <meta property="og:image:alt" content="Seventeen, a 20-second film by Ananda Priyan.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0e1012">
+  <meta name="description" content="Seventeen. A 20-second film by Ananda Priyan about the last change that never is.">
+  <title>Seventeen · A film by Ananda Priyan</title>
+  <link rel="icon" href="../assets/ap.svg">
+  <link rel="stylesheet" href="seventeen.css">
+  <script src="../project-view.js" defer></script>
+  <script src="player.js" defer></script>
+</head>
+<body>
+  <header>
+    <a data-exit-project href="../#about"><img src="../assets/ap.svg" alt="AP" width="36" height="22"><span data-exit-label>Meet AP</span></a>
+    <span>A film by Ananda Priyan</span>
+  </header>
+  <main>
+    <div class="screen">
+      <video controls playsinline preload="metadata" poster="cover.webp" src="seventeen.mp4" aria-label="Seventeen, a 20-second personal film">
+        <track kind="captions" srclang="en" label="English" src="seventeen.vtt">
+        <a href="seventeen.mp4">Watch Seventeen</a>
+      </video>
+      <button type="button" id="play" hidden><span aria-hidden="true"></span>Play film</button>
+    </div>
+    <p id="playback-error" role="status" hidden>Playback unavailable. <a download href="seventeen.mp4">Download the film (MP4)</a></p>
+    <div class="title">
+      <h1>Seventeen</h1>
+      <time datetime="PT20S">0:20</time>
+    </div>
+    <section>
+      <p>I’m AP. I’m 17. I sat down to make a portfolio and ended up arguing with AI about how a BMW should wink.</p>
+      <details>
+        <summary>Film notes & credits</summary>
+        <p>2:07 AM. “One last change.” A swimmer crosses the pool. “One more lap.” I draw an H, then put the alphabet on a sweatshirt. “One more letter.” I ask AI to make the headlights wink. The lights come on. “Okay. One more.” The car leaves the ground.</p>
+        <p>Featuring an excerpt from the CIRS launch film, my Hinge Display lettering and the camera sequence from AP Underground. The desk and campaign are AI-assisted scenes. The audio is an original instrumental score.</p>
+        <p>BMW M4 model by SRPerformance, adapted for the garage. Moon and star imagery from NASA’s Scientific Visualization Studio. <a href="../garage/art/model-credits.txt" target="_blank" rel="noopener noreferrer">Full credits and licences ↗</a></p>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

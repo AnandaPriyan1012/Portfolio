@@ -3,9 +3,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#090b0f">
-  <meta name="description" content="Drive through Ananda Priyan’s portfolio in his matte-black M4. Eight stops along the way explore websites, film, original lettering and interactive photography.">
+  <meta name="description" content="Drive through Ananda Priyan’s portfolio in his matte-black M4. Eight stops along the way explore offline dictation, websites, film, streetwear and photography.">
   <meta property="og:title" content="AP Underground — Ananda Priyan">
-  <meta property="og:description" content="An independent portfolio of websites, films and original type by Ananda Priyan.">
+  <meta property="og:description" content="A night drive through Stilltype, Drop 007, Vantara and more work by Ananda Priyan.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://anandapriyan.vercel.app/">
   <meta property="og:image" content="https://anandapriyan.vercel.app/assets/ap-seven-social.jpg">
@@ -77,6 +77,7 @@
   <script src="route-surfaces.js" defer></script>
   <script src="road-playback.js" defer></script>
   <script src="cliff-film.js" defer></script>
+  <link rel="stylesheet" href="new-work.css">
   <script src="night-drive.js" defer></script>
 </head>
 <body><a class="skip" href="#work">Skip to work</a><section id="drive" class="drive-intro" aria-label="Ananda Priyan’s underground garage and M4 departure">
@@ -105,8 +106,10 @@
 </svg>
 </template>
     <span class="drive-cue" hidden>Scroll to drive <span aria-hidden="true">↓</span></span>
+    <a href="#one-last-change" class="plate-proof" aria-label="AS 007 · Compare the garage, paint and mirrors" aria-haspopup="dialog" hidden><span>One last change ↗</span></a>
     <nav class="portrait-links" aria-label="Opening navigation">
       <a class="opening-drive" href="garage/?drive"><span>Explore the </span>garage <span aria-hidden="true">↗</span></a>
+      <button id="parked-index" type="button" aria-haspopup="dialog" aria-controls="route-directory" hidden>Project index</button>
       <a class="opening-skip" id="drive-skip" href="#work">Work <span aria-hidden="true">↓</span></a>
     </nav>
     <div class="opening-options">
@@ -135,8 +138,8 @@
         <a class="gallery-board board-ci" data-case="cirs" data-name="CIRS" data-kind="School website" href="#cirs" aria-label="Open CIRS">
           <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="The admissions desk, with the CIRS Admissions Guide displayed beside it." decoding="async"><img class="school-print" data-file="media/cirs-admissions.webp" alt="" decoding="async"></div>
         </a>
-        <a class="gallery-board board-ac" data-case="accuflow" data-name="AcuFlow" data-kind="Product prototype" href="#accuflow" aria-label="Open AcuFlow">
-          <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="A product workshop with a display case and the AcuFlow prototype on its back-wall monitor." decoding="async"><img class="lab-monitor" data-file="media/atlas-accuflow-home-desktop.webp" alt="" decoding="async"></div>
+        <a class="gallery-board board-ac" data-case="accuflow" data-name="AcuFlow" data-kind="Product studio" href="#accuflow" aria-label="Open AcuFlow">
+          <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="A shared studio with the AcuFlow prototype on the left and a microphone beside the Stilltype monitor on the right." decoding="async"><img class="lab-monitor" data-file="media/atlas-accuflow-home-desktop.webp" alt="" decoding="async"></div>
         </a>
         <a class="gallery-board board-oi" data-case="outside-in" data-name="Outside In" data-kind="Interactive photography" href="#outside-in" aria-label="Open Outside In">
           <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="The Outside In gallery, with a large framed landscape and a low viewing bench." decoding="async"><img class="darkroom-proof" data-file="assets/outside-in-print.webp" alt="" decoding="async"></div>
@@ -160,6 +163,7 @@
     <div class="road-caption"><div class="road-caption-inner">
       <p class="road-kicker"><span id="road-folio">01 / 08</span><span id="road-category">Original typeface</span></p>
       <h1><a id="route-open" href="#hinge"><span>Hinge Display</span><i aria-hidden="true">↗</i></a></h1>
+      <a id="road-companion" href="#drop-007" hidden></a>
       <button id="screen-control" type="button" hidden>Pause screen</button>
     </div><div class="drive-instruction" aria-hidden="true">Scroll to drive <span>↓</span></div></div>
     <div class="road-meter" aria-hidden="true"><i></i></div>
@@ -167,7 +171,8 @@
       <div class="shoreline" aria-hidden="true"></div>
       <div class="arrival-card">
         <h2 id="arrival-title" aria-label="Ananda Priyan"><span data-letters="Ananda"><b>Ananda</b></span> <i aria-hidden="true"></i> <span data-letters="Priyan"><b>Priyan</b></span></h2>
-        <p>I’m AP, 17. I build with AI, design type and cut films.</p>
+        <p class="signoff"><strong>17. Still figuring it out.</strong> <span>Building things I’d want to exist.</span></p>
+        <a class="meet-film" href="#seventeen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3 16 10 5 17Z"/></svg>Watch my film <span>0:20</span></a>
         <div class="contact-address">
           <a href="mailto:anandapriyan1012@gmail.com">anandapriyan1012@gmail.com
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg>
@@ -186,15 +191,21 @@
   </div>
   <span id="about" class="destination-anchor"></span><span id="contact" class="destination-anchor"></span><span id="finale" class="destination-anchor"></span>
   <dialog id="route-directory" aria-labelledby="directory-title"><div class="directory-head"><h2 id="directory-title">Project index</h2><button type="button" class="directory-close" aria-label="Close project index">Close <span aria-hidden="true">×</span></button></div>
+    <nav class="features" aria-label="Featured work">
+      <a href="#stilltype"><span>Stilltype</span><small>Offline dictation</small></a>
+      <a href="#drop-007"><span>Drop 007</span><small>Hinge store</small></a>
+      <a href="#seventeen"><span>Seventeen</span><small>My film · 0:20</small></a>
+      <a href="#one-last-change"><span>One last change</span><small>Making the M4</small></a>
+    </nav>
     <nav aria-label="Jump to a stop"><ol class="route-stops">
         <li><a href="#stop-hinge"><span class="stop-number">01</span><span>Hinge Display</span><small>Original typeface</small><span aria-hidden="true">↗</span></a></li>
         <li><a href="#stop-vantara"><span class="stop-number">02</span><span>Vantara</span><small>Masquerade trailer</small><span aria-hidden="true">↗</span></a></li>
         <li><a href="#stop-cirs"><span class="stop-number">03</span><span>CIRS</span><small>School website</small><span aria-hidden="true">↗</span></a></li>
-        <li><a href="#stop-accuflow"><span class="stop-number">04</span><span>AcuFlow</span><small>Product prototype</small><span aria-hidden="true">↗</span></a></li>
+        <li><a href="#stop-accuflow"><span class="stop-number">04</span><span>AcuFlow &amp; Stilltype</span><small>Product studio</small><span aria-hidden="true">↗</span></a></li>
         <li><a href="#stop-outside-in"><span class="stop-number">05</span><span>Outside In</span><small>Interactive photography</small><span aria-hidden="true">↗</span></a></li>
         <li><a href="#stop-community"><span class="stop-number">06</span><span>Vallalar Sathya Dharmasalai</span><small>Bilingual website</small><span aria-hidden="true">↗</span></a></li>
         <li><a href="#stop-airkart"><span class="stop-number">07</span><span>AirKart</span><small>Student venture</small><span aria-hidden="true">↗</span></a></li>
-        <li><a href="#stop-studio"><span class="stop-number">08</span><span>Film archive</span><small>Five short films</small><span aria-hidden="true">↗</span></a></li>
+        <li><a href="#stop-studio"><span class="stop-number">08</span><span>Film archive</span><small>Six short films</small><span aria-hidden="true">↗</span></a></li>
     </ol></nav>
     <div class="directory-foot"><a href="#about">Meet AP ↗</a><button id="print-issue" type="button" hidden>Print portfolio</button><a href="garage/art/model-credits.txt">Model credits</a></div>
   </dialog>
@@ -208,6 +219,10 @@
   </style>
   <section class="static-projects" aria-labelledby="direct-projects">
           <h1 id="direct-projects">Selected work</h1>
+          <article><h3>Stilltype</h3><a href="stilltype/">Try the offline dictation example</a></article>
+          <article><h3>Drop 007</h3><a href="drop-007/">Explore the Hinge collection</a></article>
+          <article><h3>Seventeen</h3><a href="seventeen/">Watch my film</a></article>
+          <article><h3>One last change</h3><a href="one-last-change/">See how the M4 changed</a></article>
           <article id="cirs"><h3>CIRS website</h3><p>I worked with the school team on design and development, with a focus on Admissions.</p><a href="https://cirschool.org/admissions.html">Read the Admissions Guide</a><a href="#cirs-website-launch">Watch the launch film</a></article>
           <article id="vantara"><h3>Vantara Masquerade</h3><a href="media/vantara-masquerade-web-720p.mp4">Play the trailer</a></article>
           <article id="hinge"><h3>Hinge Display</h3><p>An original alphabet with folded terminals and a three-degree lean.</p></article>

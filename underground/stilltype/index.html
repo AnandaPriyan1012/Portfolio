@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="/stilltype/">
+  <link rel="canonical" href="https://anandapriyan.vercel.app/stilltype/">
+  <meta property="og:title" content="Stilltype · Offline dictation for Windows">
+  <meta property="og:description" content="A Windows dictation app I built for how I actually talk. Try a correction or watch the 20-second film.">
+  <meta property="og:url" content="https://anandapriyan.vercel.app/stilltype/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://anandapriyan.vercel.app/stilltype/cover.webp">
+  <meta property="og:image:width" content="1152">
+  <meta property="og:image:height" content="648">
+  <meta property="og:image:alt" content="Stilltype, a Windows dictation app by Ananda Priyan.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Stilltype · Ananda Priyan</title>
+  <meta name="description" content="A Windows dictation app I built for how I actually talk. Try a correction or watch the 20-second film.">
+  <meta name="theme-color" content="#181c1e">
+  <link rel="icon" href="../assets/ap.svg">
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="../project-view.js"></script>
+  <script defer src="sample.js"></script>
+</head>
+<body>
+  <header>
+    <a href="../" data-exit-project><img src="../assets/ap.svg" width="36" height="22" alt="AP"><span data-exit-label>Ananda Priyan</span></a>
+    <a class="film-link" href="dictation.mp4" data-play><i aria-hidden="true"></i> Watch film <time>0:20</time></a>
+  </header>
+  <main>
+    <section class="cover" aria-labelledby="title">
+      <div class="lockup">
+        <span class="slug">Offline dictation for Windows</span>
+        <h1 id="title">Stilltype<span>.</span></h1>
+        <p>I change my mind halfway through a sentence. I built Stilltype so I can keep talking.</p>
+        <a class="try" href="#sample">Try a correction ↓</a>
+      </div>
+      <div class="hardware" aria-hidden="true">
+        <div class="echo"></div>
+        <img alt="" src="ribbon.webp" width="800" height="492" fetchpriority="high">
+      </div>
+    </section>
+    <section id="sample" aria-label="Interactive dictation example">
+      <div class="sample-header">
+        <h2 id="state">As spoken</h2>
+        <span class="fine">Sample text · No mic needed</span>
+      </div>
+      <div id="sentence" aria-live="polite" aria-atomic="true">
+        <p id="take"><span class="discard">Um, </span><span id="first">l</span>et’s move the call to <span class="discard">Monday. Sorry, </span><span class="keep">Tuesday.</span></p>
+      </div>
+      <div class="sample-controls">
+        <button id="run" type="button" aria-keyshortcuts="F8"><kbd>F8</kbd><span>Clean up the sentence</span></button>
+        <button id="reset" type="button" hidden>Show original</button>
+        <span class="hint">Press F8 or tap the key.</span>
+      </div>
+    </section>
+    <section class="build" aria-label="How the desktop app works">
+      <h2>At the cursor<span>.</span></h2>
+      <div>
+        <p>In the Windows app, I hold F8 to talk and release it to type into the field I’m already in. Two taps work hands-free. If I want the messy take back, I can copy the original from the studio.</p>
+        <p>I used C# and WPF for the app, Silero to detect speech and whisper.cpp for English transcription. A set of local rules handles fillers and corrections. The speech model lives on the device.</p>
+        <a href="dictation.mp4" data-play>See it in the app ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer><span>Stilltype · A personal build</span><a href="mailto:anandapriyan1012@gmail.com?subject=Stilltype">Ask me about it ↗</a></footer>
+  <dialog aria-labelledby="film-title">
+    <div class="film-top"><h2 id="film-title">Say the messy version</h2><button type="button" id="close">Close ×</button></div>
+    <video controls playsinline preload="none" poster="cover.webp" aria-label="Stilltype demo, 20 seconds">
+      <track kind="captions" srclang="en" label="English" src="dictation.vtt" default>
+    </video>
+    <p id="playback-error" role="status" hidden>Playback unavailable. <a download href="dictation.mp4">Download the film (MP4)</a></p>
+    <div class="credit">Music by <a href="https://ende.app/en" target="_blank" rel="noopener noreferrer">Sascha Ende</a> · Happy Beats / Business Moves, Vol. 12 · excerpt mixed under dialogue · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></div>
+  </dialog>
+</body>
+</html>
