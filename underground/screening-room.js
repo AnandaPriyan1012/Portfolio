@@ -35,7 +35,7 @@
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const data = matchMedia('(prefers-reduced-data: reduce)');
     const connection = navigator.connection;
-    const mayAutoplay = () => openingMode !== 'stills' && (fullDrive || !motion.matches) && !data.matches && !connection?.saveData;
+    const mayAutoplay = () => (fullDrive || !motion.matches) && !data.matches && !connection?.saveData;
     const dialogOpen = () => Boolean(document.querySelector('dialog[open]:not(.cinema-seat-controls)'));
     const sampler = document.createElement('canvas');
     sampler.width = 6;
@@ -44,11 +44,23 @@
     let nearby = false, focused = false, visible = false;
     let manual = null, blocked = false, attempting = false, pageAway = false;
     let seat = null;
-    // The amber stairwell shot makes a short, legible loop on the passing wall.
-    const previewIn = 60.5, previewOut = 63.6;
-    let previewOnly = true;
-    let presentation = 0, playhead = previewIn, startAt = null, sampleEnabled = Boolean(paint);
+    // Only the opening reveal (4.36–9.32s, original video packets) runs in
+    // the shop window. The full cut always has an independent time origin.
+    const preview = 'vantara-window.mp4';
+    let presentation = 0, sampleEnabled = Boolean(paint);
     let lastLightSample = -1000;
+    let releaseTimer = 0, maskImage;
+    let parkedTimer = 0, passingFrame = -1;
+
+    function primeMask(profile) {
+      const src = new URL('garage/art/projector-mask-'+profile+'.webp',base).href;
+      if (maskImage?.src === src) return;
+      maskImage = new Image();
+      maskImage.decoding = 'async';
+      maskImage.fetchPriority = 'low';
+      maskImage.src = src;
+      maskImage.decode().catch(() => {}); // CSS requests it independently if needed.
+    }
 
     function mountFacade() {
       if (!facade.hasAttribute('src')) facade.src = new URL('assets/screening-room.webp', base).href;
@@ -59,6 +71,7 @@
     // so one real video works for the filmed drive, its hit area and the 3D scene.
     function placeScreen(projection, entrance, progress) {
       if (!projection?.visible || !viewport?.dataset.layer || !entrance.visible) {
+        passingFrame = -1;
         if (screen.hasAttribute('data-filmed')) {
           screen.removeAttribute('data-filmed');
           screen.style.removeProperty('width');
@@ -73,10 +86,13 @@
       screen.style.transform = relative.toString();
       // The photographed foreground (including the front seats and window pillars)
       // occludes the projection in exactly the same places as the live renderer.
-      // Tiles 0–150 match the 60 fps drive past Vantara. Tile 289 is
-      // reserved for the stationary window in the reduced-motion view.
-      const tile = viewport.dataset.layer === 'stills' ? 289 : Math.round(720 * progress);
-      screen.style.maskPosition = (100 * (tile % 18) / 17) + '% ' + (100 * Math.floor(tile / 18) / 16) + '%';
+      // Only frames 79–139 see the screen. Tile 61 is the parked view,
+      // 62 is fully occluded. Each original mask is still 192 x 108.
+      const frame = Math.round(720 * progress);
+      passingFrame = viewport.dataset.layer === 'film' && frame >= 79 && frame <= 139 ? frame : -1;
+      const tile = viewport.dataset.layer === 'stills' ? 61 :
+        frame >= 79 && frame <= 139 ? frame-79 : 62;
+      screen.style.maskPosition = (100 * (tile % 8) / 7) + '% ' + (100 * Math.floor(tile / 8) / 7) + '%';
     }
     function wantsFilm() {
       if (document.hidden || pageAway || dialogOpen() || blocked) return false;
@@ -92,31 +108,33 @@
     }
     function releaseStream() {
       if (!video.hasAttribute('src')) return;
-      if (startAt === null && video.currentTime > 0) playhead = video.currentTime;
-      startAt = null;
+      ++presentation;
+      attempting = false;
       video.removeAttribute('src');
       video.load();
       screen.removeAttribute('data-projecting');
     }
     function sync() {
+      clearTimeout(releaseTimer);
       label();
       if (!wantsFilm()) {
         presentation++;
         attempting = false;
         if (!video.paused) video.pause();
-        if (!seat && (!nearby || !visible || document.hidden || pageAway || !mayAutoplay() && manual !== 'play')) releaseStream();
+        if (!seat && (document.hidden || pageAway || !mayAutoplay() && manual !== 'play')) releaseStream();
+        else if (!seat && (!nearby || !visible) && video.hasAttribute('src')) {
+          // Pause at the window edge, then free the decoder after the pan.
+          // A quick reverse can resume on the exact frame without reloading.
+          screen.removeAttribute('data-projecting');
+          releaseTimer = setTimeout(releaseStream, 1000);
+        }
         return;
       }
       if (video.error) releaseStream();
       if (attempting || !video.paused) return;
       if (!video.hasAttribute('src')) {
-        // The same texture is viewed both from the road and from the seat.
-        // Account for the closer view now so taking a seat never reloads it.
-        const width = Math.max(screen.getBoundingClientRect().width, innerWidth * .72);
-        const pixels = width * (window.devicePixelRatio || 1);
-        const file = pixels > 680 && !data.matches && !connection?.saveData
-          ? 'vantara-masquerade-web-720p.mp4' : 'vantara-masquerade-480p.mp4';
-        startAt = playhead;
+        const file = seat ? (data.matches || connection?.saveData
+          ? 'vantara-masquerade-480p.mp4' : 'vantara-masquerade-web-720p.mp4') : preview;
         video.src = new URL('media/' + file, base).href;
       }
       const version = ++presentation;
@@ -132,18 +150,8 @@
         if (seat) video.dispatchEvent(new Event('seatplaybackblocked'));
       });
     }
-    video.addEventListener('loadedmetadata', () => {
-      if (startAt === null || !Number.isFinite(video.duration)) return;
-      startAt = Math.min(startAt, Math.max(0, video.duration - .25));
-      video.currentTime = startAt;
-    });
-    function showFrame(now, frame) {
+    function showFrame() {
       if (video.paused || video.seeking || video.readyState < 2 || !wantsFilm()) return;
-      if (startAt !== null && (frame?.mediaTime ?? video.currentTime) < startAt - .10) {
-        if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(showFrame);
-        return;
-      }
-      startAt = null;
       screen.setAttribute('data-projecting', '');
     }
     function presentFrame() {
@@ -152,11 +160,14 @@
     }
     video.addEventListener('playing', presentFrame);
     video.addEventListener('seeked', presentFrame);
+    function matchWall() {
+      // Only the short silent window loop can inherit a road timestamp.
+      if (!seat && passingFrame >= 0 && video.readyState && video.duration < 5)
+        video.currentTime = 3.88 + (passingFrame-79)/60;
+    }
+    video.addEventListener('loadedmetadata',matchWall);
     // Sample only the projected film. Native timeupdates stop with playback.
     video.addEventListener('timeupdate', () => {
-      if (previewOnly && !video.paused && !video.seeking && video.currentTime >= previewOut) {
-        video.currentTime = previewIn;
-      }
       if (!video.requestVideoFrameCallback && !screen.hasAttribute('data-projecting')) showFrame();
       const now = performance.now();
       // The recorded wall has baked lighting. Both live spill surfaces are
@@ -197,16 +208,26 @@
     for (const dialog of document.querySelectorAll('dialog')) {
       modals.observe(dialog, {attributes:true, attributeFilter:['open']});
     }
+    function setWall(nextNear, nextFocus, nextVisible) {
+      if (nearby === nextNear && focused === nextFocus && visible === nextVisible) return;
+      nearby = nextNear;
+      focused = nextFocus;
+      visible = nextVisible;
+      if (visible && !viewport?.dataset.layer) mountFacade();
+      sync();
+    }
     return {
       video,
       takeSeat(muted) {
         if (seat) return;
-        previewOnly = false;
+        clearTimeout(parkedTimer);
+        // Also cancel a pending wall play() if the visitor tapped before
+        // metadata arrived. Never let the preview's time or promise leak in.
+        releaseStream();
         seat = {playing:true, previousBlock:blocked};
         blocked = false;
         video.loop = false;
         video.muted = muted;
-        if (video.ended) video.currentTime = 0;
         sync();
       },
       setSeatPlaying(playing) {
@@ -218,6 +239,7 @@
       },
       releaseSeat() {
         if (!seat) return;
+        releaseStream();
         video.muted = true;
         video.volume = 1;
         video.loop = true;
@@ -225,14 +247,20 @@
         seat = null;
         sync();
       },
-      placeScreen,
+      placeScreen, primeMask,
       setNearby(nextNear, nextFocus = nextNear, nextVisible = nextNear) {
-        if (nearby === nextNear && focused === nextFocus && visible === nextVisible) return;
-        nearby = nextNear;
-        focused = nextFocus;
-        visible = nextVisible;
-        if (visible) mountFacade();
-        sync();
+        clearTimeout(parkedTimer);
+        // The moving 60 fps road already contains the animated projection,
+        // behind the real pillar and seat masks. Run a second decoder only
+        // when parked, continuing the same shot from the exact road frame.
+        if (nextNear && nextVisible && viewport?.dataset.layer === 'film' && manual === null) {
+          setWall(false,false,nextVisible);
+          parkedTimer = setTimeout(() => {
+            if (seat || passingFrame < 0) return;
+            matchWall();
+            setWall(true,nextFocus,nextVisible);
+          }, 165);
+        } else setWall(nextNear,nextFocus,nextVisible);
       }
     };
   };

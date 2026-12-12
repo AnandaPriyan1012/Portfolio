@@ -17,10 +17,15 @@
   <title>AP Underground — Ananda Priyan</title>
   <script>
     // Keep the entry choice for the entire drive, even as project links change the hash.
-    const entryParams = new URLSearchParams(location.search);
+    const entryURL = new URL(location.href);
+    const entryParams = entryURL.searchParams;
+    if (entryParams.get('opening') === 'stills') {
+      entryParams.delete('opening');
+      history.replaceState(history.state, '', entryURL);
+    }
     const opensDrive = !entryParams.has('open') && ['', '#drive', '#garage-cover'].includes(location.hash);
     const openingMode = entryParams.get('opening');
-    const fullDrive = openingMode === 'full' || openingMode === 'replay' || (opensDrive && openingMode !== 'stills');
+    const fullDrive = opensDrive || openingMode === 'full' || openingMode === 'replay';
     // Request the selected photographic plate before styles, scripts and the pass film compete for bandwidth.
     function openingPortraitFiles() {
       let look;
@@ -110,7 +115,6 @@
     </nav>
     <div class="opening-options">
       <button class="opening-replay" type="button" hidden>Replay opening</button>
-      <a class="motion-choice" href="?opening=full" hidden>Play full opening</a>
       <button class="parked-rev" type="button" aria-pressed="false" hidden>Hold to rev</button>
       <button class="departure-sound" type="button" aria-label="Engine sound" aria-pressed="false" hidden>Sound off</button>
     </div>
