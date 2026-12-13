@@ -1,7 +1,28 @@
 /* Each piece keeps its original interface inside a quiet, navigable display. */
 #detail:has(.project-study){width:min(1040px,calc(100vw - 32px))}
 .project-study{--study-paper:#f2f0e8;--study-ink:#23241e;--study-stage:#26362d;--study-rim:#647265;--study-label:#c6d4bd;--study-highlight:#f1eed5;--study-stage-ink:#f3f3e8}
-.project-study[data-study=community]{--study-stage:#ddd4c1;--study-rim:#b5a78c;--study-label:#584b3d;--study-highlight:#854a37;--study-stage-ink:#35291f}
+.project-study[data-study=community]{--study-stage:#f7eee9;--study-rim:#ccb8b0;--study-label:#684d4f;--study-highlight:#76253e;--study-stage-ink:#331821}
+#detail[data-project=community] #case-title{font-size:clamp(36px,5vw,71px);text-wrap:balance}
+#detail[data-project=community] .edition-heading{grid-template-columns:minmax(0,1fr) auto}
+.project-study[data-study=community] .study-link>span{font-family:Arial,sans-serif}
+.project-study[data-study=community] .study-intro{font-size:clamp(17px,1.3vw,21px);margin-bottom:0}
+.project-study[data-study=community] .study-links{margin:10px 0 20px;gap:5px 17px;color:var(--study-highlight)}
+.project-study[data-study=community] .study-inspector{padding-inline:clamp(10px,1.5vw,22px)}
+.project-study[data-study=community] .study-toolbar{min-height:0;padding-block:7px;margin-bottom:14px}
+.project-study[data-study=community] .study-view-footer{margin-top:14px;padding-block:11px 13px;align-items:center}
+.project-study[data-study=community] :is(.study-switch button,.study-link)[lang=ta]{font-family:"Nirmala UI","Noto Sans Tamil",sans-serif;font-size:13px}
+@media(min-width:920px){
+  .project-study[data-study=community]{display:grid;grid-template-columns:minmax(205px,25%) minmax(0,1fr);column-gap:clamp(22px,3vw,45px);grid-template-rows:auto 1fr;align-items:start}
+  .project-study[data-study=community] .study-links{flex-direction:column;align-items:flex-start;margin-top:20px}
+  .project-study[data-study=community] .study-inspector{grid-column:2;grid-row:1 / 3;min-width:0}
+}
+@media(max-width:680px){
+  #detail[data-project=community] .edition-heading{grid-template-columns:minmax(0,1fr)}
+  #detail[data-project=community] #case-title{font-size:clamp(32px,9.6vw,54px)}
+  .project-study[data-study=community] .study-link{min-height:44px}
+  .project-study[data-study=community] .study-toolbar{gap:3px;justify-content:space-between}
+  .project-study[data-study=community] .study-switch button{min-height:44px;padding-inline:clamp(4px,1.2vw,8px)}
+}
 .project-study[data-study=accuflow]{--study-stage:#171b16;--study-rim:#424d39;--study-label:#b6c5a3;--study-highlight:#d0f57c;--study-stage-ink:#f1f4e9}
 .study-intro{max-width:61ch;margin:0 0 clamp(20px,2.4vw,36px);font:400 clamp(17px,1.45vw,23px)/1.4 Absans,Arial,sans-serif;letter-spacing:-.012em;text-wrap:pretty}
 .study-inspector{background:var(--study-stage);color:var(--study-stage-ink);padding:0 clamp(14px,3vw,36px);border:1px solid var(--study-rim)}
@@ -20,7 +41,7 @@
 .study-viewport picture img{display:block;width:100%;max-width:100%;height:auto;border:0}
 .study-inspector[data-device=phone] .study-viewport{width:min(100%,calc(55svh * .462),295px)}
 .project-study[data-study=community] .study-viewport{width:100%;background:#f3efe5}
-.project-study[data-study=community] .study-viewport picture{min-height:0;aspect-ratio:2.88;background:#f3efe5}
+.project-study[data-study=community] .study-inspector:not(.study-zoomed) .study-viewport picture{aspect-ratio:1800/1013;background:#f3efe5}
 .study-inspector.study-zoomed .study-viewport{width:100%;max-height:min(51svh,515px);min-height:0}
 .study-inspector.study-zoomed picture{width:max-content;min-width:100%;aspect-ratio:auto}
 .study-inspector.study-zoomed picture img{width:auto;max-width:none;height:auto;max-height:none}
@@ -58,8 +79,8 @@
   .study-inspector{padding:0 11px}
   .study-inspector[data-device=phone] .study-viewport,.project-study[data-study=accuflow] .study-viewport{width:min(100%,calc(56svh * .462),286px)}
   .study-inspector[data-device=desktop] .study-viewport{width:100%}
-  .project-study[data-study=community] .study-viewport{width:min(100%,350px)}
-  .project-study[data-study=community] .study-viewport picture{aspect-ratio:.93}
+  .project-study[data-study=community] .study-viewport{width:min(100%,30svh,315px)}
+  .project-study[data-study=community] .study-inspector:not(.study-zoomed) .study-viewport picture{aspect-ratio:39/82}
   .project-study .study-inspector.study-zoomed .study-viewport{width:100%;max-height:50svh}
   .study-view-footer{padding:11px 0;margin-top:12px;gap:10px}
   .study-caption span,.study-zoom{font-size:12px}

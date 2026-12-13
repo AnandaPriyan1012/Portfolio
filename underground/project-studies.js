@@ -7,7 +7,7 @@
       label:'School website'
     },
     community: {
-      intro:'I started by helping prepare and distribute meals. The organisers wanted to reach more people online. Since 2023 I’ve volunteered as Social Media & Technology Head, working on the website and digital storytelling. These are the English and Tamil openings from the website preview.',
+      intro:'I started out preparing and serving meals in Kalpakkam. Since 2023, I’ve volunteered as Social Media & Technology Head. I worked on the Tamil and English site so visitors can explore the hall in 3D, plan a visit or sponsor a day’s meals.',
       label:'Volunteer work'
     },
     accuflow: {
@@ -33,14 +33,24 @@
       detail:[[.25,.69],[.43,.58]]
     },
     en:{
-      alt:'English About page headed About the Dharmasalai on the Vallalar website preview.',
+      alt:'Vallalar’s name curves over the pink and gold gateway in Kalpakkam on the English homepage.',
       desktop:media('vallalar-language-en-desktop.webp'),mobile:media('vallalar-language-en-mobile.webp'),
-      caption:'About the Dharmasalai',note:'English About page',detail:[[.24,.64],[.40,.59]]
+      caption:'Kalpakkam, Tamil Nadu',note:'English homepage',detail:[[.5,.44],[.5,.41]]
     },
     ta:{
-      alt:'Tamil About page headed தருமசாலை பற்றி on the Vallalar website preview.',
+      alt:'The Tamil title வள்ளலார் above the same entrance to the Dharmasalai in Kalpakkam.',
       desktop:media('vallalar-language-ta-desktop.webp'),mobile:media('vallalar-language-ta-mobile.webp'),
-      caption:'தருமசாலை பற்றி',note:'Tamil About page',detail:[[.26,.66],[.43,.63]],lang:'ta'
+      caption:'கல்பாக்கம், தமிழ்நாடு',note:'Tamil homepage',detail:[[.5,.39],[.5,.37]],lang:'ta'
+    },
+    enGallery:{
+      alt:'A curved gallery of photographs from the Dharmasalai with English captions.',
+      desktop:media('vallalar-gallery-en-desktop.webp'),mobile:media('vallalar-gallery-en-mobile.webp'),
+      caption:'Inside the Dharmasalai',note:'3D gallery in English',detail:[[.78,.49],[.6,.48]]
+    },
+    taGallery:{
+      alt:'The same photographs in the virtual gallery with Tamil captions and controls.',
+      desktop:media('vallalar-gallery-ta-desktop.webp'),mobile:media('vallalar-gallery-ta-mobile.webp'),
+      caption:'காட்சியகம்',note:'3D gallery in Tamil',detail:[[.78,.49],[.6,.48]],lang:'ta'
     },
     kit:{
       alt:'AcuFlow product homepage with the starter kit and the Try the guide link.',
@@ -84,7 +94,7 @@
     return group;
   }
 
-  function screenViewer(study,id){
+  function screenViewer(study,id,workCase){
     const frame=el('div','study-inspector'),toolbar=el('div','study-toolbar'),viewport=el('div','study-viewport'),picture=el('picture'),img=el('img'),mobile=el('source');
     const captions=el('div','study-caption'),name=el('strong'),desc=el('span'),zoom=el('button','study-zoom','Inspect detail');
     const mediaQuery=matchMedia(phone);
@@ -124,6 +134,10 @@
       frame.dataset.screen=pageKey;
     }
     img.addEventListener('load',centerDetail);
+    if(id==='community')img.addEventListener('load',()=>{
+      if(!zoomed&&img.animate&&matchMedia('(prefers-reduced-motion:no-preference)').matches)
+        img.animate([{opacity:.65,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'});
+    });
     viewport.addEventListener('keydown',event=>{
       if(zoomed&&event.key==='Escape'){event.preventDefault();event.stopPropagation();changeZoom(false);zoom.focus({preventScroll:true});}
     });
@@ -132,7 +146,25 @@
       toolbar.append(controls('Page',[['admissions','Admissions'],['school','Homepage']],pageKey,key=>{pageKey=key;show();}));
       toolbar.append(controls('Viewport',[['desktop','Desktop'],['phone','Phone']],device,key=>{device=key;show();}));
     }else if(id==='community'){
-      toolbar.append(controls('Page language',[['en','English','en'],['ta','தமிழ்','ta']],pageKey,key=>{pageKey=key;show();}));
+      const languages=[['en','English','en'],['ta','தமிழ்','ta']];
+      const [english,tamil]=workCase.links;
+      let language='en',view='home';
+      const visit=action(...english),walk=action('Enter 3D gallery',english[1]+'#gallery-walk');
+      const nav=el('div','study-links');
+      nav.append(visit,walk);study.append(nav);
+      function selectView(){
+        const [label,url]=language==='ta'?tamil:english;
+        visit.firstChild.textContent=label;
+        visit.lang=language;
+        visit.href=url;
+        walk.href=url+'#gallery-walk';
+        visit.hreflang=walk.hreflang=language;
+        pageKey=language+(view==='gallery'?'Gallery':'');
+        show();
+      }
+      visit.hreflang=walk.hreflang=language;
+      toolbar.append(controls('View',[['home','Home'],['gallery','3D gallery']],view,key=>{view=key;selectView();}));
+      toolbar.append(controls('Page language',languages,language,key=>{language=key;selectView();}));
     }else{
       toolbar.append(controls('Product flow',[['kit','Homepage'],['guide','Try the guide']],pageKey,key=>{pageKey=key;show();}));
     }
@@ -171,7 +203,6 @@
       if(id==='cirs'&&href==='#cirs-website-launch')continue;
       list.append(action(label,href));
     }
-    if(id==='community')list.append(action('Open the Tamil page','https://vallalar-sathya-dharmasalai.vercel.app/ta/about/'));
     if(id==='accuflow')list.append(action('Open the guide interface','https://accuflow-premium-ai.netlify.app/try'));
     if(list.childElementCount)study.append(list);
     if(id==='cirs'){
@@ -188,8 +219,8 @@
     const spec=studies[id];
     const study=el('article','project-study');study.dataset.study=id;study.setAttribute('aria-label',spec.label+' case study');
     study.append(el('p','study-intro',spec.intro));
-    if(id==='airkart')airkart(study);else screenViewer(study,id);
-    links(study,id,workCase);
+    if(id==='airkart')airkart(study);else screenViewer(study,id,workCase);
+    if(id!=='community')links(study,id,workCase);
     content.append(study);
     return true;
   }

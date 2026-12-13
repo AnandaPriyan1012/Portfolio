@@ -9,7 +9,7 @@
     ['vantara', ['assets/film-frames/vantara-0061.webp', 'Amber stage, Vantara']],
     ['hinge', ['assets/hinge-proof.webp', 'Hinge Display on woven fabric']],
     ['accuflow', ['media/atlas-accuflow-home-desktop.webp', 'The AcuFlow product page']],
-    ['community', ['media/vallalar-language-ta-desktop.webp', 'The Tamil About page, Vallalar']],
+    ['community', ['media/vallalar-language-ta-desktop.webp', 'Kalpakkam Vallalar · Tamil homepage']],
     ['airkart', [null, 'One route shared by two orders, AirKart']],
     ['stilltype', ['stilltype/cover.webp', 'Stilltype for Windows']],
     ['studio', ['assets/film-frames/teded-0025.webp', 'Title card, TED-Ed auditions']]

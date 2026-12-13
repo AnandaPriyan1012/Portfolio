@@ -6,8 +6,8 @@
       links: [['Visit CIRS','https://cirschool.org/'], ['Open the Admissions Guide','https://cirschool.org/admissions.html'], ['Watch the launch film','#cirs-website-launch']]
     }],
     ['community', {
-      name: 'Vallalar Sathya Dharmasalai', category: 'Volunteer work',
-      links: [['Open the English page','https://vallalar-sathya-dharmasalai.vercel.app/en/about/']]
+      name: 'Vallalar Sathya Dharmasalai', category: 'Kalpakkam · Volunteer work',
+      links: [['Visit in English','https://www.vallalarkalpakkam.org/en/'], ['தமிழில் காண்க','https://www.vallalarkalpakkam.org/ta/']]
     }],
     ['accuflow', {
       name: 'AcuFlow', category: 'Product & interaction prototype',
