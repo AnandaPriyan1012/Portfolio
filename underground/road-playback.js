@@ -20,7 +20,7 @@
     let gateShift = 0, lastShift = 0;
     let sheet, sheetReady = false, sheetFailed = false, tile = -1, displayedProgress = 0;
     let changedAt = 0, movingUntil = 0, wake = 0, sampledFrame = 0;
-    let stagedProfile = '', stagedURL = '', seekStart = 0, frameWindow;
+    let stagedProfile = '', stagedURL = '', seekStart = 0, frameWindow, waitingForFilm = false;
     let seekFrame = -1, seekWatch = 0;
     let buffered = [];
     function refreshBuffer() {
@@ -39,7 +39,7 @@
     video.addEventListener('progress', refreshBuffer);
     const source = () => new URL('road-' + profile + '.mp4',media).href;
     function loadRoad() {
-      if (failed || video.hasAttribute('src')) return;
+      if (failed || waitingForFilm || video.hasAttribute('src')) return;
       video.preload = 'auto';
       video.src = stagedProfile === profile && stagedURL ? stagedURL : source();
     }
@@ -174,6 +174,8 @@
     function discardVideo() {
       frameWindow?.release();
       frameWindow = null;
+      stagedProfile = stagedURL = '';
+      waitingForFilm = false;
       stopCruise();
       blocked = false;
       speed = lastPosition = lastScroll = 0;
@@ -208,7 +210,7 @@
       const {width:filmW,height:filmH} = captures[next];
       gateShift = Math.min(0,w-h*filmW/filmH)*.25;
       if (profile !== next) {
-        const restart = Boolean(frameWindow);
+        const restart = Boolean(frameWindow), resumeAt=displayedProgress;
         if (profile) holdView();
         discardVideo();
         clearSheet();
@@ -219,7 +221,7 @@
         photograph.style.removeProperty('background-image');
         // Keep the same decoder strategy when the screen turns. Only the
         // old orientation's samples and pending request belong to that view.
-        if (restart) startWindow();
+        if (restart) startWindow(Math.round(timeAt(resumeAt)*lastFrame));
       }
       viewport.dataset.capture = profile;
       viewport.style.width = filmW + 'px';
@@ -247,7 +249,7 @@
       const target = requested/fps;
       // WebKit may report the decoded timestamp slightly inside a frame.
       // Never ask for that frame again merely to correct the rounding.
-      if (!sequential && requested === seekFrame && Math.abs(video.currentTime-target) < 1/fps) return;
+      if (!sequential && requested === seekFrame && Math.abs(video.currentTime-target) < 2.5/fps) return;
       if (Math.abs(video.currentTime-target) > .42/fps) {
         const wait = movingUntil - performance.now();
         if (!hasFrames(target) && sheetReady && wait > 0) {
@@ -291,13 +293,17 @@
     });
     function display(p, stillIndex, stillProgress, lowMotion, arrived = false) {
       p=timeAt(p);
+      // Direct project links and a skipped opening never visit warmEntrance.
+      // Open the same scroll buffer here, without loading a road for #contact.
+      if (!lowMotion && !arrived && !frameWindow && stagedProfile !== profile &&
+          !video.hasAttribute('src') && !failed) startWindow(Math.round(p*lastFrame));
       if (frameWindow && !lowMotion) {
         const frame = Math.round(p*lastFrame);
         const at = frameWindow.available(frame) ? frameWindow.seek(frame) : null;
         if (at != null) {
           // A freshly opened decoder starts at the garage. Its first seek
           // can still be pending when the new orientation's bytes arrive.
-          if ((turnFrame || (sheetReady && shown===null)) && Math.abs(at-frame)>1)
+          if ((turnFrame || shown===null) && Math.abs(at-frame)>1)
             return sheetReady ? showTile(p) : null;
           if (arrived) frameWindow.rest();
           shown = at/lastFrame;
@@ -306,6 +312,13 @@
         // A very fast flick can outrun the stream. Keep the same transfer
         // alive while the atlas covers the missing part of the drive.
         if (frameWindow) {
+          // A stationary link only needs its matching small photograph while
+          // waiting for the requested keyframe, not the 9 megapixel swipe sheet.
+          if (shown===null && !sheet && Math.abs(p-timeAt(stillProgress))<.6/lastFrame) {
+            preparePhotographs();
+            if (still?.naturalWidth) return showStop(stillIndex,stillProgress);
+            if (!still?.complete) return null;
+          }
           prepareSheet();
           if (sheetReady) return showTile(p);
           if (!sheetFailed) return shown == null ? null : layer('film',shown);
@@ -363,19 +376,22 @@
         if (shown !== null && (local || cruising || localSeek || Math.abs(shown-p) < (sheetReady ? 5/lastFrame : .12))) {
           return layer('film',shown);
         }
-        if (sheetReady && (!photographReady || Math.abs(p-timeAt(stillProgress)) > .5/lastTile)) {
+        // Do not flash the nearest still in the middle of a continuous swipe
+        // when the paused-video fallback needs more time for a new frame.
+        if (sheetReady && (!photographReady || Math.abs(p-timeAt(stillProgress)) > .55/lastFrame)) {
           return showTile(p);
         }
       }
-      if (photographReady) {
-        if (shownStill !== stillIndex) {
-          shownStill = stillIndex;
-          photograph.style.backgroundPosition = (stillIndex%3*50) + '% ' + (Math.floor(stillIndex/3)*50) + '%';
-        }
-        return layer('stills',stillProgress);
-      }
+      if (photographReady) return showStop(stillIndex,stillProgress);
       delete viewport.dataset.layer;
       return null;
+    }
+    function showStop(stillIndex,stillProgress) {
+      if (shownStill !== stillIndex) {
+        shownStill = stillIndex;
+        photograph.style.backgroundPosition = (stillIndex%3*50) + '% ' + (Math.floor(stillIndex/3)*50) + '%';
+      }
+      return layer('stills',stillProgress);
     }
     function showTile(p) {
       const next = Math.round(p*lastTile);
@@ -390,7 +406,7 @@
     }
     // Fetch while the opening is playing. The first scroll should never
     // need to start a range request or draw the atlas behind the garage.
-    function startWindow() {
+    function startWindow(initialFrame=0) {
       stagedProfile = profile;
       stagedURL = '';
       frameWindow = window.createTakeWindow?.(video,source(),lastFrame+1,schedule,data=>{
@@ -398,25 +414,26 @@
         shown = null;
         stagedURL = window.reuseDriveTake(source(),data);
         loadRoad();
-      });
+      },initialFrame);
     }
     function warmEntrance(width,height) {
       sizeForCapture(width,height);
-      if (frameWindow || video.hasAttribute('src')) return;
+      if (frameWindow || waitingForFilm || video.hasAttribute('src')) return;
       startWindow();
       if (frameWindow) return;
       const name = profile;
+      waitingForFilm = true;
       window.stageDriveTake(source()).then(url => {
         if (profile !== name || stagedProfile !== name) return;
+        waitingForFilm = false;
         stagedURL = url;
-        if (!video.hasAttribute('src') && !requested) {
-          loadRoad();
-        }
+        loadRoad();
         if (!url.startsWith('blob:')) prepareSheet();
       });
     }
     function prime() {
       requested = 0;
+      if (profile && stagedProfile !== profile && !video.hasAttribute('src') && !failed) startWindow();
       if (frameWindow) {
         const at = frameWindow.seek(0);
         if (at != null) {
@@ -433,6 +450,11 @@
         speed = lastPosition = 0;
       }
     }
-    return {warmEntrance,prime,stopCruise,sizeForCapture,display,release,unavailable,progress:() => displayedProgress,capture:() => captures[profile]};
+    // Preserve the last displayed canvas while a project owns the screen.
+    function rest() {
+      stopCruise();
+      frameWindow?.rest();
+    }
+    return {warmEntrance,prime,stopCruise,rest,sizeForCapture,display,release,unavailable,progress:() => displayedProgress,capture:() => captures[profile]};
   };
 })();

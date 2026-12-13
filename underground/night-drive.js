@@ -2,6 +2,8 @@
   'use strict';
   const route = document.getElementById('work');
   const garage = document.getElementById('drive');
+  const liveAscent = entryParams.get('render') === 'live';
+  let coveredByPanel = document.hidden || !!document.querySelector('#detail[open],#route-directory[open]');
   const stage = route.querySelector('.gallery-stage');
   const canvas = stage.querySelector('.road-world');
   const boards = [...stage.querySelectorAll('.gallery-board')];
@@ -137,8 +139,9 @@
   function paintFlight(now, still) {
     if (!flight) flight = {
       u:skipArrival || still ? 1 : 0, last:0, requestedMotion:false,
-      // Pick one camera for the take using the loaded scenery and actual approach draws.
-      filmed:medium !== 'native' || !window.APDriveRoad?.coastReady() || !window.APDriveRoad.hasCoastBudget()
+        // The Blender take starts at the exact final road pose. Keep the
+        // interactive coast as the opt-in live rendering path.
+        filmed:!liveAscent || medium !== 'native' || !window.APDriveRoad?.coastReady() || !window.APDriveRoad.hasCoastBudget()
     };
     if (!flight.filmed && !flight.last && !skipArrival && !still) warmShore();
     const quiet = still && !flight.requestedMotion;
@@ -164,7 +167,7 @@
       photoOnly = !quiet && !skipArrival && (filmStatus === 'unavailable' || !cliffFilm.canPlayMotion());
       if (photoOnly) flight.u = 1;
     }
-    const held = document.hidden || directory.open;
+    const held = coveredByPanel || document.hidden || directory.open;
     if (!held && flight.last && flight.u < 1) {
       let next = clamp(flight.u + Math.max(0,now-flight.last)/flightDuration);
       const playhead = flight.filmed ? cliffFilm?.playhead() : undefined;
@@ -220,7 +223,7 @@
 
   function enterSeat(opener, linked = false) {
     if (seat || !seatPlayer || !road || staticView || !prepareProjector()) return false;
-    playback.stopCruise();
+    playback.rest();
     seat = {p:progress(), u:0, goal:1, time:0, opener, waiting:false, backing:false};
     const entry = seat;
     if (!linked) history.pushState({apSeat:true}, '', seatHash);
@@ -408,7 +411,7 @@
   function paint(now = performance.now()) {
     frame = 0;
     if (seat) { paintSeat(now); return; }
-    if (staticView) return;
+    if (staticView || (coveredByPanel && !flight)) return;
     const layout = bounds();
     const {start, span, viewport} = layout;
     const camera = window.APDriveRoad?.cameraPosition(now,schedule) ?? scrollY;
@@ -467,8 +470,8 @@
       stage.removeAttribute('data-loading');
     }
     presentStage(fade);
-    // Start the coast while four stops remain on the recorded route.
-    const warmFlight = native ? p > .85 && !window.APDriveRoad.hasCoastBudget() : p >= stops[stops.length - 4];
+    // Stage the film while four stops remain, including on a live road.
+    const warmFlight = native && liveAscent ? p > .85 && !window.APDriveRoad.hasCoastBudget() : p >= stops[stops.length - 4];
     if (warmFlight && !arrived) prepareFlight(quietFlight);
     // Decode the seat flight only if the visitor stops at Vantara. Tapping
     // the wall still starts preparation immediately via enterSeat().
@@ -504,9 +507,14 @@
   }
   function paintBoards(index, fullyVisible, isStill, arrived, native) {
     for (const [i, board] of boards.entries()) {
-      const s = road.station(i,true);
+      const projector = board === cinemaBoard;
+      const s = road.station(i,true,!projector);
       const visible = s.visible && s.opacity > .01 && (!isStill || i === index) && !arrived;
       const near = visible && s.focus > .23;
+      // Outside the cinema these transparent anchors only need to track
+      // the filmed wall while clickable. Leave the distant ones alone.
+      const show = projector ? visible : near;
+      if (!projector && !show && board.style.visibility === 'hidden') continue;
       if (board === studio) {
         const available = near && fullyVisible && index === i;
         if (dictation.hidden === available) dictation.hidden = !available;
@@ -517,10 +525,10 @@
         cinema?.placeScreen(visible && !native ? road.screen() : null, s, playback.progress());
         cinema?.setNearby(visible && fullyVisible && s.depth < 24 && s.depth > 3, focused, visible);
       }
-      board.style.visibility = visible ? 'visible' : 'hidden';
+      board.style.visibility = show ? 'visible' : 'hidden';
       if (board.getAttribute('aria-hidden') !== String(!near)) board.setAttribute('aria-hidden', String(!near));
       board.toggleAttribute('data-near', near);
-      if (!visible) continue;
+      if (!show) continue;
       if (!board.style.width) board.style.width = s.width + 'px';
       board.style.zIndex = String(100 - Math.min(99, Math.round(s.depth)));
       board.style.opacity = String(s.opacity);
@@ -612,6 +620,12 @@
   });
   window.APRoad = {
     flightProgress:()=>flight?.u,
+    overlayChanged(covered) {
+      coveredByPanel = covered;
+      if (covered) playback.rest();
+      if (flight) flight.last = 0;
+      schedule();
+    },
     reopenDirectory(hash, fromGarage) {
       openDirectory({currentTarget:fromGarage ? parkedIndex : indexButton});
       [...directory.querySelectorAll('.features a')].find(a => a.hash === hash)?.focus({preventScroll:true});

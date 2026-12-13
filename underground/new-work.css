@@ -89,3 +89,157 @@
 }
 @media(max-width:359px){.road-caption-inner[data-studio] :is(h1,#road-companion){font-size:24px}}
 @media(max-height:440px) and (min-aspect-ratio:1/1){.road-enabled .road-caption:has(.road-caption-inner[data-studio]){padding-bottom:9px}}
+
+/* A projection booth. The chrome reel is filmed in its own light so there
+   is no canvas, WebGL context or background decoder on the drive. */
+@media screen {
+  #detail[data-project="studio"] {
+    --paper:#000;
+    --ink:#f3efe7;
+    --muted:#b9b6b2;
+    --line:#353331;
+    --edition-rule:var(--line);
+    --accent:#ff533a;
+    --air:clamp(22px,4svh,44px);
+    --row:clamp(74px,11.55svh,101px);
+    --edition-edge:clamp(24px,3.4vw,48px);
+  }
+  #detail[data-project="studio"] .case-body {
+    position:relative;
+    display:grid;
+    grid-template-columns:41% minmax(0,1fr);
+    gap:5%;
+    padding:var(--air) var(--edition-edge);
+    overflow:clip;
+    isolation:isolate;
+  }
+  #detail[data-project="studio"] .edition-heading {
+    display:flex;
+    flex-direction:column-reverse;
+    justify-content:flex-end;
+    align-items:flex-start;
+    margin:0;
+    padding:7px 0 0;
+    gap:14px;
+    background:none;
+    border:0;
+    z-index:1;
+  }
+  #detail[data-project="studio"] #case-kind {
+    display:flex;
+    align-items:center;
+    gap:.65em;
+    text-align:left;
+    font:400 clamp(13px,1.2vw,17px)/1.18 Absans,Arial,sans-serif;
+    letter-spacing:.002em;
+  }
+  #detail[data-project="studio"] #case-kind::before {
+    content:"";
+    width:.45em;
+    height:.45em;
+    background:var(--accent);
+    border-radius:100%;
+  }
+  #detail[data-project="studio"] #case-title {
+    font-size:min(5.88vw,74px);
+    line-height:.87;
+    letter-spacing:-.03em;
+    overflow-wrap:normal;
+  }
+  #detail[data-project="studio"] .archive-reel {
+    pointer-events:none;
+    position:absolute;
+    width:min(47%,calc(6 * var(--row) - 52px));
+    height:auto;
+    aspect-ratio:1;
+    left:22.7%;
+    bottom:calc(var(--air) - 34px);
+    transform:translateX(-50%);
+    object-fit:contain;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent);
+  }
+  #detail[data-project="studio"] .close:focus-visible {outline:1px solid #928f89;outline-offset:-1px;padding-inline:9px}
+  #detail[data-project="studio"] .close {padding-inline:9px;margin-right:-9px}
+  #detail[data-project="studio"] .archive-row {
+    position:relative;
+    grid-template-columns:minmax(78px,22%) minmax(0,1fr) auto;
+    gap:clamp(13px,1.7vw,24px);
+    min-height:var(--row);
+    padding:10px 0;
+    text-decoration:none;
+  }
+  #detail[data-project="studio"] .archive-row::before {
+    content:"";
+    position:absolute;
+    left:0;
+    top:-1px;
+    width:100%;
+    height:1px;
+    background:var(--accent);
+    transform:scaleX(0);
+    transform-origin:left;
+  }
+  #detail[data-project="studio"] .archive-row img {aspect-ratio:2;max-height:calc(var(--row) - 21px)}
+  #detail[data-project="studio"] .archive-row strong {
+    font-size:clamp(19px,1.75vw,26px);
+    text-decoration:none;
+    letter-spacing:-.026em;
+  }
+  #detail[data-project="studio"] .archive-row small {display:block;line-height:1.15;margin-top:5px}
+  #detail[data-project="studio"] .archive-time {font-variant-numeric:tabular-nums;white-space:nowrap}
+  #detail[data-project="studio"] .archive-time::after {
+    display:inline-block;
+    content:"";
+    margin-left:1.5em;
+    border-block:.36em solid transparent;
+    border-left:.56em solid currentColor;
+  }
+  #detail[data-project="studio"] .archive-row:is(:hover,:focus-visible)::before {transform:scaleX(1)}
+  #detail[data-project="studio"] .archive-row:is(:hover,:focus-visible) .archive-time {color:var(--accent)}
+  #detail[data-project="studio"] .archive-row:is(:hover,:focus-visible) strong {transform:translateX(4px)}
+  #detail[data-project="studio"] .archive-row:focus-visible {outline:2px solid var(--ink);outline-offset:3px}
+  @media (prefers-reduced-motion:no-preference) {
+    #detail[data-project="studio"] .archive-row::before,
+    #detail[data-project="studio"] .archive-row strong {transition:transform .26s cubic-bezier(.19,.75,.2,1)}
+  }
+}
+@media screen and (max-width:850px) {
+  #detail[data-project="studio"] {
+    --edition-edge:clamp(14px,4.4vw,34px);
+    --row:clamp(68px,9.3svh,87px);
+    --air:clamp(18px,3svh,28px);
+    --cover:min(43vw,25svh,212px);
+  }
+  #detail[data-project="studio"] .case-body {
+    display:block;
+    padding-top:0;
+    padding-bottom:var(--air);
+  }
+  #detail[data-project="studio"] .edition-heading {
+    position:relative;
+    min-height:var(--cover);
+    justify-content:center;
+    gap:10px;
+    padding:18px 0;
+  }
+  #detail[data-project="studio"] #case-title {font-size:min(12.35vw,7.7svh,64px);max-width:4.1em}
+  #detail[data-project="studio"] .archive-reel {
+    width:calc(var(--cover) * 1.03);
+    left:auto;
+    right:calc(var(--cover) * -.055);
+    top:calc(var(--cover) * .007);
+    transform:none;
+  }
+  #detail[data-project="studio"] .archive-row {
+    grid-template-columns:minmax(58px,23%) minmax(0,1fr) auto;
+    gap:clamp(9px,3vw,21px);
+  }
+  #detail[data-project="studio"] .archive-row strong {font-size:clamp(16px,4.6vw,22px)}
+  #detail[data-project="studio"] .archive-row small {font-size:clamp(12px,3.3vw,14px)}
+  #detail[data-project="studio"] .archive-time::after {margin-left:.65em}
+}
+@media screen and (max-width:374px) {
+  #detail[data-project="studio"] .archive-time::after {display:none}
+}
+

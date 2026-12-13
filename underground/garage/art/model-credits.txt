@@ -19,6 +19,8 @@ Modern Buildings by Greg Zaal, Poly Haven (CC0).
 https://polyhaven.com/a/modern_buildings
 
 Closing shot at the coast
+The ascent uses the same credited M4, rigged in Blender with independent
+axles, suspension travel, new lighting, materials and animated tail trails.
 Moon disk by NASA’s Scientific Visualization Studio, visualizer Ernie Wright.
 Adapted from the unlabeled frame for 1 January 2026 at 22:00 UTC.
 https://svs.gsfc.nasa.gov/5587/

@@ -134,8 +134,7 @@
       if (video.error) releaseStream();
       if (attempting || !video.paused) return;
       if (!video.hasAttribute('src')) {
-        const file = seat ? (data.matches || connection?.saveData
-          ? 'vantara-masquerade-480p.mp4' : 'vantara-masquerade-web-720p.mp4') : preview;
+        const file = seat ? window.APFilms.filmSource('vantara') : preview;
         video.src = new URL('media/' + file, base).href;
       }
       const version = ++presentation;

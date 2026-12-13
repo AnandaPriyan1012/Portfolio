@@ -48,7 +48,7 @@
     return {frames,reorder:shifts > 0 ? 3 : 0,config:{codec,description,optimizeForLatency:true}};
   }
 
-  window.createTakeWindow = function createTakeWindow(video,url,count,schedule,failed) {
+  window.createTakeWindow = function createTakeWindow(video,url,count,schedule,failed,startFrame=0,staged) {
     if (!window.isSecureContext ||
         !window.VideoDecoder || !window.EncodedVideoChunk || !window.VideoFrame ||
         (navigator.deviceMemory && navigator.deviceMemory < 4)) return null;
@@ -61,8 +61,8 @@
     const lanes = [null,null];
     let index, context;
     const transfer = new AbortController();
-    let received = 0, waitingFor = 0, readWatch = 0;
-    let last = -1, target = 0, active = false, dead = false;
+    let lower = 0, received = 0, waitingFor = 0, readWatch = 0;
+    let last = -1, target = Math.max(0,Math.min(count-1,Math.round(startFrame))), active = false, dead = false;
     let boundary = 3;
     let watch = 0, startWatch = 0, idle = 0, missed = 0;
 
@@ -86,12 +86,19 @@
       canvas.width = 1;
       index = context = null;
     }
+    function stageNext() {
+      if (dead || !staged) return;
+      const ready=staged;
+      staged=null;
+      ready();
+    }
     function fallback() {
+      stageNext();
       if (dead) return;
       // If decoding fails after download, let the media element use those
       // exact bytes instead of starting another series of range requests.
       const bytes = index?.frames[0].data.buffer;
-      const complete = bytes && received === bytes.byteLength ? bytes : null;
+      const complete = bytes && !lower && received === bytes.byteLength ? bytes : null;
       release();
       failed(complete);
       schedule();
@@ -111,13 +118,13 @@
         return;
       }
       hold.set(k,frame);
-      if (last<0 && k===0) {
+      if (last<0 && k===target) {
         try {
           canvas.width = frame.displayWidth;
           canvas.height = frame.displayHeight;
           context = canvas.getContext('2d',{alpha:false});
           if (!context) return fallback();
-          draw(0);
+          draw(k);
           clearTimeout(startWatch);
           schedule();
         } catch { fallback(); }
@@ -142,6 +149,12 @@
       const lane = lanes[i] || open(i);
       const decoder = lane.decoder;
       if (group!==lane.group) {
+        // A quick reversal on a busy decoder can strand an entire group of
+        // obsolete frames ahead of the next key. Drop only that pending work.
+        if (decoder.decodeQueueSize>=keySpacing && decoder.reset) {
+          decoder.reset();
+          decoder.configure(index.config);
+        }
         for (const [k,picture] of hold) {
           if (Math.floor(k/keySpacing)!==lane.group) continue;
           picture.close();
@@ -154,15 +167,16 @@
       while (lane.next<end) {
         const frame = index.frames[lane.next];
         const need = frame.data.byteOffset + frame.data.byteLength;
-        if (need>received) {
+        if (frame.data.byteOffset<lower || need>received) {
           waitingFor = waitingFor ? Math.min(waitingFor,need) : need;
           return;
         }
         decoder.decode(new EncodedVideoChunk(frame));
         lane.next++;
-        if (last<0 && !startWatch) startWatch = setTimeout(fallback,2000);
+        if (last<0 && !startWatch && group===Math.floor(target/keySpacing) &&
+            lane.next>=Math.min(count,target+1+index.reorder)) startWatch=setTimeout(fallback,2000);
       }
-      if (index.reorder && end===count) decoder.flush().catch(()=>{ if (lane===lanes[i]) fallback(); });
+      if (index.reorder && end===count) decoder.flush().catch(()=>{ if (lane===lanes[i] && lane.group===group) fallback(); });
     }
     function pump() {
       const group = Math.floor(target/keySpacing);
@@ -214,8 +228,8 @@
         return last;
       } catch { fallback(); return null; }
     }
-    async function prepare(data) {
-      index = readTake(data,count);
+    async function prepare(data,table) {
+      index = table || readTake(data,count);
       const support = await VideoDecoder.isConfigSupported(index.config);
       if (dead) return;
       if (!support.supported) return fallback();
@@ -228,43 +242,136 @@
       clearTimeout(readWatch);
       readWatch = setTimeout(fallback,8500);
     }
+    const headerSize=16384;
+    const maxSize=32*1024*1024;
+    const signal=transfer.signal;
+    const range=(a,b,priority)=>fetch(url,{signal,priority,headers:{Range:'bytes='+a+'-'+b}});
+    function resume() {
+      waitingFor=0;
+      if (lanes.some(Boolean)) pump();
+      schedule();
+    }
+    // Only expose uninterrupted, verified bytes to the decoder. Foreground
+    // playback can move forward as chunks land. A preceding range joins the
+    // cache once it reaches the already-loaded keyframe at its right edge.
+    async function fill(response,bytes,from,to,back=false) {
+      let pos=from;
+      const reader=response.body.getReader();
+      while (!dead) {
+        const {done,value}=await reader.read();
+        if (done || dead) break;
+        if (pos+value.byteLength>to) throw Error('Camera range overrun');
+        bytes.set(value,pos);
+        pos+=value.byteLength;
+        armReadWatch();
+        if (back) continue;
+        received=pos;
+        if (staged && pos>=.78*to) stageNext();
+        if (!index && received>=headerSize) await prepare(bytes.buffer);
+        else if (waitingFor && received>=waitingFor && waitingFor>lower) resume();
+      }
+      if (dead) return;
+      if (pos!==to) throw Error('Truncated camera range');
+      if (back) { lower=from===headerSize ? 0 : from; resume(); }
+    }
+    async function portion(bytes,from,to,back=false,priority='low') {
+      if (dead || to<=from) return;
+      const res=await range(from,to-1,priority);
+      if (res.status!==206 || res.headers.get('content-range')!=='bytes '+from+'-'+(to-1)+'/'+bytes.length ||
+          res.headers.has('content-encoding')) throw Error('Invalid camera range');
+      return fill(res,bytes,from,to,back);
+    }
+    async function atProject(response) {
+      const meta=response.headers.get('content-range')?.match(/^bytes 0-16383\/(\d+)$/);
+      const size=Number(meta?.[1]);
+      if (!Number.isInteger(size) || size<=headerSize || size>maxSize ||
+          response.headers.has('content-encoding')) return fallback();
+      const header=await response.arrayBuffer();
+      if (dead) return;
+      if (header.byteLength!==headerSize) return fallback();
+      const bytes=new Uint8Array(size);
+      bytes.set(new Uint8Array(header));
+      const group=Math.floor(target/keySpacing)*keySpacing;
+      // The requested shot, ten frames behind it and the next three groups
+      // get the wire first. No garage frame is painted on a direct link.
+      const table=readTake(bytes.buffer,count);
+      const offset=n=>n>=count ? size : table.frames[n].data.byteOffset;
+      const begin=offset(group-keySpacing);
+      const end=offset(group+4*keySpacing);
+      if (begin<headerSize) return fallback();
+      lower=received=begin;
+      await prepare(bytes.buffer,table);
+      await portion(bytes,begin,end,false,'high');
+      if (dead) return;
+      async function earlier() {
+        // Give a short reverse gesture its nearest keyframes before
+        // fetching the rest of the approach. Each byte is requested once.
+        const previous=group>=10*keySpacing ? offset(group-9*keySpacing) : headerSize;
+        await portion(bytes,previous,begin,true);
+        await portion(bytes,headerSize,previous,true);
+      }
+      await Promise.all([portion(bytes,end,size), earlier()]);
+      if (!dead && (received!==size || lower)) return fallback();
+      clearTimeout(readWatch);
+    }
+    let download;
+    // Transfer the stream, not an entire buffered film. The first swipe can
+    // still start while the worker is fetching the rest of the same file.
+    async function fullTake() {
+      const local = String(url).match(/(?:^|\/)garage\/art\/((?:departure|road)-(?:wide|tall)\.mp4)$/);
+      if (local && window.Worker && window.ReadableStream) {
+        const stream = await new Promise(resolve => {
+          function finish(data) {
+            signal.removeEventListener('abort',abort);
+            clearTimeout(timer);
+            resolve(data);
+          }
+          const abort = () => finish(null);
+          const timer = setTimeout(abort,3200);
+          signal.addEventListener('abort',abort,{once:true});
+          try {
+            download = new Worker('camera-feed.js');
+            download.onmessage = event => finish(event.data);
+            download.onmessageerror = abort;
+            download.onerror = event => { event.preventDefault(); abort(); };
+            download.postMessage(local[1]);
+          } catch { abort(); }
+        });
+        if (stream) return new Response(stream.body,stream);
+        download?.terminate();
+        download = null;
+      }
+      return fetch(url,{signal,priority:count===181?'high':'low'});
+    }
     async function init() {
       armReadWatch();
-      const response = await fetch(url,{signal:transfer.signal,priority:count===181?'high':'low'});
-      if (dead || response.status !== 200) return fallback();
-      const size = Number(response.headers.get('content-length'));
-      if (!response.body?.getReader || !Number.isInteger(size) || size<16384 ||
-          size>32*1024*1024 || response.headers.has('content-encoding')) {
-        const data = await response.arrayBuffer();
+      const direct=target>=keySpacing*3;
+      const response=direct ? await range(0,headerSize-1,'high') : await fullTake();
+      if (dead) return;
+      if (direct && response.status===206) return atProject(response);
+      // Hosts without byte ranges can return 200 with the whole movie.
+      if (response.status!==200) return fallback();
+      const size=Number(response.headers.get('content-length'));
+      if (!response.body?.getReader || !Number.isInteger(size) || size<headerSize ||
+          size>maxSize || response.headers.has('content-encoding')) {
+        if (size>maxSize) return fallback();
+        const data=await response.arrayBuffer();
         clearTimeout(readWatch);
         if (dead) return;
-        received = data.byteLength;
+        received=data.byteLength;
+        stageNext();
         return prepare(data);
       }
-      const reader = response.body.getReader();
-      const bytes = new Uint8Array(size);
-      while (!dead) {
-        const {done,value} = await reader.read();
-        if (done || dead) break;
-        bytes.set(value,received);
-        received += value.byteLength;
-        armReadWatch();
-        if (!index && received >= 16384) await prepare(bytes.buffer);
-        else if (waitingFor && received >= waitingFor) {
-          waitingFor = 0;
-          if (lanes.some(Boolean)) pump();
-          schedule();
-        }
-      }
+      await fill(response,new Uint8Array(size),0,size);
       clearTimeout(readWatch);
-      if (!dead && received !== size) fallback();
     }
     function available(k) {
       if (!index || dead || last<0) return false;
-      const sample = index.frames[Math.min(count-1,k+index.reorder)].data;
-      const need = sample.byteOffset+sample.byteLength;
-      if (received>=need) return true;
-      waitingFor = need;
+      const begin=index.frames[Math.floor(k/keySpacing)*keySpacing].data.byteOffset;
+      const sample=index.frames[Math.min(count-1,k+index.reorder)].data;
+      const need=sample.byteOffset+sample.byteLength;
+      if (begin>=lower && received>=need) return true;
+      waitingFor=need;
       return false;
     }
     // Leave only the last canvas frame and compressed take while the camera
@@ -272,7 +379,8 @@
     function rest() {
       if (lanes.some(Boolean) && last>=0 && !idle) idle=setTimeout(suspend,1200);
     }
-    init().catch(fallback);
+    signal.addEventListener('abort',()=>download?.terminate(),{once:true});
+    init().catch(fallback).finally(()=>{ download?.terminate(); download=null; });
     return {seek,available,release,rest,canvas,ready:()=>!dead && last>=0};
   };
 })();

@@ -33,6 +33,13 @@
   }
   function positionAt(time){
     if(time<=0||time>=1)return clamp(time);
+    // The entire stretch between door and coast is linear. Avoid a search
+    // at every paint for the road, captions, sound and window hit areas.
+    const frame=time*last;
+    if(frame>=entryFrames+filmFrames*10.65/routeLength &&
+       frame<=entryFrames+filmFrames*120/routeLength) return (frame-entryFrames)/filmFrames;
+    if(frame>=entryFrames+exitFrames+filmFrames*139/routeLength)
+      return (frame-entryFrames-exitFrames)/filmFrames;
     let low=0,high=1;
     for(let i=0;i<23;i++){
       const p=(low+high)*.5;
@@ -105,9 +112,12 @@
         transform:'matrix3d('+matrix.join(',')+')'
       };
     }
-    function station(index, visibleOnly = false) {
+    function station(index, visibleOnly = false, linkOnly = false) {
       const side=index%2 ? 1 : -1, [span,sill]=bays[index];
       const z=firstWork+interval*index, x=side*glazingX;
+      // Outside the focus envelope an ordinary window has no interactive
+      // area. The cinema still needs its projection as it approaches.
+      if (linkOnly && Math.abs(z-distance-gazeLead) >= interval*.59) return {visible:false};
       // Apply wallPlane's depth rejection before projecting corners or
       // serializing a CSS matrix. Other consumers can still request full poses.
       if (visibleOnly && (z-distance>=49 || cameraDepth(x,z)-Math.abs(cosYaw)*span/2<=.55)) {
@@ -152,29 +162,27 @@
       horizon+=(height*.47+(2.28-seatEye)*seatFocal/seatDistance-horizon)*settle;
     }
 
-    // Beyond the crest the camera cranes beneath the descending coupe until
-    // the roof is silhouetted against the lower third of the fixed moon.
+    // Continue along the ramp tangent, then lift toward the fixed moon.
+    // Keep the car climbing through the contact fade, even during slow motion.
     function flyCoast(){
       const u=flightProgress;
       const travel=92*easedTravel(u,.28)-27*easedTravel(u-.46,.19);
       const swing=smooth(2,39,travel);
       carZ+=travel;
       const climb=clamp(carZ-171,0,17.8), beyond=Math.max(0,carZ-188.8);
-      carHeight=.010*climb*climb+.356*beyond-.0108*beyond*beyond;
-      // The body takes a little longer to rotate than the flight path.
-      carPitch=-Math.atan(.020*climb-.0186*beyond);
+      carHeight=.010*climb*climb+.356*beyond+.001*beyond*beyond;
+      carPitch=-Math.atan(.020*climb+.002*beyond);
       air=smooth(0,2.4,beyond);
       carRoll=-.041*air*Math.sin(.54+.066*beyond);
-      const falling=smooth(15,38,beyond);
-      const radius=(compact?10.4:14.15)+falling*(compact?1.0:1.9);
+      const lift=smooth(0,43,beyond);
+      const radius=(compact?10.4:14.15)+lift*(compact?1.0:1.9);
       cameraX+=(radius-cameraX)*swing;
-      cameraZ=carZ-8.35+swing*(7.0-2.35*falling);
+      cameraZ=carZ-8.35+swing*(7.0-2.35*lift);
       eye+=.28*smooth(0,9,travel)+3.00*smooth(7,27,travel)+1.48*smooth(26,41,travel);
-      if(beyond>16.48)eye-=.70*(6.102-carHeight);
       const lineup=smooth(.43,.755,u);
       if(lineup>0){
         // The crown of the scanned cabin is 44 cm behind the axles' midpoint.
-        // Rotate the reference with the body as its nose drops, then solve
+        // Rotate the reference with the body as its nose lifts, then solve
         // the camera position from the lunar bearing and the roof's elevation.
         const crownY=1.415*Math.cos(carRoll),crownX=-1.415*Math.sin(carRoll);
         const roofY=carHeight+crownY*Math.cos(carPitch)+.44*Math.sin(carPitch);
@@ -187,8 +195,8 @@
       const follow=smooth(0,10,travel);
       yaw+=(targetAngle-yaw)*follow;
       cameraPitch=Math.atan2(carHeight+.70-eye,Math.hypot(cameraX,carZ-cameraZ))*follow;
-      center+=(width*((compact?.56:.64)+.025*falling)-center)*swing;
-      horizon+=(height*((compact?.43:.485)+.055*falling)-horizon)*swing;
+      center+=(width*((compact?.56:.64)+.025*lift)-center)*swing;
+      horizon+=(height*((compact?.43:.485)-.105*lift)-horizon)*swing;
       focal*=1+.09*swing;
     }
     // The lane bends a few centimetres between shopfronts. Derive steering

@@ -3,6 +3,8 @@
     vantara: {
       prefix: 'vantara',
       compact: 'vantara-masquerade-480p.mp4',
+      mobile: 'vantara-masquerade-web-720p.mp4',
+      full: 'vantara-masquerade-1080p.mp4',
       cover: 9,
       synopsis: 'The trailer moves from a blue-painted face behind palm leaves to a lone figure on amber-lit steps.',
       shots: [[9, 'Behind the leaves'], [33, 'Under the trees'], [61, 'Amber steps'], [97, 'At the tree line']]
@@ -91,6 +93,18 @@
     programme.append(section);
   }
 
+  // Pick once per screening. A resize or bandwidth change during the film
+  // must not reset the playhead or start a second download.
+  function filmSource(id, fallback) {
+    const choice = selections[id];
+    if (!choice?.compact) return fallback;
+    const connection = navigator.connection;
+    if (connection?.saveData || matchMedia('(prefers-reduced-data: reduce)').matches ||
+        /2g|3g/.test(connection?.effectiveType || '')) return choice.compact;
+    if (matchMedia('(max-width: 740px)').matches) return choice.mobile || choice.compact;
+    return choice.full || fallback;
+  }
+
   function addPlayer(programme, id, film) {
     const selected = selections[id];
     const screen = make('div', 'film-screen');
@@ -100,11 +114,10 @@
     video.preload = 'none';
     video.hidden = true;
     video.setAttribute('aria-label', film.name + ' film player');
-    const connection = navigator.connection;
-    const compact = selected?.compact && (matchMedia('(max-width: 740px)').matches ||
-      connection?.saveData || /2g|3g/.test(connection?.effectiveType || ''));
+    const source = filmSource(id, film.file);
+    const compact = source !== film.file;
     const original = 'media/' + film.file;
-    video.src = compact ? 'media/' + selected.compact : original;
+    video.src = 'media/' + source;
     if (selected?.captions) {
       const captions = make('track');
       captions.kind = 'captions';
@@ -235,5 +248,5 @@
     return true;
   }
 
-  window.APFilms = {mount};
+  window.APFilms = {mount, filmSource};
 })();

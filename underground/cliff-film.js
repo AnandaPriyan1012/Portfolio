@@ -48,11 +48,11 @@
   window.reuseDriveTake = function(url,data) {
     const address = new URL(url,document.baseURI).href;
     if (!data) return address;
-    const objectURL = URL.createObjectURL(new Blob([data],{type:'video/mp4'}));
+    const objectURL = URL.createObjectURL(data instanceof Blob ? data : new Blob([data],{type:'video/mp4'}));
     takes.set(address,Promise.resolve(objectURL));
     return objectURL;
   };
-  window.stageDriveTake = function(url) {
+  window.stageDriveTake = function(url, priority='auto') {
     const address = new URL(url,document.baseURI).href;
     if (takes.has(address)) return takes.get(address);
     const task = supportsLocalVideo().then(async supported => {
@@ -60,7 +60,7 @@
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 8500);
       try {
-        const response = await fetch(address,{signal:controller.signal});
+        const response = await fetch(address,{signal:controller.signal,priority});
         if (!response.ok || response.status === 206) return address;
         return URL.createObjectURL(await response.blob());
       } catch { return address; }

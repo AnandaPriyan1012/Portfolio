@@ -81,21 +81,25 @@ function createHeadlightScreen() {
   const canvas = document.getElementById('openingEyes');
   const ctx = canvas.getContext('2d', {alpha:false});
   if (!ctx || typeof Path2D === 'undefined') return null;
-  // Precomputed losslessly from createLampTemplate(). Keep the drawing path
-  // for a cold replay, missing assets and the standalone garage.
-  const lamp = window.apLamp?.naturalWidth === 800 ? window.apLamp : createLampTemplate();
-  const emblem = document.getElementById('apMonogram').content.querySelector('svg');
-  const logo = document.createElement('canvas');
-  const view = emblem.viewBox.baseVal;
-  logo.width = view.width * 2;
-  logo.height = view.height * 2;
-  const stencil = logo.getContext('2d', {willReadFrequently:true});
-  stencil.scale(2, 2);
-  stencil.fill(new Path2D(emblem.querySelector('path').getAttribute('d')), 'evenodd');
-  const mask = stencil.getImageData(0, 0, logo.width, logo.height).data;
-  let filled = 0;
-  for (let i = 3; i < mask.length; i += 4) filled += mask[i];
-  const coverage = filled / (255 * logo.width * logo.height);
+  // The normal site ships the sorted grid. Keep the generative path for the
+  // standalone garage and when re-exporting the artwork in development.
+  const maps = window.apLampGeometry;
+  let lamp, logo, mask, coverage;
+  if (!maps) {
+    lamp = window.apLamp?.naturalWidth === 800 ? window.apLamp : createLampTemplate();
+    const emblem = document.getElementById('apMonogram').content.querySelector('svg');
+    logo = document.createElement('canvas');
+    const view = emblem.viewBox.baseVal;
+    logo.width = view.width * 2;
+    logo.height = view.height * 2;
+    const stencil = logo.getContext('2d', {willReadFrequently:true});
+    stencil.scale(2, 2);
+    stencil.fill(new Path2D(emblem.querySelector('path').getAttribute('d')), 'evenodd');
+    mask = stencil.getImageData(0, 0, logo.width, logo.height).data;
+    let filled = 0;
+    for (let i = 3; i < mask.length; i += 4) filled += mask[i];
+    coverage = filled / (255 * logo.width * logo.height);
+  }
 
   const columns = [29,80,180,340,520,650,720,770];
   const upper = [61,22,36,64,99,130,141,157];
@@ -110,11 +114,16 @@ function createHeadlightScreen() {
     const u = Math.min(1, Math.max(0,(t-a)/(b-a)));
     return u*u*(3-2*u);
   }
-  let width, height, ratio, pairs, lids, rows, pitch, logoRadius;
+  let width, height, ratio, pairs, lids, rows, pitch, logoRadius, gridCols;
   let rightPairs, lampTop, lampBottom;
   let lastTravel = -1, lastWink = -1, lastGain = -1, lastFocus=-1, time = 0;
   let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  function sourceDot(x,y,cols,rowCount,span) {
+    const u = (x+.5)/cols, v = (y+.5)/rowCount, slash=u+.18*(v-.5);
+    return {x:width*.5 + (u-.5)*span, y:height*.49 + (y+.5-rowCount*.5)*span/cols,
+      accent:slash>.49 && slash<.537, sweep:Math.sin(3.5*(v-.5)+1.7*(u-.5))};
+  }
   function logoPoints(count) {
     const span = Math.min(width*.67, height*.60, 620);
     let cols = Math.max(8, Math.floor(Math.sqrt(count * logo.width / (coverage * logo.height)))-1);
@@ -128,9 +137,7 @@ function createHeadlightScreen() {
         const u = (x+.5)/cols, v = (y+.5)/rowCount;
         const index = Math.floor(v*logo.height)*logo.width + Math.floor(u*logo.width);
         if (mask[index*4+3] < 127) continue;
-        const slash=u+.18*(v-.5);
-        points.push({x:width*.5 + (u-.5)*span, y:height*.49 + (y+.5-rowCount*.5)*step,
-          accent:slash>.49 && slash<.537, sweep:Math.sin(3.5*(v-.5)+1.7*(u-.5))});
+        points.push(sourceDot(x,y,cols,rowCount,span));
       }
       logoRadius = step*.34;
     }
@@ -165,12 +172,15 @@ function createHeadlightScreen() {
     order(points,start,half,!byHorizontal);
     order(points,half,stop,!byHorizontal);
   }
+  function pair(start,end) {
+    const outer=Math.abs(end.x-width*.5)/width;
+    pairs.push({start,end,delay:.14*outer+.06*start.y/height,bend:height*(.024+.047*outer)*start.sweep});
+  }
   function match(sources, targets) {
     order(sources,0,sources.length,true);
     order(targets,0,targets.length,true);
     for(let i=0;i<targets.length;i++) {
-      const start=sources[i],end=targets[i],outer=Math.abs(end.x-width*.5)/width;
-      pairs.push({start,end,delay:.14*outer+.06*start.y/height,bend:height*(.024+.047*outer)*start.sweep});
+      pair(sources[i],targets[i]);
     }
   }
 
@@ -182,29 +192,34 @@ function createHeadlightScreen() {
     const gap=w*.006;
     const leftX=(w-gap)/2-lampWidth, rightEdge=(w+gap)/2+lampWidth;
     const top=h*.49-lampHeight*.46;
-    const colCount=Math.max(16,Math.round(lampWidth / Math.max(3.3,Math.min(7.3,w*.0065))));
+    const grid=maps && (w<h ? (w<=490 ? maps.phone : maps.tablet) : (w<1690 ? maps.wide : maps.large));
+    const colCount=gridCols=grid?.cols ?? Math.max(16,Math.round(lampWidth / Math.max(3.3,Math.min(7.3,w*.0065))));
     pitch=lampWidth/colCount;
     lampTop=Math.floor(top-2*pitch);
     lampBottom=Math.ceil(top+lampHeight+2*pitch);
-    rows=Math.max(4,Math.round(lampHeight/pitch));
+    rows=grid?.rows ?? Math.max(4,Math.round(lampHeight/pitch));
     const rowPitch=lampHeight/rows;
-    const sample=document.createElement('canvas');
-    sample.width=colCount; sample.height=rows;
-    const sampler=sample.getContext('2d',{willReadFrequently:true});
-    sampler.drawImage(lamp,0,0,colCount,rows);
-    const pixels=sampler.getImageData(0,0,colCount,rows).data;
-    const targets=[];
+    let pixels;
+    if (!grid) {
+      const sample=document.createElement('canvas');
+      sample.width=colCount; sample.height=rows;
+      const sampler=sample.getContext('2d',{willReadFrequently:true});
+      sampler.drawImage(lamp,0,0,colCount,rows);
+      pixels=sampler.getImageData(0,0,colCount,rows).data;
+    }
+    const targets=[], byColumn=[];
     lids=[];
     for(let x=0; x<colCount; x++){
-      const u=(x+.5)/colCount, sx=u*lamp.width;
+      const u=(x+.5)/colCount, sx=u*800;
       let segment=0;
       while(segment<columns.length-2 && sx>columns[segment+1]) segment++;
       const f=Math.max(0,Math.min(1,(sx-columns[segment])/(columns[segment+1]-columns[segment])));
-      const ordinate = values => lerp(values[segment],values[segment+1],f)/lamp.height*rows-.5;
+      const ordinate = values => lerp(values[segment],values[segment+1],f)/320*rows-.5;
       const lid={x:rightEdge-u*lampWidth,top:ordinate(upper),bottom:ordinate(lower),seam:ordinate(crease),
         startY:top+rowPitch*.5,step:rowPitch,
         taper:ease(33,77,sx)*(1-ease(711,763,sx))};
       if(lid.taper>0)lids.push(lid);
+      if(grid) { byColumn.push(lid); continue; }
       for(let y=0; y<rows; y++){
         const i=4*(y*colCount+x);
         const v=pixels[i+3]/255*(.22*pixels[i]+.70*pixels[i+1]+.08*pixels[i+2])/255;
@@ -216,7 +231,24 @@ function createHeadlightScreen() {
       }
     }
     pairs=[];
-    match(logoPoints(targets.length),targets);
+    if(grid) {
+      const span=Math.min(w*.67,h*.60,620), packed=atob(grid.data);
+      const data=new Uint8Array(packed.length);
+      let pos=0;
+      for(let k=0;k<5;k++) {
+        let value=0;
+        for(let j=k;j<data.length;j+=5) data[j]=value+=packed.charCodeAt(pos++);
+      }
+      logoRadius=span/grid.logoCols*.34;
+      for (let i=0; i<data.length; i+=5) {
+        const x=data[i+2], y=data[i+3];
+        const right=x>=128, col=x&127, lid=byColumn[col];
+        const level=data[i+4]/255;
+        const start=sourceDot(data[i],data[i+1],grid.logoCols,grid.logoRows,span);
+        pair(start,{x:right?lid.x:leftX+(col+.5)*pitch, y:lid.startY+y*rowPitch,
+          level,radius:pitch*(.17+.24*level),lid:right?lid:null,row:y});
+      }
+    } else match(logoPoints(targets.length),targets);
     // A second focus pull registers the dots with the two physical LED
     // clusters at the opening camera's 4.08 m (4.22 m portrait) position.
     const filmWidth=Math.min(w/.878,Math.max(w,h*(w/h<=.87?630/1198:1.60)));
@@ -302,7 +334,23 @@ function createHeadlightScreen() {
     }
   }
   window.addEventListener('resize',()=>{if(!canvas.hidden)draw(time,still)});
-  return {draw};
+  function exportGrid() {
+    const step=logoRadius/.34;
+    const logoCols=Math.round(Math.min(width*.67,height*.60,620)/step);
+    const logoRows=Math.round(logoCols*100/164);
+    let data='';
+    for (const {start,end} of pairs) {
+      const fromX=Math.round((start.x-width*.5)/step+(logoCols-1)/2);
+      const fromY=Math.round((start.y-height*.49)/step+(logoRows-1)/2);
+      const left=(width-width*.006)/2-gridCols*pitch;
+      const col=Math.round(((end.lid?width-end.x:end.x)-left)/pitch-.5);
+      const row=Math.round((end.y-lids[0].startY)/lids[0].step);
+      if (col<0 || col>127 || row<0 || row>=rows) throw new Error('LED outside lamp');
+      data+=String.fromCharCode(fromX,fromY,col+(end.lid?128:0),row,Math.round(end.level*255));
+    }
+    return {cols:gridCols,rows,logoCols,logoRows,data:btoa(data)};
+  }
+  return {draw,exportGrid};
 }
 
 // The archived garage calls draw directly when its Replay control is used.

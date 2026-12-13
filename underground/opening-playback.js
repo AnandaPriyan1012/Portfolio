@@ -9,7 +9,7 @@ function createOpeningPlayback({film, onPhase, paintPass, plateReady, nativeRead
   let nextPose = 0, quiet = false, awaitingPlate = true;
   let phase = '', frame = 0, elapsed = 0, previousTime = null, lamps;
   let stalled = 0, lastMediaTime = 0, manual = '', manualPosition = 0;
-  let generation = 0, warmup = '';
+  let generation = 0, warmup = '', firstPicture = false;
 
   function enter(next) {
     phase = next;
@@ -65,6 +65,13 @@ function createOpeningPlayback({film, onPhase, paintPass, plateReady, nativeRead
         enter('ignition');
       }
     } else if (phase === 'ignition') {
+      // The poster and the first frame are the same unlit M4. Put its
+      // decoded frame on screen before starting the clock so compositing
+      // and the headlights don't have to start on the same paint.
+      if (!firstPicture && !warmup && !nativeReady() && film.currentTime < .01 && openingBuffered()) {
+        paintPass(0,1);
+        firstPicture = true;
+      }
       if (elapsed >= ignitionHold) {
         const firstFrame = !film.seeking && film.readyState >= 2;
         if (nativeReady()) {
@@ -82,7 +89,7 @@ function createOpeningPlayback({film, onPhase, paintPass, plateReady, nativeRead
           film.pause();
           manual = 'stills';
           enter('pass');
-        } else if (!warmup) {
+        } else if (!warmup && film.hasAttribute('src') && !film.src.startsWith('blob:')) {
           // A cellular browser may suspend a paused video after its first
           // range probe. Request real playback under the unlit first frame.
           startFilm(true);
@@ -114,7 +121,7 @@ function createOpeningPlayback({film, onPhase, paintPass, plateReady, nativeRead
         manualPosition = Math.min(1, Math.max(manualPosition, mediaPosition) + Math.min(delta, 80) / passDuration);
       }
       const position = manual ? manualPosition : mediaPosition;
-      const fade = Math.min(1, position * passDuration / 80);
+      const fade = firstPicture ? 1 : Math.min(1, position * passDuration / 80);
       paintPass(position, fade * fade * (3 - 2 * fade), manual);
       if (position >= 1 || (!manual && film.ended)) { finish(); return; }
     }
@@ -135,6 +142,7 @@ function createOpeningPlayback({film, onPhase, paintPass, plateReady, nativeRead
     stop();
     quiet = reduceMotion;
     warmup = '';
+    firstPicture = false;
     stalled = lastMediaTime = manualPosition = 0;
     manual = '';
     awaitingPlate = true;

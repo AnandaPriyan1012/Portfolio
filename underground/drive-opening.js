@@ -1,6 +1,7 @@
 (() => {
   const section = document.getElementById('drive');
-  const sceneFrame = section.querySelector('.garage-cover');
+  const slot = section.querySelector('#native-stage');
+  const sceneFrame = slot.content.querySelector('.garage-cover');
   const poster = section.querySelector('.garage-poster');
   const posterImage = poster.querySelector('img');
   const posterSource = poster.querySelector('source');
@@ -22,6 +23,9 @@
   let waitForSceneUntil = 0;
   const coverHash = () => ['#drive', '#garage-cover'].includes(location.hash);
   const directWork = !opensDrive;
+  // During hash restoration some engines send a scroll event at y=0 before
+  // positioning the road. Avoid a full garage download in that brief window.
+  let landingOnRoad=directWork && /^#(?:stop-|about$|contact$|finale$|arrival$|project-index$|cinema$)/.test(location.hash);
   const navigation = performance.getEntriesByType('navigation')[0]?.type;
   const resumeReading = navigation === 'back_forward';
   let plateReady = false, plateVersion = 0;
@@ -131,24 +135,26 @@
     scheduleDrive();
   });
   let stagedDeparture = '', departureURL = '', departureFrames;
+  let firstPaintPending = false;
   const departureFile = () => 'garage/art/departure-' + (tall.matches ? 'tall' : 'wide') + '.mp4';
   function warmDrive() {
-    if (sceneState !== 'idle' || document.hidden || useStills() || saveData() ||
+    if (sceneState !== 'idle' || firstPaintPending || document.hidden || useStills() || saveData() ||
         !automatic() || !window.stageDriveTake || !window.APRoad) return;
     // Some WebKit players report HAVE_ENOUGH_DATA with no buffered ranges.
     // Do not make the first swipe pay for both films in that case.
     const ranges = passFilm.buffered;
     const buffered = ranges.length && ranges.end(ranges.length-1) >= passFilm.duration-.1;
-    if (!buffered && passFilm.readyState < HTMLMediaElement.HAVE_ENOUGH_DATA) return;
+    if (!buffered && (ranges.length || passFilm.readyState < HTMLMediaElement.HAVE_ENOUGH_DATA)) return;
     // Fill the touch decoder as soon as the pass is safe. Avoid competing
     // with the wink on devices which are preparing the real-time camera.
-    if (phase === 'eyes' && accelerated == null && !matchMedia('(pointer: coarse)').matches) return;
-    if (accelerated ??= hasAcceleratedGraphics()) return;
+    if (phase === 'eyes' && accelerated == null) return;
+    if (accelerated) return;
     sceneState = 'recorded';
     stageDeparture();
-    // Don't initialize four video decoders on the first animation frame.
-    // The eye sequence and orbit give the road several seconds of cover.
-    if (phase !== 'eyes' || !departureFrames) window.APRoad.warmEntrance();
+    // With frame decoding, the door stages the road after the bulk of the
+    // departure is buffered. Other players can warm behind the orbit.
+    if (departureFrames) return;
+    if (phase !== 'eyes') window.APRoad.warmEntrance();
     else setTimeout(() => {
       if (sceneState !== 'recorded' || useStills() || saveData()) return;
       window.APRoad.warmEntrance();
@@ -162,60 +168,100 @@
     departureFrames = window.createTakeWindow?.(film,file,181,scheduleDrive,data=>{
       departureFrames = null;
       departureURL = window.reuseDriveTake(file,data);
-      if (!useStills()) loadFilm(film,'departure');
+      if (!useStills()) loadDeparture();
+    },0,()=>{
+      if (stagedDeparture !== file || (!automatic() && phase !== 'rear') || useStills() || saveData()) return;
+      window.APRoad.warmEntrance();
+      if (phase === 'rear') window.APRoad.primeEntrance();
     });
     if (!departureFrames) window.stageDriveTake(file).then(url => {
       if (film.hasAttribute('src') || useStills() || file !== departureFile()) return;
       departureURL = url;
-      loadFilm(film,'departure');
+      loadDeparture();
     });
   }
-  let accelerated;
+  let accelerated = requestLive ? typeof WebGL2RenderingContext !== 'undefined' :
+    matchMedia('(pointer: coarse)').matches ? false : null;
   passFilm.addEventListener('canplaythrough', warmDrive);
   passFilm.addEventListener('progress', warmDrive);
   film.addEventListener('error', () => {
     if (departureURL && film.src === departureURL && departureURL.startsWith('blob:')) {
       departureURL = stagedDeparture = '';
-      loadFilm(film,'departure');
+      loadDeparture();
     }
   });
-  function loadFilm(video, shot) {
-    const source = 'garage/art/' + shot + '-' + (tall.matches ? 'tall' : 'wide');
-    const src = departureURL && source+'.mp4' === stagedDeparture ? departureURL : source+'.mp4';
-    if (video.getAttribute('src') !== src) {
-      if (video === film) departureDecoded = false;
-      video.poster = source + '.webp';
-      video.preload = 'auto';
-      video.src = src;
-      video.load();
+  let orbitFile = '';
+  // Paused MP4s can stop downloading seconds before the end of the orbit.
+  // Fetch the complete short take while the matrix plays. Keep HTTP playback
+  // for browsers which reject blob video and for constrained connections.
+  function loadOrbit() {
+    const file = 'garage/art/pass-' + (tall.matches ? 'tall' : 'wide') + '.mp4';
+    if (file === orbitFile) return;
+    orbitFile = file;
+    const choose = url => {
+      if (file !== orbitFile) return;
+      passFilm.poster = tall.matches ? ignitionFrames.tall : ignitionFrames.wide;
+      passFilm.preload = 'auto';
+      passFilm.src = url;
+      passFilm.load();
+    };
+    const pending = openingFetch;
+    openingFetch = null;
+    if (pending?.file === file) {
+      pending.data.then(blob => choose(blob ? window.reuseDriveTake(file,blob) : file));
+    } else {
+      pending?.controller.abort();
+      if (bufferOrbit && window.stageDriveTake) window.stageDriveTake(file, 'high').then(choose);
+      else choose(file);
     }
   }
-  function hasAcceleratedGraphics() {
-    if (requestLive) return typeof WebGL2RenderingContext !== 'undefined';
-    // The first live scene upload can stall an integrated GPU for seconds.
-    // On touch screens the captured camera also avoids competing with touch input.
-    if (matchMedia('(pointer: coarse)').matches) return false;
-    let context;
-    try {
-      context = document.createElement('canvas').getContext('webgl2', {
-        failIfMajorPerformanceCaveat:true, antialias:false, depth:false, stencil:false
-      });
-      if (!context) return false;
-      const info = context.getExtension('WEBGL_debug_renderer_info');
-      const renderer = context.getParameter(info?.UNMASKED_RENDERER_WEBGL || context.RENDERER);
-      return !/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render|intel|iris|uhd graphics|radeon\(tm\) graphics/i.test(renderer);
-    } catch { return false; }
-    finally { context?.getExtension('WEBGL_lose_context')?.loseContext(); }
+  passFilm.addEventListener('error', () => {
+    if (orbitFile && passFilm.src.startsWith('blob:')) {
+      passFilm.src = orbitFile;
+      passFilm.load();
+    }
+  });
+  function loadDeparture() {
+    const file = departureFile();
+    const src = departureURL && file === stagedDeparture ? departureURL : file;
+    if (film.getAttribute('src') === src) return;
+    departureDecoded = false;
+    film.poster = file.replace('.mp4','.webp');
+    film.preload = 'auto';
+    film.src = src;
+    film.load();
+  }
+  // Never synchronously create and tear down a second graphics context during
+  // the wink. Allow the recorded take to start if no adapter answers quickly.
+  async function chooseRenderer() {
+    if (accelerated == null) {
+      const timer = setTimeout(() => {
+        if (accelerated == null) { accelerated = false; warmDrive(); }
+      }, 240);
+      let adapter;
+      try { adapter = await navigator.gpu?.requestAdapter(); } catch {}
+      clearTimeout(timer);
+      if (accelerated != null) return;
+      const info = adapter?.info;
+      accelerated = Boolean(info && !info.isFallbackAdapter &&
+        /^(nvidia|amd|apple)$/i.test(info.vendor) &&
+        !/integrated|radeon\(tm\) graphics/i.test(info.description || ''));
+    }
+    if (phase !== 'eyes' || sceneState !== 'idle') return;
+    if (accelerated) prepareScene();
+    else warmDrive();
   }
   function prepareScene() {
     if (sceneState !== 'idle' || useStills()) return;
     if (!sceneFrame.hasAttribute('src')) {
-      if (saveData() || (!requestLive && /2g|3g/.test(navigator.connection?.effectiveType || '')) || !(accelerated ??= hasAcceleratedGraphics())) {
+      if (saveData() || (!requestLive && /2g|3g/.test(navigator.connection?.effectiveType || '')) || !accelerated) {
         sceneState = 'recorded';
         return;
       }
       // Only start the full room on a hardware renderer with bandwidth to spare.
-      sceneFrame.src = sceneFrame.dataset.src + (fullDrive ? '&full-motion' : '');
+      // Don't create a blank child document on phones or during the dot reveal.
+      sceneFrame.setAttribute('src', sceneFrame.dataset.src + (fullDrive ? '&full-motion' : ''));
+      slot.replaceWith(sceneFrame);
       return;
     }
     if (!bridge) return;
@@ -283,7 +329,8 @@
   }
   // A wheel notch or a short flick can cover many captured frames in one
   // event. Ease only the lens. Native page position and direct links stay exact.
-  let cameraY = scrollY, wheelUntil = 0, cameraTime = 0, following = false;
+  let cameraY = scrollY, inputY = cameraY, wheelUntil = 0, cameraTime = 0, following = false;
+  const strokes = [];
   window.addEventListener('wheel', event => {
     if (!event.ctrlKey && phase === 'rear' && !useStills() && !document.querySelector('dialog[open]') &&
         event.deltaY) wheelUntil = performance.now()+320;
@@ -295,12 +342,13 @@
   function resetCamera() {
     wheelUntil = cameraTime = 0;
     following = false;
-    cameraY = scrollY;
+    inputY = cameraY = scrollY;
+    strokes.length = 0;
     section.removeAttribute('data-pin-lens');
   }
   // A second finger stroke often begins before the preceding flick settles.
   // Keep the lens continuous across strokes. Navigation remains immediate.
-  for (const type of ['keydown','resize','hashchange','visibilitychange']) {
+  for (const type of ['keydown','hashchange','visibilitychange']) {
     window.addEventListener(type, resetCamera, {passive:true});
   }
   window.addEventListener('pointerdown',event=>{
@@ -311,20 +359,32 @@
     flightAudio:u=>audio?.flight(u),
     cameraPosition(now,request) {
       const y = Math.max(0,scrollY), delta = y-cameraY;
-      if ((!following && now >= wheelUntil) || Math.abs(delta)<.45) {
-        cameraY = y;
+      if ((!following && now >= wheelUntil) || (inputY === y && Math.abs(delta)<.45)) {
+        inputY = cameraY = y;
+        strokes.length = 0;
         following = false;
       } else {
         following = true;
         if (now !== cameraTime) {
           const elapsed=now-cameraTime;
           const dt=elapsed>55||elapsed<0?16.67:elapsed;
-          const travel=delta*(1-Math.exp(-dt/59));
-          // Catch a fast trackpad flick progressively. A hard cut above one
-          // viewport used to skip the entire window move on a large notch.
-          const jump=Math.max(0,Math.abs(delta)/innerHeight-.25);
-          const cap=dt*innerHeight*(.00294+Math.min(.0036,jump*.00275));
-          cameraY+=Math.max(-cap,Math.min(cap,travel));
+          // A wheel notch spans 7–12 source frames. Distribute its distance
+          // over a short, finite exposure with a continuous braking curve.
+          // Consecutive impulses overlap, including reversals and touch inertia.
+          if (inputY !== y) {
+            strokes.push({time:now-dt, distance:y-inputY});
+            inputY=y;
+          }
+          let aim=y;
+          for (let i=strokes.length-1;i>=0;i--) {
+            const s=strokes[i], u=(now-s.time)/142;
+            if (u>=1) { strokes.splice(0,i+1); break; }
+            const residual=(1-u)*(1-u)*(1+1.38*u);
+            aim-=s.distance*residual;
+          }
+          const jump=Math.max(0,Math.abs(delta)/innerHeight-.19);
+          const cap=dt*innerHeight*(.00154+Math.min(.0048,jump*.00345));
+          cameraY+=Math.max(-cap,Math.min(cap,aim-cameraY));
         }
         request();
       }
@@ -500,8 +560,9 @@
     if (!visible || !poster.querySelector('img[src]') || !eyes.hidden) return;
     section.toggleAttribute('data-driving', progress > 0);
     prepareScene();
-    if (departureFrames && stagedDeparture !== departureFile()) {
-      departureFrames.release();
+    if (sceneState === 'recorded' && (departureFrames || !film.hasAttribute('src')) &&
+        stagedDeparture !== departureFile()) {
+      departureFrames?.release();
       stageDeparture();
     }
     if (sceneState === 'ready' && !exhaustFilm.active) {
@@ -510,17 +571,21 @@
       lineUpShutter(departureFrames.canvas);
       departureFrames.canvas.hidden = false;
       film.style.opacity = passFilm.style.opacity = '0';
-    } else if ((u === 0 || departureFrames) && passFilm.ended) {
+    } else if ((u === 0 || departureFrames || (stagedDeparture && !departureURL)) && passFilm.ended) {
       // Stay on the end of the orbit until the first parked frame is decoded.
       frameLens(1);
       lineUpShutter(film);
       passFilm.style.opacity = departureDecoded ? '0' : '1';
       film.style.opacity = departureDecoded ? '1' : '0';
       if (departureDecoded) seekDrive();
+    } else if (departureFrames || (stagedDeparture && !departureURL && !film.hasAttribute('src'))) {
+      // Returning from a project before the orbit has played. Keep the
+      // matching garage still until the first requested frame can be drawn.
+      showStill(driveProgress > .5 ? .78 : .53);
     } else {
       departureFrames?.release();
       departureFrames = null;
-      loadFilm(film, 'departure');
+      loadDeparture();
       lineUpShutter(film);
       seekDrive();
       film.style.opacity = departureDecoded ? '1' : '0';
@@ -568,7 +633,7 @@
       posterImage.src = 'garage/art/pass-wide.webp';
     } else {
       plateReady = true;
-      if (automatic()) loadFilm(passFilm,'pass');
+      if (automatic()) loadOrbit();
     }
   });
   sceneFrame.addEventListener('load', () => {
@@ -624,16 +689,17 @@
       eyes.hidden = false;
       fitOptics();
       mountPlate();
-      if (!useStills() && (requestLive || !matchMedia('(pointer: coarse)').matches)) {
-        // Only an explicitly requested live pass waits for model compilation.
+      if (!useStills()) {
+        // Let the first AP frame reach the screen before creating additional
+        // video decoders or asking the browser for the 3D graphics adapter.
+        firstPaintPending = true;
         waitForSceneUntil = requestLive ? performance.now()+14500 : 0;
-        setTimeout(() => {
-          if (phase !== 'eyes') return;
-          if (accelerated ??= hasAcceleratedGraphics()) prepareScene();
-          else warmDrive();
-        }, 70);
+        queueMicrotask(loadOrbit);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          firstPaintPending = false;
+          if (phase === 'eyes' && sceneState === 'idle') chooseRenderer();
+        }));
       }
-      if (!useStills()) loadFilm(passFilm, 'pass');
     } else if (next === 'ignition') {
       mountPlate();
       audio?.ignition();
@@ -662,7 +728,8 @@
       }
     }
     const covered = window.APRoad?.coversGarage(window.scrollY);
-    if (!covered && canSeeGarage(undefined, false)) mountPlate();
+    if (covered) landingOnRoad=false;
+    if (!covered && !landingOnRoad && canSeeGarage(undefined, false)) mountPlate();
     if (!location.hash && !entryParams.has('open')) {
       const reading = covered && Boolean(history.state?.apReadingIssue) || section.getBoundingClientRect().bottom <= 1;
       if (reading !== Boolean(history.state?.apReadingIssue)) {
@@ -735,8 +802,15 @@
   }
   // On mobile the opening can switch from 100svh to a fixed, full-height
   // camera after the first measurement without firing a window resize.
+  let lensW=0,lensH=0;
   function refitStage() {
-    if (!stage.clientWidth || !stage.clientHeight) return;
+    const w=stage.clientWidth, h=stage.clientHeight;
+    if (!w || !h || (w===lensW && h===lensH)) return;
+    // Browser controls sliding out during a phone swipe can fire dozens of
+    // resize events. Only a change to the actual lens should end the gesture.
+    if (lensW && lensH) resetCamera();
+    lensW=w;
+    lensH=h;
     if (automatic()) fitOptics();
     else fitDeparture();
   }
@@ -754,15 +828,22 @@
   });
   // Modal projects can cover either the parked car or the street. Give
   // their soundtrack the room and resume the drive on return.
-  const projects = new MutationObserver(scheduleDrive);
+  function coverCamera() {
+    const obscured = document.hidden || !!document.querySelector('#detail[open],#route-directory[open]');
+    if (obscured) departureFrames?.rest();
+    window.APRoad?.overlayChanged(obscured);
+    scheduleDrive();
+  }
+  document.addEventListener('visibilitychange', coverCamera);
+  const projects = new MutationObserver(coverCamera);
   for (const sheet of document.querySelectorAll('#detail, #route-directory')) {
     projects.observe(sheet, {attributes:true, attributeFilter:['open']});
   }
-  fitDeparture();
   syncTravel();
+  if (!window.ResizeObserver && (directWork || resumeReading)) fitDeparture();
   if (!directWork && !resumeReading) playback.play(useStills());
   else {
     skipOpening();
-    if (!directWork && !resumeReading && canSeeGarage()) mountPlate();
+    if (landingOnRoad) requestAnimationFrame(()=>requestAnimationFrame(()=>{landingOnRoad=false;}));
   }
 })();

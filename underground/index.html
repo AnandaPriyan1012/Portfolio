@@ -26,17 +26,20 @@
     const opensDrive = !entryParams.has('open') && ['', '#drive', '#garage-cover'].includes(location.hash);
     const openingMode = entryParams.get('opening');
     const fullDrive = opensDrive || openingMode === 'full' || openingMode === 'replay';
+    // On very slow connections leave the orbit to the native streaming player.
+    let openingFetch;
+    const connection = navigator.connection;
+    const bufferOrbit = !connection?.saveData && !matchMedia('(prefers-reduced-data: reduce)').matches &&
+      !/2g|3g/.test(connection?.effectiveType || '') && !(connection?.downlink > 0 && connection.downlink < 4.5);
     // The first frame is the unlit 3D car, preloaded behind the dots.
     const ignitionFrames = {wide:'garage/art/ignition-wide.webp', tall:'garage/art/ignition-tall.webp'};
     (() => {
       const nav = performance.getEntriesByType('navigation')[0]?.type;
       if (!opensDrive || nav === 'back_forward') return;
-      // The matrix only needs the luminance samples of a single lamp.
-      // Decode the exact stencil before the first animation callback.
-      const lamp = window.apLamp = new Image();
-      lamp.fetchPriority = 'high';
-      lamp.src = 'assets/m4-lamp-stencil.webp';
-      lamp.decode?.().catch(() => {});
+      // Avoid laying out the entire static gallery before the camera starts.
+      // If the camera script fails, DOMContentLoaded restores every link.
+      document.documentElement.setAttribute('data-first-look','');
+      document.addEventListener('DOMContentLoaded', () => document.documentElement.removeAttribute('data-first-look'), {once:true});
       const files = ignitionFrames;
       const preload = document.createElement('link');
       preload.rel = 'preload';
@@ -44,49 +47,35 @@
       preload.fetchPriority = 'high';
       preload.href = matchMedia('(max-aspect-ratio: 87/100)').matches ? files.tall : files.wide;
       document.head.append(preload);
+      if (bufferOrbit && window.VideoDecoder) {
+        // Hand the same request to playback. Hint-only preloads can be
+        // fetched twice in private windows and when the cache is disabled.
+        const file = matchMedia('(max-aspect-ratio: 87/100)').matches ?
+          'garage/art/pass-tall.mp4' : 'garage/art/pass-wide.mp4';
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 9000);
+        const data = fetch(file, {priority:'low',signal:controller.signal})
+          .then(response => response.status === 200 ? response.blob() : null)
+          .catch(() => null).finally(() => clearTimeout(timer));
+        openingFetch = {file,data,controller};
+      }
     })();
   </script>
   <link rel="icon" href="assets/ap.svg">
   <link rel="preload" href="assets/HingeDisplay.otf" as="font" type="font/otf" crossorigin>
   <link rel="preload" href="assets/Absans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="modulepreload" href="garage/original/drive-sound.js" fetchpriority="low">
-  <link rel="stylesheet" href="work.css">
-  <link rel="stylesheet" href="drive-opening.css">
-  <script src="headlights.js" defer fetchpriority="high"></script>
-  <script src="opening-playback.js" defer fetchpriority="high"></script>
-  <script src="parked-rev.js" defer></script>
-  <script src="exhaust-film.js" defer></script>
-  <script src="camera-buffer.js" defer></script>
-  <script src="drive-opening.js" defer fetchpriority="high"></script>
-  <link rel="stylesheet" href="project-studies.css">
-  <link rel="stylesheet" href="film-programme.css">
-  <link rel="stylesheet" href="case-edition.css">
-  <link rel="stylesheet" href="edition-print.css">
-  <script src="project-studies.js" defer></script>
-  <script src="film-programme.js" defer></script>
-  <script src="type-label.js" defer></script>
-  <script src="work.js" defer></script>
-  <script src="edition-print.js" defer></script>
-  <link rel="stylesheet" href="night-drive.css">
-  <link rel="stylesheet" href="screening-room.css">
-  <script src="gallery-road.js" defer></script>
-  <script src="screening-room.js" defer></script>
-  <link rel="stylesheet" href="cinema-seat-player.css">
-  <script src="cinema-seat-player.js" defer></script>
-  <script src="cinema-seat-film.js" defer></script>
-  <script src="route-surfaces.js" defer></script>
-  <script src="road-playback.js" defer></script>
-  <script src="cliff-film.js" defer></script>
-  <link rel="stylesheet" href="new-work.css">
-  <script src="night-drive.js" defer></script>
+  <link rel="stylesheet" href="drive.min.css">
+  <script src="drive.min.js" defer fetchpriority="high"></script>
 </head>
 <body><a class="skip" href="#work">Skip to work</a><section id="drive" class="drive-intro" aria-label="Ananda Priyan’s underground garage and M4 departure">
   <span id="garage-cover" aria-hidden="true"></span>
   <div class="drive-frame">
+    <canvas id="openingEyes" aria-hidden="true"></canvas>
+    <script id="first-mark">(function(s){if(!opensDrive||performance.getEntriesByType("navigation")[0]?.type==="back_forward")return;const H=document.getElementById("openingEyes"),A=H.clientWidth,P=H.clientHeight;if(!A||!P)return;const D=H.getContext("2d",{alpha:!1});if(!D)return;const t=Math.min(devicePixelRatio||1,2,Math.sqrt(4e6/(A*P)));H.width=Math.round(A*t),H.height=Math.round(P*t),D.scale(t,t);const[w,g,h]=s[A<P?A<=490?0:1:A<1690?2:3],o=atob(h),n=Math.min(A*.67,P*.6,620),M=n/w*.34;for(let f=0;f<w*g;f++){if(!(o.charCodeAt(f>>3)&1<<(f&7)))continue;const a=f%w,e=Math.floor(f/w),c=(a+.5)/w,x=(e+.5)/g,B=c+.18*(x-.5);D.fillStyle=B>.49&&B<.537?"#f7463b":"#e0edf7",D.beginPath(),D.arc(A*.5+(c-.5)*n,P*.49+(e+.5-g*.5)*n/w,M,0,Math.PI*2),D.fill()}})([[54,33,"AADg//n/AwAA/H/+/wMAgP+P//0AAOD/4/9/AAD8/9z/PwAA/z///w8A4P7H//8BAPz/uR96AAD/f/aDHwDg/w/8wAMA/PcDH/wAAP/84Ac3AOC/H/nBDwD45zc/2AEA//jPD34A4D//s8MfAPjHf/7/AwD/sJ///wDgP/zj/xsA+P///P8DAP9/P/9/AOD//8f/DgD4///5/wEA/39//gAA4P//jz8AAPjf//MHAAD/gf/8AQDgP8AffwAA+A/45w8AAP8Bf/kDAMB/wD//AAD4D/DPHQAA/wH88wcAAA=="],[72,44,"AAAA8P+P//8PAAAA+P+P//8PAAAA+P+P//8fAAAA/P/H//8/AAAA/v/H//9/AAAA/v/H////AAAA///j////AACA///j////AACA///j//9/AADA///h/sF/AADA//9x/sF/AADg//8x/4A/AADw//8R/8A/AADwf/+A/8A/AAD4P/+Af8AfAAD8v/+If+AfAAD8n3+MP+AfAAD+j3/GP+APAAD/j3/HP/APAAD/x7/nH/APAID/w//jH/gHAMD/w//jH/wHAED/4f/x//8HAOD/4f/x//8DAOD/4P/x//8DAPB/4P/4//8BAPj////4//8AAPj////4/38AAPz//3/8/x8AAP7//3/8/w8AAP7//3/8/wcAAP///z/+BwAAgP///z/+AwAAgP///z/+AwAAwP///x//AwAA4P8B/B//AQAA4P8A/g//AQAA8P8A/o//AQAA8H8A/o//AAAA+H8A/sf/AAAA/D8A/8f/AAAA/B8A/8d/AAAA/h8A/+N/AAAA/w+A/+N/AAAA"],[83,51,"AAAAAP//h///PwAAAADs/z/+//8BAAAA4P//8P//HwAAAID3/4f///8BAAAA/P8//v//HwAAAOD///D///8BAADA//+H///3DwAAAP7/P/7///8AAAD4///x+///AwAA4P//h////x8AAAD/vz/8////AAAA/P//8f4H/gMAAPD7/4fzH/AfAACA//8/jP+A/wAAAP67/yH+B/wHAADw//2P8B/wHwAAwP/XP8D/gP8AAAD/n/8h/gf8BwAA+P98j/Ef8B8AAOD/4z/G/4D/AACA/59/Of4D/AcAAPx//O/wH/AfAADw/+G/xn+A/wAAwP+P/z/+A/4HAAD+P/z78B/4HwAA+P/g/8f///8AAMD/Bf8//v//BwAA/x/8//D//x0AAPz/4P/H////AADg/wP/P77//wMAgP/////w//8PAAD+v///x///PwAA8P///z/+938AAMD/////8P//AQAA//9//8f//wcAAPj///8//v8fAABg//////A/AAAAAP/////H/wEAAAD0////P/4PAAAA8P/////wLwAAAID/D8D/x/8BAAAA/j8A/h/+DwAAAPj/AfD/8D8AAADA/wfA/8f/AQAAAP8/AP4f3g8AAAD4/wD4//A/AAAA4P8DwP/D/wEAAID/GwD+H/4PAAAA/H8A8P/4PwAAAPD/AcD/w/0BAADA/w8A/h/+DwAAAAA="],[108,66,"AAAAAAD8//+H/v//HwAAAAAA4P//L/j///8DAAAAAAD//+/D////fwAAAAAA8P/9P/z///8HAAAAAIC////B////fwAAAAAA+P//H/7///cfAAAAAMD////h/+///wMAAAAA/P//D77///9/AAAAAOD///7g/////wcAAAAAf///D////3//AAAAAPD//3/w/9///w8AAACA////B/v///9/AAAAAPz//X/4/////wMAAADA////h///3/9/AAAAAP7//z/4+h/g/wMAAADw////guf/Af4/AAAAAP//vz88/x/A/wMAAAD4//v/wfD/APwfAAAAwP93/x8E/w/A/wEAAAD83/f/Afj/AP4fAAAA4L8//w+A/wfg/wAAAAD//fn/APh/AP4PAAAA8N+f/w/A/wfw/wAAAIDf//h/IPw/AP8HAAAA/P7H/wfD/wP4fwAAAMD+f/x/GP4fgP8DAAAA/v/D/+fh/wH4PgAAAOD/P/w/H/4fQP8DAAAA///h//vw+wD8PwAAAPj/D/7/B/8PwP8BAACA///g//7w/wD+HwAAAPz/B97/h/8H+P8BAADg/33w/3/4//9/DwAAAP7/A///g//v//8AAADw/x/w/zf8////DwAAgP9/gf//w////18AAAD4/w/4/x/8//v/BwAAwP//gP//4P///38AAAD+//f//x/+///3AwAA4P//////4P7//w8AAAD////+/w////9/AAAAsP//////8L///wMAAID//////gf///8fAAAA/L////9/+P9/fwAAAMD//////wP///8DAAAA/v//9/8/+P//HwAAAODv/////8P/DwAAAAAA/f////8f/PsAAAAAAPj//////0H/DwAAAACA/////78f/n8AAAAAAPz////7/+D/BwAAAADg///f//8P/38AAAAAAP7/AoD///D/AwAAAADw/x8AuP8H/z8AAAAAgP//AcDff/j/AwAAAAD4/w8A/N+D/x8AAAAAwP//AMD/H/j/AQAAAAD+/wcA/v/D/R8AAAAA4P8/AOD/H/z9AAAAAAD//wMA/v/B/wsAAAAA8P8fAOD/H/7/AAAAAID9/wAA///g/wcAAAAA/PsPAPD/D/5/AAAAAMD/ewAA///w/wcAAAAA/v8DAPj/B/8/AAAAAPD/PwCA+3/w/wMAAAAA"]]);</script>
     <div class="garage-poster">
       <picture><source media="(max-aspect-ratio:87/100)"><img decoding="async" fetchpriority="high" alt="The headlights of a matte-black BMW M4 coming on in the underground garage."></picture>
     </div>
-    <iframe class="garage-cover" data-src="garage/?cinematic&amp;native" title="The parked M4 seen from front to rear before it drives out" tabindex="-1" aria-hidden="true" inert></iframe>
+    <template id="native-stage"><iframe class="garage-cover" data-src="garage/?cinematic&amp;native" title="The parked M4 seen from front to rear before it drives out" tabindex="-1" aria-hidden="true" inert></iframe></template>
     <video class="parked-pass" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
     <video class="departure-film" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
     <img class="drive-still" alt="" hidden>
@@ -100,7 +89,6 @@
       </style>
       <div class="parked-still" role="img" aria-label="A matte-black M4 parked in the underground garage."></div>
     </noscript>
-    <canvas id="openingEyes" aria-hidden="true"></canvas>
     <template id="apMonogram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 100" fill="#fff">
   <path fill-rule="evenodd" d="M0 100 64 0H101L87 46 101 33 77 100H53L59 79H40L27 100ZM53 58H65L74 25ZM108 0H153L164 14 150 57 133 70H116L106 100H84L112 20 99 31ZM130 21 120 49H131L136 45 143 25 140 21Z"/>
 </svg>
@@ -150,7 +138,7 @@
         <a class="gallery-board board-ak" data-case="airkart" data-name="AirKart" data-kind="Student venture" href="#airkart" aria-label="Open AirKart">
           <div class="board-face room-set"><img class="room-atlas" data-file="assets/roadside-interiors.webp" alt="Two parcels marked A and B sit on the roller conveyor in the AirKart dispatch bay." decoding="async"><span class="parcel parcel-a" aria-hidden="true">A</span><span class="parcel parcel-b" aria-hidden="true">B</span></div>
         </a>
-        <a class="gallery-board board-fa" data-case="studio" data-name="Film archive" data-kind="Five short films" href="#studio" aria-label="Open Film archive">
+        <a class="gallery-board board-fa" data-case="studio" data-name="Film archive" data-kind="Six short films" href="#studio" aria-label="Open Film archive">
           <div class="board-face"><img data-file="assets/film-archive-room.webp" alt="Two silver film reels on a projector beside shelves of metal film cans in AP’s Film Archive." decoding="async"></div>
         </a>
       </div>
@@ -224,7 +212,7 @@
           <article><h3>Seventeen</h3><a href="seventeen/">Watch my film</a></article>
           <article><h3>One last change</h3><a href="one-last-change/">See how the M4 changed</a></article>
           <article id="cirs"><h3>CIRS website</h3><p>I worked with the school team on design and development, with a focus on Admissions.</p><a href="https://cirschool.org/admissions.html">Read the Admissions Guide</a><a href="#cirs-website-launch">Watch the launch film</a></article>
-          <article id="vantara"><h3>Vantara Masquerade</h3><a href="media/vantara-masquerade-web-720p.mp4">Play the trailer</a></article>
+          <article id="vantara"><h3>Vantara Masquerade</h3><a href="media/vantara-masquerade-1080p.mp4">Play the trailer</a></article>
           <article id="hinge"><h3>Hinge Display</h3><p>An original alphabet with folded terminals and a three-degree lean.</p></article>
           <article id="accuflow"><h3>AcuFlow</h3><a href="https://accuflow-premium-ai.netlify.app/">Open the product prototype</a></article>
           <article id="community"><h3>Vallalar Sathya Dharmasalai</h3><a href="https://vallalar-sathya-dharmasalai.vercel.app/en/about/">English About page</a><a href="https://vallalar-sathya-dharmasalai.vercel.app/ta/about/">தமிழ்</a></article>

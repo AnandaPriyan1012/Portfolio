@@ -16,7 +16,7 @@
     ['airkart', { name: 'AirKart', category: 'Student venture · Team concept', links: [] }]
   ]);
   const films = new Map([
-    ['vantara', {name:'Vantara',kind:'Masquerade trailer',time:'2:46',poster:'vantara-masquerade-poster.jpg',file:'vantara-masquerade-web-720p.mp4'}],
+    ['vantara', {name:'Vantara',kind:'Masquerade trailer',time:'2:46',poster:'vantara-masquerade-poster.jpg',file:'vantara-masquerade-1080p.mp4'}],
     ['ted-ed-2026', {name:'TED-Ed auditions',kind:'Audition film',time:'0:32',poster:'teded-auditions-poster.jpg',file:'teded-auditions-web.mp4'}],
     ['cirs-website-launch', {name:'CIRS website launch',kind:'Launch film',time:'0:38',poster:'cirs-website-launch-poster.jpg',file:'cirs-website-launch-web.mp4'}],
     ['cck-trailer', {name:'CCK trailer',kind:'Trailer',time:'2:22',poster:'cck-trailer-still.jpg',drive:'https://drive.google.com/file/d/1FXMI8GoosQllewx87S8_lJDXRULukrYA'}],
@@ -78,6 +78,39 @@
   function renderArchive() {
     const programme = new Map(films);
     programme.set('seventeen', {name:'Seventeen', kind:'Personal film', time:'0:20'});
+    const seconds = [...programme.values()].reduce((sum, film) => {
+      const [minutes, remainder] = film.time.split(':').map(Number);
+      return sum + minutes * 60 + remainder;
+    }, 0);
+    kind.textContent = programme.size + ' films · ' + Math.floor(seconds / 60) + 'm ' + (seconds % 60) + 's';
+
+    // The decorative reel exists only inside the open archive. Give the still
+    // first paint and keep it for low data, reduced motion or blocked playback.
+    const reel = element('video', '', 'archive-reel');
+    reel.muted = reel.defaultMuted = reel.playsInline = true;
+    reel.disablePictureInPicture = true;
+    reel.setAttribute('aria-hidden', 'true');
+    reel.tabIndex = -1;
+    reel.preload = 'none';
+    reel.poster = 'media/archive-reel.webp';
+    content.append(reel);
+    const playReel = () => {
+      if (!detail.open || activeId !== 'studio' || !reel.isConnected || reducedMotion.matches ||
+          navigator.connection?.saveData || document.hidden) {
+        reel.pause();
+        return;
+      }
+      if (!reel.hasAttribute('src')) reel.src = 'media/archive-reel.mp4';
+      if (!reel.ended) reel.play().catch(() => {});
+    };
+    const cue = requestAnimationFrame(playReel);
+    document.addEventListener('visibilitychange', playReel);
+    reducedMotion.addEventListener('change', playReel);
+    teardownCase = () => {
+      cancelAnimationFrame(cue);
+      document.removeEventListener('visibilitychange', playReel);
+      reducedMotion.removeEventListener('change', playReel);
+    };
     for (const [id, film] of programme) {
       const row = link('', '#' + id, 'archive-row');
       const photo = image(id === 'seventeen' ? 'seventeen/cover.webp' : id === 'ted-ed-2026' ? 'assets/film-frames/teded-0025.webp' : 'assets/film-index/' + id + '.webp', '');
@@ -278,7 +311,12 @@
       delete detail.dataset.project;
       document.title = defaultTitle;
       restoreListing();
-      requestAnimationFrame(() => { if (!detail.open) restoreListing(); });
+      // Some engines need a second layout pass for focus after closing a
+      // dialog. A wheel event or a new anchor may already own the camera.
+      const returnedAt = scrollY, route = location.hash;
+      requestAnimationFrame(() => {
+        if (!detail.open && route === location.hash && Math.abs(scrollY - returnedAt) < 1) restoreListing();
+      });
     }
   }
   function exitCase() {
