@@ -167,7 +167,7 @@
     const continuing = Number.isFinite(tourPosition);
     const projects = screen.querySelector('.cin-nav a');
     const exhibit = continuing && tourPosition > 1.6
-      ? (tourPosition < 2.5 ? ['outside-in', 'Open Outside In'] : ['hinge', 'Open Hinge Display'])
+      ? (tourPosition < 2.5 ? ['stilltype', 'Open Stilltype'] : ['hinge', 'Open Hinge Display'])
       : ['work', 'Selected work'];
     projects.href = '../#' + exhibit[0];
     projects.textContent = exhibit[1] + ' ↗';

@@ -89,9 +89,9 @@
   text-shadow: 0 .18cqw .05cqw #100f0a, 0 0 .5cqw #bfa15272;
 }
 #screen-control {
+  margin-inline-start: 14px;
   pointer-events: auto;
   min-height: 44px;
-  margin: 0;
   padding: 0 2px;
   color: #f3e7d2;
   background: none;

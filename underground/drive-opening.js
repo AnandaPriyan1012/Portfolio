@@ -25,7 +25,7 @@
   const directWork = !opensDrive;
   // During hash restoration some engines send a scroll event at y=0 before
   // positioning the road. Avoid a full garage download in that brief window.
-  let landingOnRoad=directWork && /^#(?:stop-|about$|contact$|finale$|arrival$|project-index$|cinema$)/.test(location.hash);
+  let landingOnRoad=directWork && /^#(?:stop-|about$|contact$|finale$|arrival$|project-index$|cinema(?:-seat)?$)/.test(location.hash);
   const navigation = performance.getEntriesByType('navigation')[0]?.type;
   const resumeReading = navigation === 'back_forward';
   let plateReady = false, plateVersion = 0;
@@ -48,7 +48,7 @@
     roadSound.hidden = !AudioContextClass;
     for (const control of [soundButton, roadSound]) {
       control.setAttribute('aria-pressed', String(soundOn));
-      control.textContent = soundOn ? 'Sound on' : 'Sound off';
+      control.textContent = (control === roadSound ? 'Engine ' : 'Sound ') + (soundOn ? 'on' : 'off');
     }
   }
   // Keep a single distance coordinate on the apron and down the project road.

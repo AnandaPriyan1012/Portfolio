@@ -77,17 +77,20 @@
 .dictation-screen::before {content:'';position:absolute;inset:-28% 0 95% 0}
 .gallery-stage[data-cinema-seat] .dictation-screen {visibility:hidden;pointer-events:none}
 #road-companion i {font:inherit;font-family:Arial,sans-serif}
+.road-caption #road-companion[href='#vantara'] {display:inline-flex;vertical-align:middle}
+.road-caption #screen-control {vertical-align:middle;font-size:13px;color:#d4cbbb}
+@media(max-width:590px){.road-caption:has(#road-companion[href='#vantara']) .drive-instruction{display:none}}
 @media screen {
-  .road-enabled .road-caption-inner[data-studio] {display:grid;grid-template-columns:auto auto;align-items:center;column-gap:clamp(20px,2.4vw,34px);row-gap:4px}
+  .road-enabled .road-caption-inner[data-studio] {display:grid;grid-template-columns:auto auto;align-items:center;column-gap:clamp(19px,2.1vw,30px);row-gap:4px}
   .road-caption-inner[data-studio] .road-kicker {grid-column:1/-1}
-  .road-caption-inner[data-studio] :is(h1,#road-companion) {margin:0;font:400 clamp(28px,4vw,68px)/.98 Hinge,Impact,sans-serif}
-  .road-caption-inner[data-studio] #road-companion {position:relative;display:inline-flex;gap:.32em;text-decoration:none;color:#fff}
-  .road-caption-inner[data-studio] #road-companion i {font:400 .48em/1 Arial,sans-serif}
-  .road-caption-inner[data-studio] #road-companion::before {position:absolute;content:'';width:1px;background:#fff7;height:.64em;left:calc(-1 * clamp(10px,1.2vw,17px))}
+  .road-caption-inner[data-studio] h1 {margin:0;font:400 clamp(31px,4vw,68px)/.98 Hinge,Impact,sans-serif}
+  .road-caption-inner[data-studio] #road-companion {position:relative;display:inline-flex;gap:.32em;text-decoration:none;color:#fff3df;font:400 clamp(15px,1.46vw,24px)/1.08 Absans,Arial,sans-serif}
+  .road-caption-inner[data-studio] #road-companion i {font:400 .82em/1 Arial,sans-serif}
+  .road-caption-inner[data-studio] #road-companion::before {position:absolute;content:'';width:1px;background:#fff7;height:.64em;left:calc(-1 * clamp(9px,1.05vw,15px))}
   .road-caption-inner[data-studio] #road-companion:hover,.road-viewport:has(.dictation-screen:hover) ~ .road-caption #road-companion {color:#c4e6f8}
   .road-enabled .road-caption:has(.road-caption-inner[data-studio]) {padding-bottom:max(27px,env(safe-area-inset-bottom))}
 }
-@media(max-width:359px){.road-caption-inner[data-studio] :is(h1,#road-companion){font-size:24px}}
+@media(max-width:359px){.road-caption-inner[data-studio] h1{font-size:26px}}
 @media(max-height:440px) and (min-aspect-ratio:1/1){.road-enabled .road-caption:has(.road-caption-inner[data-studio]){padding-bottom:9px}}
 
 /* A projection booth. The chrome reel is filmed in its own light so there
@@ -101,7 +104,7 @@
     --edition-rule:var(--line);
     --accent:#ff533a;
     --air:clamp(22px,4svh,44px);
-    --row:clamp(74px,11.55svh,101px);
+    --row:clamp(63px,9.85svh,98px);
     --edition-edge:clamp(24px,3.4vw,48px);
   }
   #detail[data-project="studio"] .case-body {
@@ -149,7 +152,7 @@
   #detail[data-project="studio"] .archive-reel {
     pointer-events:none;
     position:absolute;
-    width:min(47%,calc(6 * var(--row) - 52px));
+    width:min(47%,calc(7 * var(--row) - 54px));
     height:auto;
     aspect-ratio:1;
     left:22.7%;
@@ -166,7 +169,7 @@
     grid-template-columns:minmax(78px,22%) minmax(0,1fr) auto;
     gap:clamp(13px,1.7vw,24px);
     min-height:var(--row);
-    padding:10px 0;
+    padding:6px 0;
     text-decoration:none;
   }
   #detail[data-project="studio"] .archive-row::before {
@@ -180,7 +183,7 @@
     transform:scaleX(0);
     transform-origin:left;
   }
-  #detail[data-project="studio"] .archive-row img {aspect-ratio:2;max-height:calc(var(--row) - 21px)}
+  #detail[data-project="studio"] .archive-row img {aspect-ratio:2;max-height:calc(var(--row) - 15px)}
   #detail[data-project="studio"] .archive-row strong {
     font-size:clamp(19px,1.75vw,26px);
     text-decoration:none;
@@ -207,9 +210,9 @@
 @media screen and (max-width:850px) {
   #detail[data-project="studio"] {
     --edition-edge:clamp(14px,4.4vw,34px);
-    --row:clamp(68px,9.3svh,87px);
+    --row:clamp(56px,8.1svh,85px);
     --air:clamp(18px,3svh,28px);
-    --cover:min(43vw,25svh,212px);
+    --cover:min(42vw,19.8svh,208px);
   }
   #detail[data-project="studio"] .case-body {
     display:block;

@@ -197,6 +197,18 @@
       video.setAttribute('aria-describedby', synopsis.id);
       programme.append(synopsis);
       if (id === 'vantara') {
+        const finale = make('button', 'film-skip-black', 'Skip black screen to final title →');
+        finale.type = 'button';
+        finale.hidden = true;
+        const refresh = () => { finale.hidden = video.currentTime < 124.8 || video.currentTime >= 161.1; };
+        video.addEventListener('timeupdate', refresh);
+        video.addEventListener('seeked', refresh);
+        finale.addEventListener('click', () => {
+          video.currentTime = 161.16;
+          video.focus({preventScroll:true});
+          refresh();
+        });
+        screen.append(finale);
         const credit = make('p', 'film-credit', '© 2025 Vasishta Productions. ');
         const programmeLink = make('a', '', 'CIRS theatre programme');
         programmeLink.href = 'https://www.cirschool.org/theatre.html#vasistha';

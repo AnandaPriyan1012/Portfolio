@@ -1,13 +1,16 @@
 (() => {
   'use strict';
 
-  window.createCinemaSeatPlayer = function createCinemaSeatPlayer(cinema, requestReturn) {
+  window.createCinemaSeatPlayer = function createCinemaSeatPlayer(cinema, requestReturn, skipMove) {
     const video = cinema.video;
     const dialog = document.createElement('dialog');
     dialog.className = 'cinema-seat-controls';
     dialog.setAttribute('aria-label', 'Vantara screening room');
     dialog.innerHTML = `
       <button class="cinema-return" type="button" autofocus><span aria-hidden="true">←</span> Back to the M4</button>
+      <button class="cinema-skip" type="button" hidden>Skip glide</button>
+      <button class="cinema-listen" type="button" hidden>Play with sound</button>
+      <button class="cinema-title" type="button" hidden>Skip black screen to final title →</button>
       <div class="cinema-transport" role="group" aria-label="Masquerade trailer controls" hidden>
         <button class="cinema-play" type="button">Play</button>
         <input class="cinema-seek" type="range" min="0" max="1" step="1" value="0" disabled aria-label="Trailer position">
@@ -17,6 +20,14 @@
       <p class="cinema-status" role="status"></p>`;
     document.body.append(dialog);
     const back = dialog.querySelector('.cinema-return');
+    const skip = dialog.querySelector('.cinema-skip');
+    const listen = dialog.querySelector('.cinema-listen');
+    const title = dialog.querySelector('.cinema-title');
+    title.addEventListener('click', () => {
+      video.currentTime = 161.16;
+      play.focus({preventScroll:true});
+      update();
+    });
     const transport = dialog.querySelector('.cinema-transport');
     const play = dialog.querySelector('.cinema-play');
     const seek = dialog.querySelector('.cinema-seek');
@@ -25,7 +36,21 @@
     const status = dialog.querySelector('.cinema-status');
     for (const control of [play, seek, mute]) control.setAttribute('aria-controls', video.id);
     let phase = 'road';
-    let muted = false;
+    let muted = false, soundPrompt = false;
+    skip.addEventListener('click', () => {
+      skipMove();
+      skip.hidden = true;
+      back.focus({preventScroll:true});
+    });
+    function listenFromHere() {
+      soundPrompt = muted = false;
+      video.defaultMuted = video.muted = false;
+      video.volume = 1;
+      cinema.setSeatPlaying(true);
+      update();
+      play.focus({preventScroll:true});
+    }
+    listen.addEventListener('click', listenFromHere);
     let waitTimer;
     function clearWait() {
       clearTimeout(waitTimer);
@@ -52,6 +77,11 @@
       const action = video.ended ? 'Replay' : video.paused ? 'Play' : 'Pause';
       play.textContent = action;
       play.setAttribute('aria-label', action + ' trailer');
+      listen.hidden = phase !== 'seated' || !soundPrompt || (!video.paused && !video.muted);
+      const invite = !listen.hidden;
+      video.toggleAttribute('data-await-sound', invite);
+      if (phase === 'seated') transport.hidden = invite;
+      title.hidden = phase !== 'seated' || !listen.hidden || now < 124.8 || now >= 161.1;
       mute.textContent = video.muted ? 'Unmute' : 'Mute';
       mute.setAttribute('aria-label', mute.textContent + ' trailer');
       seek.disabled = !hasDuration;
@@ -69,13 +99,15 @@
       video.volume = .06 + .94 * distance * distance;
     }
     function togglePlay() {
+      if (soundPrompt) return listenFromHere();
       status.textContent = '';
       cinema.setSeatPlaying(video.paused || video.ended);
       update();
     }
     function toggleSound() {
+      if (soundPrompt) return listenFromHere();
       muted = !video.muted;
-      video.muted = muted;
+      video.defaultMuted = video.muted = muted;
       update();
     }
     function leaveSeat() {
@@ -116,34 +148,44 @@
     });
     video.addEventListener('seatplaybackblocked', () => {
       if (phase === 'road') return;
+      if (!video.error && !muted) soundPrompt = true;
       status.textContent = video.error ? 'Film unavailable. Press Play to retry.' : 'Press Play to start the trailer.';
       update();
     });
     return {
       video, setProgress,
-      enter(linked = false) {
+      enter(linked = false, withSound = false) {
         if (phase !== 'road') return;
         phase = 'entering';
+        if (withSound) muted = false;
+        soundPrompt = linked && !muted;
+        skip.hidden = false;
         transport.hidden = true;
         status.textContent = '';
         setProgress(0);
         dialog.showModal();
-        // A cold link has no audio gesture. Start silently until Unmute.
-        cinema.takeSeat(linked || muted);
+        // A link opened from another app cannot unlock sound. Prime at
+        // time zero and wait for a tap, so the first line cannot be lost.
+        cinema.takeSeat(soundPrompt || muted);
         update();
       },
       settle() {
         if (phase !== 'entering') return;
         phase = 'seated';
+        skip.hidden = true;
         transport.hidden = false;
         setProgress(1);
-        cinema.setSeatPlaying(true);
-        if (video.readyState < 3) waiting();
+        cinema.setSeatPlaying(!soundPrompt);
+        if (!soundPrompt && video.readyState < 3) waiting();
         update();
+        if (!listen.hidden) listen.focus({preventScroll:true});
       },
       leave() {
         if (phase !== 'entering' && phase !== 'seated') return;
         phase = 'leaving';
+        video.removeAttribute('data-await-sound');
+        title.hidden = listen.hidden = true;
+        skip.hidden = false;
         clearWait();
         if (transport.contains(document.activeElement)) back.focus({preventScroll:true});
         transport.hidden = true;
@@ -152,6 +194,8 @@
       finish() {
         if (phase === 'road') return;
         phase = 'road';
+        video.removeAttribute('data-await-sound');
+        title.hidden = skip.hidden = listen.hidden = true;
         transport.hidden = true;
         status.textContent = '';
         cinema.releaseSeat();

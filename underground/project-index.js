@@ -11,7 +11,7 @@
     ['accuflow', ['media/atlas-accuflow-home-desktop.webp', 'The AcuFlow product page']],
     ['community', ['media/vallalar-language-ta-desktop.webp', 'The Tamil About page, Vallalar']],
     ['airkart', [null, 'One route shared by two orders, AirKart']],
-    ['outside-in', ['assets/camera.webp', 'The camera from Outside In']],
+    ['stilltype', ['stilltype/cover.webp', 'Stilltype for Windows']],
     ['studio', ['assets/film-frames/teded-0025.webp', 'Title card, TED-Ed auditions']]
   ]);
   let selected = frame.dataset.proof;

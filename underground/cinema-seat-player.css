@@ -9,6 +9,9 @@
   object-fit:contain;
   pointer-events:none;
 }
+.cinema-projection:has(video[data-await-sound])::after {
+  background:#0c1014 url(assets/film-frames/vantara-0009.webp) center / cover no-repeat;
+}
 .cinema-projection::after {
   content:"";
   position:absolute;
@@ -86,6 +89,34 @@
   padding-inline: 14px;
 }
 .cinema-return span { margin-right: .4em; }
+.cinema-seat-controls .cinema-skip {
+  position:absolute;
+  right:max(14px,env(safe-area-inset-right));
+  top:max(14px,env(safe-area-inset-top));
+  background:#0d0d0ea6;
+  border-radius:3px;
+}
+.cinema-seat-controls .cinema-title,
+.cinema-seat-controls .cinema-listen {
+  position:absolute;
+  bottom:calc(max(16px,env(safe-area-inset-bottom)) + 60px);
+  left:50%;
+  transform:translateX(-50%);
+  white-space:nowrap;
+  background:#f4e8d1;
+  color:#120e0b;
+  border-radius:3px;
+  padding-inline:18px;
+}
+.cinema-seat-controls .cinema-listen {
+  bottom:max(6%,env(safe-area-inset-bottom));
+  font-weight:500;
+  padding-inline:22px;
+}
+.cinema-seat-controls .cinema-listen::before {content:'▶';font-size:.74em;margin-right:.84em}
+.cinema-seat-controls .cinema-title:hover,
+.cinema-seat-controls .cinema-listen:hover { color:#120e0b; background:#ffda92; }
+.cinema-listen:not([hidden]) ~ .cinema-status { display:none; }
 .cinema-transport {
   position: absolute;
   bottom: max(16px, env(safe-area-inset-bottom));

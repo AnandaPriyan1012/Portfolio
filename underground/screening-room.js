@@ -45,8 +45,8 @@
     let nearby = false, focused = false, visible = false;
     let manual = null, blocked = false, attempting = false, pageAway = false;
     let seat = null;
-    // Only the opening reveal (4.36–9.32s, original video packets) runs in
-    // the shop window. The full cut always has an independent time origin.
+    // The muted preview closes on the exact shot passing the car at
+    // 3.88–4.96s. The full cut always has an independent time origin.
     const preview = 'vantara-window.mp4';
     let presentation = 0, sampleEnabled = Boolean(paint);
     let lastLightSample = -1000;
@@ -104,8 +104,8 @@
       if (!control) return;
       control.hidden = Boolean(seat) || !focused || !nearby || document.hidden || pageAway || dialogOpen();
       const action = wantsFilm() ? 'Pause' : 'Play';
-      control.textContent = action + ' screen';
-      control.setAttribute('aria-label', action + ' Vantara on the screening-room wall');
+      control.textContent = action + ' preview';
+      control.setAttribute('aria-label', action + ' muted Vantara preview on the screening-room wall');
     }
     function releaseStream() {
       if (!video.hasAttribute('src')) return;
@@ -235,6 +235,7 @@
         seat = {playing:true, priming:true, previousBlock:blocked};
         blocked = false;
         video.loop = false;
+        video.defaultMuted = muted;
         video.muted = muted;
         sync();
       },
@@ -249,7 +250,7 @@
       releaseSeat() {
         if (!seat) return;
         releaseStream();
-        video.muted = true;
+        video.defaultMuted = video.muted = true;
         video.volume = 1;
         video.loop = true;
         blocked = seat.previousBlock;

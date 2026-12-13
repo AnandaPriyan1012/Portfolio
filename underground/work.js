@@ -17,9 +17,11 @@
   ]);
   const films = new Map([
     ['vantara', {name:'Vantara',kind:'Masquerade trailer',time:'2:46',poster:'vantara-masquerade-poster.jpg',file:'vantara-masquerade-1080p.mp4'}],
+    ['short-film', {name:'Short film',kind:'Narrative',time:'9:31',poster:'short-film.webp',file:'short-film.mp4'}],
+    ['annual-day-bts', {name:'Annual Day',kind:'Behind the scenes',time:'2:21',poster:'annual-day-bts.webp',file:'annual-day-bts.mp4'}],
+    ['cck-trailer', {name:'CCK trailer',kind:'Final cut',time:'2:29',poster:'cck-final.webp',file:'cck-final.mp4'}],
     ['ted-ed-2026', {name:'TED-Ed auditions',kind:'Audition film',time:'0:32',poster:'teded-auditions-poster.jpg',file:'teded-auditions-web.mp4'}],
     ['cirs-website-launch', {name:'CIRS website launch',kind:'Launch film',time:'0:38',poster:'cirs-website-launch-poster.jpg',file:'cirs-website-launch-web.mp4'}],
-    ['cck-trailer', {name:'CCK trailer',kind:'Trailer',time:'2:22',poster:'cck-trailer-still.jpg',drive:'https://drive.google.com/file/d/1FXMI8GoosQllewx87S8_lJDXRULukrYA'}],
     ['farewell-video', {name:'Farewell video',kind:'Farewell AA',time:'4:18',poster:'farewell-film-still.jpg',drive:'https://drive.google.com/file/d/1zxuYX1UAG8FwYlfYhWP-SAnP4jaRx5MN'}]
   ]);
   const specials = new Map([
@@ -28,7 +30,7 @@
     ['one-last-change', {name:'One last change',category:'Behind the build',page:'one-last-change/'}],
     ['seventeen', {name:'Seventeen',category:'Personal film · 0:20',page:'seventeen/'}],
     ['studio', {name:'Film archive',category:'Trailers, auditions & school films'}],
-    ['outside-in', {name:'Outside In',category:'Interactive photography study'}],
+    ['outside-in', {name:'Outside In',category:'Camera study',page:'outside-in/'}],
     ['hinge', {name:'Hinge Display',category:'Original typeface'}]
   ]);
   const aliases = new Map([['creative','studio'], ['masquerade-trailer','vantara']]);
@@ -142,14 +144,6 @@
     nav.append(link('← Film archive', '#studio'));
     content.append(nav);
   }
-  function outsideIn() {
-    const intro = element('p', 'This started with an orange camera and a question. What would it feel like to step through the lens? Open the study to frame a picture and take a postcard with you.', 'case-intro');
-    const actions = element('div', '', 'case-links');
-    actions.append(link('Enter Outside In ↗', 'outside-in/'));
-    const plate = link('', 'outside-in/', 'camera-plate');
-    plate.append(image('assets/camera.webp', 'Enter the lens of a translucent orange point-and-shoot camera.'));
-    content.append(intro, actions, plate);
-  }
   function clearMedia() {
     cancelEntrance();
     teardownCase?.();
@@ -224,7 +218,6 @@
     }
     else if (id === 'studio') renderArchive();
     else if (id === 'hinge') teardownCase = window.APTypeLabel?.mount(content);
-    else outsideIn();
     if (id === 'hinge' || id === 'accuflow') {
       const tee = id === 'hinge';
       const more = link('', tee ? '#drop-007' : '#stilltype', 'edition-related');
@@ -367,6 +360,10 @@
   window.addEventListener('popstate', sync);
   window.addEventListener('hashchange', sync);
   const url = new URL(location.href);
+  if (url.hash === '#stop-outside-in') {
+    url.hash = 'stop-stilltype';
+    history.replaceState(history.state, '', url);
+  }
   if (url.hash === '#ap-underground' || (!url.hash && url.searchParams.get('open') === 'ap-underground')) {
     url.searchParams.delete('open');
     url.hash = 'garage-cover';

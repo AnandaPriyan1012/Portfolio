@@ -7,6 +7,9 @@
   const stage = route.querySelector('.gallery-stage');
   const canvas = stage.querySelector('.road-world');
   const boards = [...stage.querySelectorAll('.gallery-board')];
+  // The captured roadway still has eight physical windows. The unnumbered
+  // gallery between the studio and the kitchen is scenery only.
+  const featured = boards.filter(board => !board.hasAttribute('data-passage'));
   const anchors = boards.map(board => document.getElementById('stop-' + board.dataset.case));
   // The second desk reuses the bay's camera stop. A separate link in
   // the caption provides a stable keyboard target regardless of projection.
@@ -20,11 +23,16 @@
   studio.after(dictation);
   const cinemaBoard = stage.querySelector('.board-va');
   const cinema = window.createScreeningRoom?.(cinemaBoard, document.getElementById('screen-control'));
-  const seatPlayer = cinema && window.createCinemaSeatPlayer?.(cinema, requestReturn);
+  const seatPlayer = cinema && window.createCinemaSeatPlayer?.(cinema, requestReturn, skipSeatMove);
   const seatLayer = document.createElement('div');
   seatLayer.className = 'cinema-flight';
   stage.append(seatLayer);
   let seatFilm;
+  function skipSeatMove() {
+    if (!seat) return;
+    seat.skip = true;
+    schedule();
+  }
   function prepareProjector() {
     if (!seatFilm && seatPlayer) seatFilm = window.createCinemaSeatFilm?.(seatLayer, seatPlayer.video);
     return seatFilm;
@@ -68,7 +76,8 @@
   const companion = document.getElementById('road-companion');
   const pairedWork = new Map([
     ['hinge', ['drop-007', 'Shop Drop 007']],
-    ['accuflow', ['stilltype', 'Stilltype']],
+    ['vantara', ['vantara', 'Watch with sound']],
+    ['accuflow', ['accuflow', 'AcuFlow']],
     ['studio', ['seventeen', 'Watch Seventeen · 0:20']]
   ]);
   const folio = document.getElementById('road-folio');
@@ -219,20 +228,23 @@
   function enterSeat(opener, linked = false) {
     if (seat || !seatPlayer || !road || staticView || !prepareProjector()) return false;
     playback.rest();
-    seat = {p:progress(), u:0, goal:1, time:0, opener, waiting:false, backing:false};
+    seat = {p:progress(), u:0, goal:1, time:0, opener, waiting:false, backing:false,
+      // A deliberate visit can play the glide even with OS auto-motion
+      // disabled. Keep the explicit site switch and data saver in control.
+      still:limitDrive() || (linked && reduced.matches) || lowData.matches || navigator.connection?.saveData};
     const entry = seat;
     if (!linked) history.pushState({apSeat:true}, '', seatHash);
     stage.dataset.cinemaSeat = 'entering';
     // Move the projector on the user gesture, before starting the unmuted film.
     if (medium !== 'native') seatFilm.admit();
-    seatPlayer.enter(linked);
+    seatPlayer.enter(linked, opener === companion);
     if (medium !== 'native') prepareSeatFilm(entry);
     schedule();
     return true;
   }
   function prepareSeatFilm(entry) {
     entry.waiting = true;
-    seatFilm.prepare(quietRoute || reduced.matches || lowData.matches || navigator.connection?.saveData).then(ready => {
+    seatFilm.prepare(Boolean(entry.still)).then(ready => {
       if (seat !== entry) return;
       entry.waiting = false;
       entry.time = 0;
@@ -249,6 +261,7 @@
   function startReturn() {
     if (!seat || !seat.goal) return;
     seat.goal = 0;
+    seat.skip = false;
     seat.time = 0;
     seat.waiting = false;
     stage.dataset.cinemaSeat = 'leaving';
@@ -279,7 +292,7 @@
     const duration = seat.goal ? 2690 : 2240;
     const elapsed = seat.time ? Math.max(0, now-seat.time) : 0;
     seat.time = now;
-    seat.u = quietRoute || reduced.matches || lowData.matches || navigator.connection?.saveData ? seat.goal :
+    seat.u = seat.still || seat.skip ? seat.goal :
       clamp(seat.u + elapsed/duration*(seat.goal ? 1 : -1));
     if (medium === 'native') {
       road.position(seat.p,seat.u);
@@ -355,6 +368,7 @@
     window.APDriveRoad?.leave();
     playback.release();
     boards.forEach(board => {
+      if (board.hasAttribute('data-passage')) return;
       loadArt(board);
       board.removeAttribute('style');
       board.removeAttribute('aria-hidden');
@@ -379,7 +393,9 @@
       stops = boards.map((_, index) => road.stopProgress(index));
       const offset = route.offsetTop;
       anchors.forEach((anchor, index) => {
+        if (!anchor) return;
         anchor.style.top = (layout.start + window.APTrackingShot.timeAt(stops[index]) * layout.span - offset) + 'px';
+        if (boards[index] === studio) document.getElementById('stop-stilltype').style.top = anchor.style.top;
       });
     }
   }
@@ -387,8 +403,9 @@
     if (current === index) return;
     current = index;
     const board = boards[index];
-    folio.textContent = String(index + 1).padStart(2, '0') + ' / 08';
-    category.textContent = board.dataset.kind;
+    if (!board || board.hasAttribute('data-passage')) return;
+    folio.textContent = String(featured.indexOf(board) + 1).padStart(2, '0') + ' / ' + String(featured.length).padStart(2,'0');
+    category.textContent = board === studio ? 'Offline dictation for Windows' : board.dataset.kind;
     const pair = pairedWork.get(board.dataset.case);
     companion.hidden = !pair;
     companion.closest('.road-caption-inner').toggleAttribute('data-studio', board === studio);
@@ -399,9 +416,11 @@
       arrow.textContent = '↗';
       companion.replaceChildren(pair[1] + ' ', arrow);
     }
-    open.href = board.getAttribute('href');
-    open.firstElementChild.textContent = board.dataset.name;
-    open.setAttribute('aria-label', 'Open ' + board.dataset.name);
+    const title = board === studio ? 'Stilltype' : board.dataset.name;
+    for (const link of [open,companion]) link.toggleAttribute('data-film-play', board === cinemaBoard);
+    open.href = board === studio ? '#stilltype' : board.getAttribute('href');
+    open.firstElementChild.textContent = title;
+    open.setAttribute('aria-label', board === cinemaBoard ? 'Watch Vantara with sound' : 'Open ' + title);
   }
   function paint(now = performance.now()) {
     frame = 0;
@@ -441,7 +460,10 @@
       window.APDriveRoad?.leave();
       playback.sizeForCapture(viewportSize().width,viewport);
     } else playback.release();
-    const index = stops.reduce((best, stop, i) => Math.abs(stop - p) < Math.abs(stops[best] - p) ? i : best, 0);
+    const index = stops.reduce((best, stop, i) => {
+      if (isStill && boards[i].hasAttribute('data-passage')) return best;
+      return Math.abs(stop - p) < Math.abs(stops[best] - p) ? i : best;
+    }, 0);
     let native = false;
     if (medium === 'native') {
       road.position(p);
@@ -481,7 +503,7 @@
         warming = 0;
         if (!seat && !document.hidden && scrollY === warmPosition && current === 1) {
           warmed = true;
-          prepareProjector()?.prepare();
+          prepareProjector()?.prepare(false);
         }
       }, 1680);
     }
@@ -495,13 +517,14 @@
     }
     projectedFrame = key;
     setCaption(index);
-    caption.hidden = arrived || (!isStill && p > stops[stops.length-1] + .045);
+    caption.hidden = arrived || boards[index].hasAttribute('data-passage') || (!isStill && p > stops[stops.length-1] + .045);
     arrival.hidden = !arrived;
     meter.style.transform = 'scaleX(' + p + ')';
     if (arrived) paintFlight(now,quietFlight);
   }
   function paintBoards(index, fullyVisible, isStill, arrived, native) {
     for (const [i, board] of boards.entries()) {
+      if (board.hasAttribute('data-passage')) continue;
       const projector = board === cinemaBoard;
       const s = road.station(i,true,!projector);
       const visible = s.visible && s.opacity > .01 && (!isStill || i === index) && !arrived;
@@ -606,6 +629,8 @@
       if (flight) { flight.u = skipArrival ? 1 : 0; flight.last = 0; }
       if (staticView) arrival.scrollIntoView();
       else { scrollToProgress(1); paintNow(); }
+    } else if (hash === '#stop-stilltype' || hash === '#stop-outside-in') {
+      jumpTo(boards.indexOf(studio));
     } else if (hash.startsWith('#stop-')) {
       const i = boards.findIndex(board => '#stop-' + board.dataset.case === hash);
       if (i >= 0) jumpTo(i);

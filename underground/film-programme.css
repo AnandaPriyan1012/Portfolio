@@ -176,3 +176,18 @@
 }
 .film-credit { margin: 9px 0 0; font: 400 14px/1.4 Absans, Arial, sans-serif; }
 .film-credit a { text-decoration: underline; text-underline-offset: 3px; }
+
+.film-screen .film-skip-black {
+  position:absolute;
+  inset:50% auto auto 50%;
+  transform:translate(-50%,-50%);
+  width:max-content;
+  max-width:94%;
+  min-height:44px;
+  background:#f3f1e9;
+  border:0;
+  color:#20221e;
+  font: 500 14px/1.2 Absans, Arial, sans-serif;
+  padding:.5em 1em;
+  cursor:pointer;
+}
