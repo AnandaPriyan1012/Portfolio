@@ -427,13 +427,20 @@
   function paint(now = performance.now()) {
     frame = 0;
     if (seat) { paintSeat(now); return; }
-    if (staticView || (coveredByPanel && !flight)) return;
+    const inGallery = location.hash === '#vallalar-gallery';
+    // A direct visit can open the overlay before the parked window decodes.
+    // Permit its one pending paint, then leave the drive completely idle.
+    const waitingForWindow = inGallery && stage.hasAttribute('data-loading') &&
+      document.querySelector('#vallalar-walk[open][data-phase="loading"]');
+    if (staticView || (coveredByPanel && !flight && !waitingForWindow)) return;
     const layout = bounds();
     const {start, span, viewport} = layout;
     const camera = window.APDriveRoad?.cameraPosition(now,schedule) ?? scrollY;
     const fade = stageOpacity(layout,camera);
     const p = window.APTrackingShot.positionAt((camera - start) / span);
-    const isStill = limitDrive();
+    // A cold gallery link needs only the parked frame under the window
+    // film. Let the bridge finish before reserving bandwidth for driving.
+    const isStill = limitDrive() || Boolean(inGallery && (!medium || waitingForWindow));
     const quietFlight = isStill && (quietRoute || location.hash !== '#finale');
     const arrived = p >= arrivalProgress;
     visibleRoutePosition = fade >= .96 ? p : undefined;
@@ -491,7 +498,7 @@
     presentStage(fade);
     // Stage the film while four stops remain, including on a live road.
     const warmFlight = native && liveAscent ? p > .85 && !window.APDriveRoad.hasCoastBudget() : p >= stops[stops.length - 4];
-    if (warmFlight && !arrived) prepareFlight(quietFlight);
+    if (warmFlight && !arrived && !inGallery) prepareFlight(quietFlight);
     // Decode the seat flight only if the visitor stops at Vantara. Tapping
     // the wall still starts preparation immediately via enterSeat().
     const warmSeat = !native && index===1 && fade>=.96 && !warmed && !isStill;

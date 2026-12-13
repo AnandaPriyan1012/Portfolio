@@ -20,7 +20,11 @@
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>clamp(x)**2*(3-2*clamp(x));
   const profile=()=>innerWidth/innerHeight<.87?'tall':'wide';
-  const quiet=()=>limitDrive()||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData;
+  // Match the theatre. Automatic entries respect reduced motion. Choosing to
+  // enter plays the glide unless AP's motion switch or data saver is on.
+  const quiet=linked=>limitDrive()||navigator.connection?.saveData||
+    matchMedia('(prefers-reduced-data: reduce)').matches||
+    (linked&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const q=s=>dialog.querySelector(s);
   const roadLink=document.getElementById('route-open');
   let visit,warm,primeTimer;
@@ -38,7 +42,7 @@
     el.pause();el.remove();el.removeAttribute('src');el.load();
   }
   function prime(){
-    if(visit||document.hidden||quiet()||navigator.connection?.effectiveType?.includes('2g'))return;
+    if(visit||document.hidden||quiet(false)||navigator.connection?.effectiveType?.includes('2g'))return;
     const view=profile();
     if(warm?.dataset.view!==view){release(warm);warm=film('enter',view)}
   }
@@ -62,7 +66,7 @@
       history.pushState({walk:true,lang},'',hash);
     }
     window.APRoad.overlayChanged(false);
-    const ta=lang==='ta', reduced=quiet();
+    const ta=lang==='ta', reduced=quiet(linked);
     const ac=new AbortController(),signal=ac.signal;
     const turn=window.APRoad.parkVallalar(fromWindow&&!reduced,signal);
     const v=visit={ac};
@@ -97,9 +101,9 @@
     document.title='Vallalar gallery — Ananda Priyan';
     const images=sources.map(()=>new Image()),files=sources.map(file=>'vallalar/'+file+'.webp');
     const urls=[];
-    const bitstreams=Promise.all(files.map(async file=>{
+    const fetchPictures=()=>Promise.all(files.map(async file=>{
       try{
-        const r=await fetch(file,{signal});
+        const r=await fetch(file,{signal,priority:'low'});
         if(r.ok)return await r.blob();
       }catch{}
       return null;
@@ -167,28 +171,46 @@
     }
     // Playback is driven by the decoder. A missing or blocked clip must
     // never strand someone behind the windscreen or inside the gallery.
+    function prepareExit(){
+      if(reduced||failed||!active()||phase==='leaving')return;
+      const next=profile();
+      if(outbound?.dataset.view!==next){release(outbound);outbound=film('exit',next)}
+    }
     function play(el,backwards,start,first,end){
       const own=++cycle;
       const current=()=>active()&&own===cycle;
       let shown=false;
       const done=ok=>{
         if(!current())return;
-        cycle++;clearTimeout(guard);el.pause();end(ok);
+        cycle++;clearTimeout(guard);clearTimeout(loadingTimer);el.pause();end(ok);
       };
       const timeout=ms=>{clearTimeout(guard);guard=setTimeout(()=>done(false),ms)};
       const reveal=()=>{
         if(!current()||shown||el.seeking||el.readyState<2)return;
-        shown=true;el.style.opacity='1';first();
-        timeout(backwards?3600:5500);
+        shown=true;el.style.opacity='1';status.hidden=true;first();
+        timeout(backwards?3800:5600);
       };
       on(el,'playing',reveal);
-      on(el,'timeupdate',()=>{if(!el.paused)reveal()});
+      // A cold mobile request can outlast the film itself. Count stalls
+      // from the latest advancing frame and queue the exit during entry.
+      let lastTime=-1;
+      on(el,'timeupdate',()=>{
+        if(!current()||el.paused)return;
+        reveal();
+        if(shown&&el.currentTime>lastTime){
+          lastTime=el.currentTime;timeout(backwards?3800:5600);
+          if(!backwards&&!outbound&&lastTime>1.05)prepareExit();
+        }
+      });
       on(el,'ended',()=>done(true));
       on(el,'error',()=>done(false));
       if(el.error){done(false);return}
       room.before(el);
       if(start>0)el.currentTime=start;
-      timeout(backwards?1200:3800);
+      timeout(backwards?5600:9600);
+      if(backwards)loadingTimer=setTimeout(()=>{
+        if(current()&&!shown){status.textContent='Returning to M4…';status.hidden=false}
+      },700);
       // Give a preloaded first frame one paint after the road has paused.
       const run=()=>{if(current())el.play().catch(()=>done(false))};
       if(el.readyState>=2&&start===0){
@@ -206,7 +228,7 @@
       if(inbound){
         fadeTimer=setTimeout(()=>{release(inbound);inbound=null},220);
       }
-      if(!reduced&&hall)outbound=film('exit',profile());
+      if(hall)prepareExit();
     }
     function settle(ok){
       if(!active()||phase==='leaving'||ended)return;
@@ -359,7 +381,7 @@
     // browser advertises OffscreenCanvas but lacks a worker WebGL2 context.
     const dimensions=()=>({width:canvas.clientWidth,height:canvas.clientHeight,dpr:devicePixelRatio});
     const moveCursor=cursor=>{if(active())canvas.style.cursor=cursor};
-    async function threaded(blobs){
+    async function threaded(bitstreams){
       const worker=new Worker('vallalar/hall.js',{type:'module',name:'Vallalar'});
       let closed=false;
       const dispose=()=>{if(!closed){closed=true;worker.terminate()}};
@@ -371,7 +393,7 @@
       }
       bridge.resize=()=>send('resize',dimensions());
       return new Promise((resolve,reject)=>{
-        const expire=setTimeout(lost,5400);
+        let expire=setTimeout(lost,10500);
         const stop=()=>{clearTimeout(expire);dispose()};
         function lost(){
           if(closed)return;
@@ -388,11 +410,16 @@
           else if(data.type==='cursor')moveCursor(data.cursor);
           else if(data.type==='lost')lost();
         };
-        try{
-          const offscreen=canvas.transferControlToOffscreen();
-          const payload=items.map(({image,...it},i)=>({...it,source:prints[i][0]}));
-          worker.postMessage({op:'init',canvas:offscreen,items:payload,blobs,reduced,dimensions:dimensions()},[offscreen]);
-        }catch{lost()}
+        bitstreams.then(blobs=>{
+          if(closed)return;
+          if(!blobs.every(Boolean)){lost();return}
+          clearTimeout(expire);expire=setTimeout(lost,5400);
+          try{
+            const offscreen=canvas.transferControlToOffscreen();
+            const payload=items.map(({image,...it},i)=>({...it,source:prints[i][0]}));
+            worker.postMessage({op:'init',canvas:offscreen,items:payload,blobs,reduced,dimensions:dimensions()},[offscreen]);
+          }catch{lost()}
+        },lost);
       });
     }
     let guided=false;
@@ -427,19 +454,24 @@
       on(canvas,'webglcontextlost',fallback);
     }
     async function startRoom(){
-      const blobs=await bitstreams;
+      // Put the camera request first. Then start the renderer alongside
+      // the images, so a slow print never blocks the worker download.
       if(turn)await turn;
+      if(!reduced)await new Promise(resolve=>setTimeout(resolve,140));
       if(!active()||phase==='leaving'||failed)return;
-      blobs.forEach((blob,i)=>{if(blob)urls[i]=URL.createObjectURL(blob)});
+      const bitstreams=Promise.resolve().then(fetchPictures);
       let engine;
-      if(blobs.every(Boolean)&&window.Worker&&window.OffscreenCanvas&&window.createImageBitmap&&canvas.transferControlToOffscreen){
-        try{engine=await threaded(blobs)}
+      if(window.Worker&&window.OffscreenCanvas&&window.createImageBitmap&&canvas.transferControlToOffscreen){
+        try{engine=await threaded(bitstreams)}
         catch{
           if(!active()||phase==='leaving'||failed)return;
           const replacement=canvas.cloneNode(false);
           canvas.replaceWith(replacement);canvas=replacement;
         }
       }
+      const blobs=await bitstreams;
+      if(!active()||phase==='leaving'||failed){engine?.dispose();return}
+      blobs.forEach((blob,i)=>{if(blob)urls[i]=URL.createObjectURL(blob)});
       if(!engine){
         const [mod]=await Promise.all([import('./vallalar/hall.js'),...images.map((img,i)=>{
           img.src=source(i);return img.decode();
