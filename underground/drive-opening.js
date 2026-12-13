@@ -25,7 +25,7 @@
   const directWork = !opensDrive;
   // During hash restoration some engines send a scroll event at y=0 before
   // positioning the road. Avoid a full garage download in that brief window.
-  let landingOnRoad=directWork && /^#(?:stop-|about$|contact$|finale$|arrival$|project-index$|cinema(?:-seat)?$)/.test(location.hash);
+  let landingOnRoad=directWork && /^#(?:stop-|about$|contact$|finale$|arrival$|project-index$|vallalar-gallery$|cinema(?:-seat)?$)/.test(location.hash);
   const navigation = performance.getEntriesByType('navigation')[0]?.type;
   const resumeReading = navigation === 'back_forward';
   let plateReady = false, plateVersion = 0;
@@ -843,14 +843,14 @@
   // Modal projects can cover either the parked car or the street. Give
   // their soundtrack the room and resume the drive on return.
   function coverCamera() {
-    const obscured = document.hidden || !!document.querySelector('#detail[open],#route-directory[open]');
+    const obscured = document.hidden || !!document.querySelector('#detail[open],#route-directory[open],#vallalar-walk[open]');
     if (obscured) departureFrames?.rest();
     window.APRoad?.overlayChanged(obscured);
     scheduleDrive();
   }
   document.addEventListener('visibilitychange', coverCamera);
   const projects = new MutationObserver(coverCamera);
-  for (const sheet of document.querySelectorAll('#detail, #route-directory')) {
+  for (const sheet of document.querySelectorAll('#detail, #route-directory, #vallalar-walk')) {
     projects.observe(sheet, {attributes:true, attributeFilter:['open']});
   }
   syncTravel();

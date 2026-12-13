@@ -293,16 +293,21 @@
     const target = document.getElementById(location.hash.slice(1)) || listing;
     restoreReading(listing, history.state?.apListing, target);
   }
+  function dismiss() {
+    pendingReturn = false;
+    clearMedia();
+    detail.close();
+    activeId = '';
+    delete detail.dataset.project;
+    document.title = defaultTitle;
+  }
+  // Entering the walk parks at Vallalar, without restoring the previous listing.
+  document.addEventListener('ap-gallery-enter',()=>{if(detail.open)dismiss()});
   function sync() {
     const id = canonical(location.hash.slice(1));
     if (valid(id)) { show(id); return; }
     if (detail.open || pendingReturn) {
-      pendingReturn = false;
-      clearMedia();
-      detail.close();
-      activeId = '';
-      delete detail.dataset.project;
-      document.title = defaultTitle;
+      dismiss();
       restoreListing();
       // Some engines need a second layout pass for focus after closing a
       // dialog. A wheel event or a new anchor may already own the camera.
@@ -376,7 +381,7 @@
     history.replaceState(history.state,'',url);
     if (!valid(oldProject)) requestAnimationFrame(() => document.getElementById(oldProject)?.scrollIntoView());
   } else if ((!url.hash && url.searchParams.has('open')) ||
-      (url.hash && !['#cinema-seat', '#finale'].includes(url.hash) &&
+      (url.hash && !['#cinema-seat', '#finale', '#vallalar-gallery'].includes(url.hash) &&
         !valid(canonical(url.hash.slice(1))) && !document.getElementById(url.hash.slice(1)))) {
     url.searchParams.delete('open');
     url.hash = 'work';

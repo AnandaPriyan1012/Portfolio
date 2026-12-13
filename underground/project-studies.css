@@ -7,6 +7,8 @@
 .project-study[data-study=community] .study-link>span{font-family:Arial,sans-serif}
 .project-study[data-study=community] .study-intro{font-size:clamp(17px,1.3vw,21px);margin-bottom:0}
 .project-study[data-study=community] .study-links{margin:10px 0 20px;gap:5px 17px;color:var(--study-highlight)}
+.project-study[data-study=community] .study-link[aria-controls=vallalar-walk]{min-height:44px;padding:10px 14px;border:0;color:#fffaf0;background:var(--study-highlight)}
+.project-study[data-study=community] .study-link[aria-controls=vallalar-walk]:hover{background:#511a2b}
 .project-study[data-study=community] .study-inspector{padding-inline:clamp(10px,1.5vw,22px)}
 .project-study[data-study=community] .study-toolbar{min-height:0;padding-block:7px;margin-bottom:14px}
 .project-study[data-study=community] .study-view-footer{margin-top:14px;padding-block:11px 13px;align-items:center}

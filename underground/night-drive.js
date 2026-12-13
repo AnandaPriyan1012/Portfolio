@@ -78,6 +78,7 @@
     ['hinge', ['drop-007', 'Shop Drop 007']],
     ['vantara', ['vantara', 'Watch with sound']],
     ['accuflow', ['accuflow', 'AcuFlow']],
+    ['community', ['community', 'Project details']],
     ['studio', ['seventeen', 'Watch Seventeen · 0:20']]
   ]);
   const folio = document.getElementById('road-folio');
@@ -420,7 +421,8 @@
     for (const link of [open,companion]) link.toggleAttribute('data-film-play', board === cinemaBoard);
     open.href = board === studio ? '#stilltype' : board.getAttribute('href');
     open.firstElementChild.textContent = title;
-    open.setAttribute('aria-label', board === cinemaBoard ? 'Watch Vantara with sound' : 'Open ' + title);
+    open.setAttribute('aria-label', board === cinemaBoard ? 'Watch Vantara with sound' :
+      board.dataset.case==='community' ? 'Enter the Vallalar 3D gallery' : 'Open ' + title);
   }
   function paint(now = performance.now()) {
     frame = 0;
@@ -660,7 +662,41 @@
     followFragment();
     if (link.hash === '#about') email.focus({preventScroll:true});
   });
+  // A visitor may select the title while the camera is still looking
+  // straight down the street. Use the very same road frames up to the
+  // glass. Start at what was displayed, not at an outstanding wheel target.
+  function parkVallalar(pan=false,signal){
+    const index=boards.findIndex(b=>b.dataset.case==='community');
+    if(!pan||staticView||!road||current!==index||visibleRoutePosition===undefined){
+      jumpTo(index);return;
+    }
+    const native=medium==='native',target=stops[index];
+    const from=native?visibleRoutePosition:playback.progress();
+    const {timeAt,positionAt,last}=window.APTrackingShot;
+    const start=timeAt(from),end=timeAt(target);
+    const gap=Math.abs(end-start)*last;
+    if(!Number.isFinite(gap)||gap<.75||gap>42){scrollToProgress(target);return}
+    const duration=Math.min(720,110+gap*18);
+    window.APDriveRoad?.resetCamera();
+    return new Promise(resolve=>{
+      const first=performance.now();
+      function advance(now){
+        if(signal.aborted||location.hash!=='#vallalar-gallery'){resolve();return}
+        const u=document.hidden?1:clamp((now-first)/duration);
+        const p=positionAt(start+(end-start)*u*u*(3-2*u));
+        if(native){
+          road.position(p);
+          window.APDriveRoad.show(road.pose(),places);
+        }else playback.display(p,index,target,false);
+        if(u<1){requestAnimationFrame(advance);return}
+        scrollToProgress(target);
+        playback.rest();resolve();
+      }
+      requestAnimationFrame(advance);
+    });
+  }
   window.APRoad = {
+    parkVallalar,
     flightProgress:()=>flight?.u,
     overlayChanged(covered) {
       coveredByPanel = covered;

@@ -1,0 +1,102 @@
+/* The gallery takes over the same lens as the road. Nothing behind the
+   camera receives gestures while the visitor is on foot. */
+html:has(#vallalar-walk[open]){overflow:hidden;scrollbar-gutter:auto;overscroll-behavior:none}
+body:has(#vallalar-walk[open]) :is(.road-header,.road-caption,.road-meter){visibility:hidden}
+#vallalar-walk{
+  position:fixed;inset:0 auto auto 0;width:100vw;height:100%;max-width:none;max-height:none;
+  margin:0;border:0;padding:0;background:transparent;overflow:hidden;overscroll-behavior:none;
+  --ink:#531c2a;--paper:#fff9ed;--gap:clamp(16px,3.4vw,60px);
+  --top:max(clamp(18px,3.6vh,48px),env(safe-area-inset-top));
+  --foot:max(clamp(22px,4vh,54px),env(safe-area-inset-bottom));
+  color:var(--ink);font:clamp(15px,1.1vw,19px)/1.25 Absans,Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+#vallalar-walk::backdrop{background:transparent}
+#vallalar-walk [hidden]{display:none!important}
+#vallalar-walk :is(.walk-take,.walk-room,canvas,.walk-photo){
+  position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;
+}
+#vallalar-walk .walk-take{object-fit:cover;pointer-events:none;opacity:0;will-change:opacity}
+#vallalar-walk[data-phase=leaving] .walk-room{will-change:clip-path,opacity}
+#vallalar-walk[data-phase=leaving] canvas{will-change:transform}
+#vallalar-walk .walk-room{background:#fff6e7;opacity:0;pointer-events:none;touch-action:auto}
+#vallalar-walk canvas{outline:none;cursor:grab;user-select:none}
+#vallalar-walk canvas:focus-visible{outline:2px solid #77382e;outline-offset:-4px}
+#vallalar-walk[data-phase=inside] .walk-room{pointer-events:auto;transition:opacity .14s linear}
+#vallalar-walk header,#vallalar-walk nav{
+  position:absolute;left:max(var(--gap),env(safe-area-inset-left));right:max(var(--gap),env(safe-area-inset-right));
+  top:var(--top);display:flex;align-items:center;justify-content:space-between;
+  pointer-events:none;gap:8px;user-select:none
+}
+#vallalar-walk header{isolation:isolate}
+#vallalar-walk[data-phase=inside] header:before{
+  content:"";position:absolute;inset:calc(-1 * var(--top)) calc(-1 * var(--gap)) -34px;
+  background:linear-gradient(#fff7eae6,transparent);z-index:-1;
+}
+#vallalar-walk .walk-title{
+  position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;
+  font:normal clamp(25px,2.3vw,41px)/1 Georgia,serif;letter-spacing:-.045em;opacity:0;
+}
+#vallalar-walk .walk-title i{font-weight:400;color:#86543b}
+#vallalar-walk[data-phase=inside] .walk-title{opacity:1;transition:opacity .22s ease}
+#vallalar-walk nav{top:auto;bottom:var(--foot)}
+#vallalar-walk :is(button,[id="walk-help"],.walk-note){
+  font:inherit;letter-spacing:-.01em;border:1px solid #64273938;border-radius:80px;
+  min-height:46px;padding:12px 19px;background:#fff9eef0;color:var(--ink);
+  text-transform:none;box-shadow:0 3px 16px #773a1909
+}
+#vallalar-walk button{cursor:pointer;pointer-events:auto;touch-action:manipulation}
+#vallalar-walk button:focus-visible{outline:3px solid #a35429;outline-offset:3px}
+#vallalar-walk [data-back]{background:var(--ink);color:var(--paper)}
+#vallalar-walk [data-back] span{font-family:Arial,sans-serif;margin-right:5px}
+#vallalar-walk nav>button{font:24px Arial;padding:0;width:50px;height:50px;flex-shrink:0}
+#vallalar-walk .walk-guides{display:flex;align-items:center;justify-content:center;gap:7px;text-align:center}
+#vallalar-walk #walk-help{display:inline-flex;align-items:center;gap:.6em;min-height:40px;padding:10px 18px}
+#vallalar-walk #walk-help i{font-style:normal;opacity:.7}
+#vallalar-walk .walk-note{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap}
+#vallalar-walk .walk-grid{
+  height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  padding:calc(78px + var(--top)) max(6vw,var(--gap)) calc(50px + var(--foot));
+  display:grid;align-content:start;grid-auto-rows:max-content;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(23px,3.8vw,68px);max-width:1230px;margin:0 auto
+}
+#vallalar-walk[data-photos] header:before{background:linear-gradient(#fff6e7 54%,#fff6e7cc 77%,transparent)}
+#vallalar-walk .walk-grid button{display:block;min-width:0;height:auto;width:100%;font:clamp(16px,1.7vw,25px)/1.3 Georgia,serif;padding:0;border:none;background:none;border-radius:0;box-shadow:none}
+#vallalar-walk .walk-grid span{
+  display:block;margin-bottom:10px;position:relative;overflow:hidden;aspect-ratio:567/763;
+  border:6px solid var(--paper);outline:2px solid #b28553;background:#f2dec8;box-shadow:0 6px 18px #4e2a101f;
+}
+#vallalar-walk .walk-grid img{position:absolute;display:block;max-width:none;object-fit:cover}
+#vallalar-walk .walk-photo{
+  border:none;border-radius:0;background:#1c0f13fa;color:var(--paper);touch-action:pinch-zoom;
+  padding:calc(var(--top) + 38px) var(--gap) var(--foot);cursor:zoom-out;
+}
+#vallalar-walk .walk-photo img{height:calc(100% - 44px);width:100%;object-fit:contain;display:block;margin-bottom:15px}
+#vallalar-walk .walk-photo b{
+  position:absolute;right:var(--gap);top:calc(var(--top) - 8px);width:44px;height:44px;
+  border:1px solid #fff8;border-radius:100%;font:26px/42px Arial;
+}
+@media(hover:hover){
+  #vallalar-walk :is(header,nav) button:hover{color:var(--paper);background:#733346}
+  #vallalar-walk .walk-grid button:hover span{outline-color:var(--ink)}
+}
+@media(max-width:760px){
+  #vallalar-walk{font-size:14px}
+  #vallalar-walk .walk-title{font-size:23px}
+  #vallalar-walk .walk-title i{display:none}
+  #vallalar-walk :is(button,[id="walk-help"]){min-height:44px;padding:10px 14px}
+  #vallalar-walk nav>button{width:44px;height:44px;font-size:22px}
+  #vallalar-walk nav button[data-step],#vallalar-walk nav button[data-photo]{padding:9px 13px}
+  #vallalar-walk nav button[data-step]{flex-shrink:0}
+  #vallalar-walk .walk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:535px){
+  #vallalar-walk .walk-title{left:53%}
+  #vallalar-walk #walk-help{display:block;min-height:0;line-height:1.35;padding:10px 14px}
+  #vallalar-walk #walk-help i{margin:0 1px}
+  #vallalar-walk .walk-guides{flex-wrap:wrap}
+  #vallalar-walk nav button[data-step],#vallalar-walk nav button[data-photo]{font-size:13px;padding:9px}
+}
+@media(max-width:360px){#vallalar-walk .walk-title{display:none}}
+@media(max-height:520px){#vallalar-walk{--top:max(10px,env(safe-area-inset-top));--foot:max(10px,env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){#vallalar-walk :is(.walk-room,.walk-title){transition:none!important}}

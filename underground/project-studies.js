@@ -149,15 +149,19 @@
       const languages=[['en','English','en'],['ta','தமிழ்','ta']];
       const [english,tamil]=workCase.links;
       let language='en',view='home';
-      const visit=action(...english),walk=action('Enter 3D gallery',english[1]+'#gallery-walk');
+      const visit=action(...english),walk=action('Enter 3D gallery','#vallalar-gallery');
       const nav=el('div','study-links');
-      nav.append(visit,walk);study.append(nav);
+      walk.dataset.lang=language;
+      walk.setAttribute('aria-haspopup','dialog');
+      walk.setAttribute('aria-controls','vallalar-walk');
+      walk.lastChild.textContent='→';
+      nav.append(walk,visit);study.append(nav);
       function selectView(){
         const [label,url]=language==='ta'?tamil:english;
         visit.firstChild.textContent=label;
         visit.lang=language;
         visit.href=url;
-        walk.href=url+'#gallery-walk';
+        walk.dataset.lang=language;
         visit.hreflang=walk.hreflang=language;
         pageKey=language+(view==='gallery'?'Gallery':'');
         show();
