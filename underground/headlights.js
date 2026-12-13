@@ -186,7 +186,13 @@ function createHeadlightScreen() {
 
   function layout(w,h,dpr) {
     width=w; height=h; ratio=dpr;
-    canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+    const nativeW=Math.round(w*dpr), nativeH=Math.round(h*dpr);
+    // Preserve the inline AP. Reallocating an identical full-size canvas here
+    // forces a GPU flush before the very first animation tick.
+    const painted=canvas.hasAttribute("data-painted") && canvas.width===nativeW && canvas.height===nativeH;
+    canvas.removeAttribute("data-painted");
+    if(canvas.width!==nativeW)canvas.width=nativeW;
+    if(canvas.height!==nativeH)canvas.height=nativeH;
     const lampWidth=Math.min(w*.485,h*1.48);
     const lampHeight=Math.min(h*.42,lampWidth*(w<h?.46:.39));
     const gap=w*.006;
@@ -259,12 +265,13 @@ function createHeadlightScreen() {
       end.lampY=h*.5+filmWidth*(end.y-top-lampHeight*.5)/lampHeight*.068;
     }
     rightPairs = pairs.filter(pair => pair.end.lid);
-    lastTravel=lastWink=lastGain=lastFocus=-1;
+    lastTravel=lastWink=lastFocus=painted?0:-1;
+    lastGain=painted?1:-1;
   }
 
   function draw(t,reducedMotion) {
     time=t; still=reducedMotion;
-    const w=canvas.clientWidth,h=canvas.clientHeight;
+    const w=width||canvas.clientWidth,h=height||canvas.clientHeight;
     if(!w||!h)return;
     const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(4000000/(w*h)));
     if(w!==width||h!==height||dpr!==ratio)layout(w,h,dpr);
@@ -333,7 +340,7 @@ function createHeadlightScreen() {
       }
     }
   }
-  window.addEventListener('resize',()=>{if(!canvas.hidden)draw(time,still)});
+  window.addEventListener('resize',()=>{width=height=0;if(!canvas.hidden)draw(time,still)});
   function exportGrid() {
     const step=logoRadius/.34;
     const logoCols=Math.round(Math.min(width*.67,height*.60,620)/step);

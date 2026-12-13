@@ -60,6 +60,10 @@ function createOpeningPlayback({film, onPhase, paintPass, plateReady, nativeRead
       let progress = Math.min(1, elapsed / headlightScreenDuration);
       if (nextPose < lampPoses.length && progress >= lampPoses[nextPose]) progress = lampPoses[nextPose++];
       lamps?.draw(progress, quiet);
+      // Stage decoders during the stationary, open-eye hold. Downloads run
+      // throughout the morph. Skipping the opening releases the same gate.
+      if (progress===lampPoses[0]) window.dispatchEvent(new Event('ap-camera-warm'));
+      if (progress===lampPoses[1]) window.dispatchEvent(new Event('ap-motion-warm'));
       if (progress === 1 || (!lamps && (quiet || plateReady()))) {
         if (quiet) { stop(); onPhase('stills'); return; }
         enter('ignition');

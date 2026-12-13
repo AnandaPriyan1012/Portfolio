@@ -16,7 +16,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const reducedData = matchMedia('(prefers-reduced-data: reduce)');
   const saveData = () => reducedData.matches || navigator.connection?.saveData === true;
-  const useStills = () => !fullDrive && (reduced.matches || saveData());
+  const useStills = limitDrive;
   // The standard link favours uninterrupted motion. A visitor can also
   // request the WebGL camera on an integrated GPU or a touch device.
   const requestLive = entryParams.get('render') === 'live';
@@ -239,7 +239,7 @@
         if (accelerated == null) { accelerated = false; warmDrive(); }
       }, 240);
       let adapter;
-      try { adapter = await navigator.gpu?.requestAdapter(); } catch {}
+      try { adapter = await window.apCameraAdapter?.(); } catch {}
       clearTimeout(timer);
       if (accelerated != null) return;
       const info = adapter?.info;
@@ -331,13 +331,20 @@
   // event. Ease only the lens. Native page position and direct links stay exact.
   let cameraY = scrollY, inputY = cameraY, wheelUntil = 0, cameraTime = 0, following = false;
   const strokes = [];
+  let exposure = 106;
   window.addEventListener('wheel', event => {
     if (!event.ctrlKey && phase === 'rear' && !useStills() && !document.querySelector('dialog[open]') &&
-        event.deltaY) wheelUntil = performance.now()+320;
+        event.deltaY) {
+      exposure = !event.deltaMode && Math.abs(event.deltaY)<45 ? 75 : 106;
+      wheelUntil = performance.now()+320;
+    }
   },{passive:true});
   window.addEventListener('touchmove',event=>{
     if(phase==='rear' && !useStills() && event.touches.length===1 &&
-       !document.querySelector('dialog[open]'))wheelUntil=performance.now()+640;
+       !document.querySelector('dialog[open]')) {
+      exposure = 72;
+      wheelUntil=performance.now()+640;
+    }
   },{passive:true});
   function resetCamera() {
     wheelUntil = cameraTime = 0;
@@ -367,23 +374,25 @@
         following = true;
         if (now !== cameraTime) {
           const elapsed=now-cameraTime;
-          const dt=elapsed>55||elapsed<0?16.67:elapsed;
+          const dt=elapsed>140||elapsed<=0?16.67:Math.min(50,elapsed);
           // A wheel notch spans 7–12 source frames. Distribute its distance
           // over a short, finite exposure with a continuous braking curve.
           // Consecutive impulses overlap, including reversals and touch inertia.
           if (inputY !== y) {
-            strokes.push({time:now-dt, distance:y-inputY});
+            strokes.push({time:now-dt, distance:y-inputY, span:exposure});
             inputY=y;
           }
           let aim=y;
           for (let i=strokes.length-1;i>=0;i--) {
-            const s=strokes[i], u=(now-s.time)/142;
+            const s=strokes[i], u=(now-s.time)/s.span;
             if (u>=1) { strokes.splice(0,i+1); break; }
             const residual=(1-u)*(1-u)*(1+1.38*u);
             aim-=s.distance*residual;
           }
-          const jump=Math.max(0,Math.abs(delta)/innerHeight-.19);
-          const cap=dt*innerHeight*(.00154+Math.min(.0048,jump*.00345));
+          // Follow continuous swipes closely. A fast wheel fling cannot
+          // leave the lens several rooms behind when the hand stops.
+          const jump=Math.max(0,Math.abs(delta)/innerHeight-.12);
+          const cap=dt*innerHeight*(.0018+Math.min(.0078,jump*.016));
           cameraY+=Math.max(-cap,Math.min(cap,aim-cameraY));
         }
         request();
@@ -567,7 +576,7 @@
     }
     if (sceneState === 'ready' && !exhaustFilm.active) {
       nativeFrame(u, 1);
-    } else if (departureFrames?.ready() && departureFrames.seek(Math.round(driveProgress*180)) != null) {
+    } else if (departureFrames?.ready() && departureFrames.seek(Math.round(driveProgress*180),driveProgress*180) != null) {
       lineUpShutter(departureFrames.canvas);
       departureFrames.canvas.hidden = false;
       film.style.opacity = passFilm.style.opacity = '0';
@@ -664,6 +673,10 @@
   const heldKeys = new Set();
   function setPhase(next) {
     phase = section.dataset.phase = next;
+    if (next!=='eyes') {
+      window.dispatchEvent(new Event('ap-camera-warm'));
+      window.dispatchEvent(new Event('ap-motion-warm'));
+    }
     if (next !== 'rear' && departureFrames) departureFrames.canvas.hidden = true;
     if (next === 'rear' && sceneState === 'recorded') window.APRoad?.primeEntrance();
     const locked = automatic() && !useStills();
@@ -694,8 +707,8 @@
         // video decoders or asking the browser for the 3D graphics adapter.
         firstPaintPending = true;
         waitForSceneUntil = requestLive ? performance.now()+14500 : 0;
-        queueMicrotask(loadOrbit);
         requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (phase === "eyes") loadOrbit();
           firstPaintPending = false;
           if (phase === 'eyes' && sceneState === 'idle') chooseRenderer();
         }));
@@ -787,10 +800,11 @@
     if (wasQuiet === useStills()) return;
     if (useStills()) skipOpening();
     else if (phase === 'stills') {
-      if (window.scrollY <= 1 && canSeeGarage()) playback.play();
+      if (window.scrollY <= 1 && !document.querySelector('dialog[open]') && canSeeGarage()) playback.play();
       else setPhase('rear');
     }
   }
+  window.addEventListener('ap-motion-change', changePreference);
   reduced.addEventListener('change', changePreference);
   reducedData.addEventListener('change', changePreference);
   navigator.connection?.addEventListener?.('change', changePreference);
@@ -841,7 +855,7 @@
   }
   syncTravel();
   if (!window.ResizeObserver && (directWork || resumeReading)) fitDeparture();
-  if (!directWork && !resumeReading) playback.play(useStills());
+  if (!directWork && !resumeReading && !quietRoute) playback.play(useStills());
   else {
     skipOpening();
     if (landingOnRoad) requestAnimationFrame(()=>requestAnimationFrame(()=>{landingOnRoad=false;}));

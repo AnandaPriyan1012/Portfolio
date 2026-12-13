@@ -81,8 +81,8 @@
   let stageSize, routeBounds, visibleRoutePosition;
   let projectedFrame = '';
   let medium = '';
-  const flightDuration = 7000;
-  const contactDissolve = 835;
+  const flightDuration = 3500;
+  const contactDissolve = 565;
   let cliffFilm, filmSetup, filmRequest, filmStatus, flight, skipArrival = false;
   let seat = null, warming = 0, warmed = false, warmPosition;
   const seatHash = '#cinema-seat';
@@ -108,7 +108,7 @@
     filmStatus = 'pending';
     cliffFilm ??= window.createCliffFilm?.(flightLayer, flightDuration / 1000);
     if (!cliffFilm) { filmStatus = 'unavailable'; return; }
-    const request = cliffFilm.prepare(still,explicit || fullDrive || location.hash === '#finale',retry);
+    const request = cliffFilm.prepare(still,explicit || !still,retry);
     filmRequest = request;
     function settle(ready) {
       if (request !== filmRequest) return;
@@ -169,13 +169,11 @@
     }
     const held = coveredByPanel || document.hidden || directory.open;
     if (!held && flight.last && flight.u < 1) {
-      let next = clamp(flight.u + Math.max(0,now-flight.last)/flightDuration);
+      // One clock. Read the frame already playing, without a second
+      // video-frame callback queuing an animation frame one refresh late.
       const playhead = flight.filmed ? cliffFilm?.playhead() : undefined;
-      if (Number.isFinite(playhead)) {
-        // Let the next captured frame lead the dissolve, even when a phone has to buffer.
-        next = Math.min(next, Math.max(flight.u, playhead + 1000 / (60 * flightDuration)));
-      }
-      flight.u = next;
+      if (Number.isFinite(playhead)) flight.u = Math.max(flight.u,playhead);
+      else flight.u = clamp(flight.u + Math.max(0,now-flight.last)/flightDuration);
     }
     flight.last = held ? 0 : now;
     window.APDriveRoad?.flightAudio(flight.u);
@@ -202,10 +200,7 @@
     }
     if (flightLabel.textContent !== label) flightLabel.textContent = label;
     if (flightButton.hidden) flightButton.hidden = false;
-    if (flight.u < 1 && !held) {
-      if (flight.filmed) cliffFilm.nextFrame(schedule);
-      else schedule();
-    }
+    if (flight.u < 1 && !held) schedule();
   }
   flightButton.addEventListener('click', () => {
     if (!flight) return;
@@ -237,7 +232,7 @@
   }
   function prepareSeatFilm(entry) {
     entry.waiting = true;
-    seatFilm.prepare(reduced.matches || lowData.matches || navigator.connection?.saveData).then(ready => {
+    seatFilm.prepare(quietRoute || reduced.matches || lowData.matches || navigator.connection?.saveData).then(ready => {
       if (seat !== entry) return;
       entry.waiting = false;
       entry.time = 0;
@@ -284,7 +279,7 @@
     const duration = seat.goal ? 2690 : 2240;
     const elapsed = seat.time ? Math.max(0, now-seat.time) : 0;
     seat.time = now;
-    seat.u = reduced.matches || lowData.matches || navigator.connection?.saveData ? seat.goal :
+    seat.u = quietRoute || reduced.matches || lowData.matches || navigator.connection?.saveData ? seat.goal :
       clamp(seat.u + elapsed/duration*(seat.goal ? 1 : -1));
     if (medium === 'native') {
       road.position(seat.p,seat.u);
@@ -417,8 +412,8 @@
     const camera = window.APDriveRoad?.cameraPosition(now,schedule) ?? scrollY;
     const fade = stageOpacity(layout,camera);
     const p = window.APTrackingShot.positionAt((camera - start) / span);
-    const isStill = !fullDrive && (reduced.matches || lowData.matches || Boolean(navigator.connection?.saveData));
-    const quietFlight = isStill && location.hash !== '#finale';
+    const isStill = limitDrive();
+    const quietFlight = isStill && (quietRoute || location.hash !== '#finale');
     const arrived = p >= arrivalProgress;
     visibleRoutePosition = fade >= .96 ? p : undefined;
     if (flight && arrived && fade > 0 && !stage.hasAttribute('data-loading')) { paintFlight(now,quietFlight); return; }
@@ -562,6 +557,28 @@
   }
   const parkedIndex = document.getElementById('parked-index');
   let indexOpener = indexButton;
+  const limitMotion = document.getElementById('route-motion');
+  function syncMotionSwitch() {
+    limitMotion.setAttribute('aria-checked',String(limitDrive()));
+    limitMotion.lastElementChild.textContent = limitDrive() ? 'On' : 'Off';
+    limitMotion.disabled = !fullDrive && (lowData.matches || !!navigator.connection?.saveData);
+  }
+  syncMotionSwitch();
+  lowData.addEventListener('change',syncMotionSwitch);
+  navigator.connection?.addEventListener?.('change',syncMotionSwitch);
+  limitMotion.addEventListener('click',()=>{
+    const position = progress(), onRoad = position > 0;
+    quietRoute = !quietRoute;
+    try { sessionStorage.setItem('ap-quiet-route', quietRoute ? '1' : '0'); } catch {}
+    syncMotionSwitch();
+    window.dispatchEvent(new Event('ap-motion-change'));
+    // The two garage modes use different scroll heights. Re-anchor the
+    // current shop before the dialog returns focus to the road.
+    routeBounds=null;
+    if(onRoad) scrollToProgress(position);
+    if (quietRoute) playback.rest();
+    schedule();
+  });
   function openDirectory(event) {
     indexOpener = event?.currentTarget === parkedIndex ? parkedIndex : indexButton;
     if (!directory.open) directory.showModal();

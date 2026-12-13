@@ -299,14 +299,14 @@
           !video.hasAttribute('src') && !failed) startWindow(Math.round(p*lastFrame));
       if (frameWindow && !lowMotion) {
         const frame = Math.round(p*lastFrame);
-        const at = frameWindow.available(frame) ? frameWindow.seek(frame) : null;
+        const at = frameWindow.available(frame) ? frameWindow.seek(frame,p*lastFrame) : null;
         if (at != null) {
           // A freshly opened decoder starts at the garage. Its first seek
           // can still be pending when the new orientation's bytes arrive.
           if ((turnFrame || shown===null) && Math.abs(at-frame)>1)
             return sheetReady ? showTile(p) : null;
           if (arrived) frameWindow.rest();
-          shown = at/lastFrame;
+          shown = frameWindow.displayed/lastFrame;
           return layer('film',shown);
         }
         // A very fast flick can outrun the stream. Keep the same transfer
@@ -326,8 +326,9 @@
           frameWindow = null;
         }
       } else if (frameWindow) {
-        frameWindow.release();
-        frameWindow = null;
+        // Clear the staged profile too, so restoring motion opens a new
+        // window at the current shop instead of seeking an empty player.
+        discardVideo();
       }
       // A seekable local film already includes every stop. Allocate the
       // photographic fallback only for direct links, streaming and errors.

@@ -57,11 +57,17 @@ html:has(.cinema-seat-controls[open]) { overflow:hidden; overscroll-behavior:non
   padding:0 var(--edge); color:#f4f6f8; background:#040918; text-align:center;
 }
 .shoreline,.road-arrival::before { position:absolute; inset:0; z-index:-1; pointer-events:none; }
-.road-arrival::before { content:""; background:#020818; opacity:clamp(0,calc(1.8 * var(--contact-mix)),1); }
+/* Keep the car contributing to the blend until the shore has arrived.
+   An opaque midpoint made some players stop presenting the last frames. */
+.road-arrival::before { content:""; background:#020818; opacity:calc(var(--contact-mix) * (1.72 - .72 * var(--contact-mix))); }
 .shoreline {
   background:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAABICAYAAAA3Qp8tAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAIElEQVQY02NgYhVkYGJgYGBiYmBgYMbLIkIJSYpHknkA/bEBVNEFLZIAAAAASUVORK5CYII=) left bottom / 100% 14% no-repeat,var(--shore-image) var(--shore-focal) / cover no-repeat;
   opacity:clamp(0,calc(1.56 * var(--contact-mix) - .56),1);
 }
+/* Prepare the two fade layers while the clip is playing. Release them as
+   soon as the contact card settles, including when a viewer skips. */
+.road-arrival[data-shot="playing"]::before,
+.road-arrival[data-shot="playing"] .shoreline { will-change:opacity; }
 .arrival-card { position:absolute; top:30%; left:0; width:100%; transform:translateY(-50%); display:flex; align-items:center; flex-direction:column; }
 .road-arrival h2 {
   display:flex; align-items:center; justify-content:center; gap:.12em;
@@ -171,6 +177,15 @@ html:has(.cinema-seat-controls[open]) { overflow:hidden; overscroll-behavior:non
 .route-stops a:hover,.directory-close:hover,#route-index:hover,.road-caption a:hover,.arrival-actions a:hover { color:#ffdaa3; }
 .stop-number,.route-stops small,.directory-foot { color:#c5c3ba; }
 .route-stops small { font-size:12px; }
+.route-motion {
+  display:flex; align-items:center; justify-content:space-between; width:100%;
+  min-height:44px; padding:0; border:0; border-top:1px solid #444647;
+  background:none; color:#c5c3ba; font-size:13px;
+}
+.route-motion span+span { display:inline-flex; align-items:center; gap:8px; }
+.route-motion span+span::after { content:""; width:7px; height:7px; border:1px solid currentColor; border-radius:50%; }
+.route-motion[aria-checked="true"] span+span::after { background:currentColor; }
+.route-motion:hover { color:#ffdaa3; }
 .directory-foot { border-top:1px solid #444647; padding-top:5px; }
 .directory-foot a,.directory-foot button#print-issue { margin:0; padding:0; font-size:12px; }
 .static-projects { padding:var(--edge); }
@@ -186,7 +201,14 @@ html:has(.cinema-seat-controls[open]) { overflow:hidden; overscroll-behavior:non
   .road-enabled[data-first-look] .gallery-stage { content-visibility:hidden; }
   /* The film and the live 3D renderer both supply the walls. Keep the shaped
      link boxes. Only the cinema needs a live surface inside its box. */
-  .road-enabled .gallery-board:not(.board-va) .board-face { content-visibility:hidden; }
+  .road-enabled .gallery-board:not(.board-va) { aspect-ratio:1.74; contain:strict; }
+  .road-enabled .gallery-board:not(.board-va) .board-face { display:none; }
+  /* Keep the glass controls on stable layers. The opaque camera can move
+     underneath without rerasterising both gradients and all the lettering. */
+  .road-enabled :is(.road-caption,.road-header,.road-meter) { transform:translateZ(0); contain:layout paint style; }
+  .road-enabled .road-meter i { will-change:transform; }
+  .road-enabled .gallery-stage:not([data-cinema-seat]), .drive-intro[data-scroll] .drive-frame,
+  .road-enabled .gallery-board:not(.board-va) { touch-action:pan-y pinch-zoom; }
   .road-enabled .road-viewport { position:absolute; inset:0; }
   .road-buffer { display:none; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
   .road-viewport[data-layer="film"] .road-buffer { display:block; }

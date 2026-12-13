@@ -36,7 +36,7 @@
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const data = matchMedia('(prefers-reduced-data: reduce)');
     const connection = navigator.connection;
-    const mayAutoplay = () => (fullDrive || !motion.matches) && !data.matches && !connection?.saveData;
+    const mayAutoplay = () => !quietRoute && (fullDrive || !motion.matches) && !data.matches && !connection?.saveData;
     const dialogOpen = () => Boolean(document.querySelector('dialog[open]:not(.cinema-seat-controls)'));
     const sampler = document.createElement('canvas');
     sampler.width = 6;

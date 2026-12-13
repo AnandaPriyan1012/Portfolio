@@ -3,6 +3,7 @@
 (() => {
   'use strict';
   const fps = 60;
+  window.addEventListener('ap-camera-warm',()=>{window.apDecodersReady=true;},{once:true});
   const keySpacing = 10;
 
   // Only accept this site's fast-start, single-track, constant-rate AVC takes.
@@ -52,7 +53,8 @@
     if (!window.isSecureContext ||
         !window.VideoDecoder || !window.EncodedVideoChunk || !window.VideoFrame ||
         (navigator.deviceMemory && navigator.deviceMemory < 4)) return null;
-    const canvas = document.createElement('canvas');
+    const flat = document.createElement('canvas');
+    let canvas = flat, motion, lastPosition = -1, presented = -1;
     canvas.setAttribute('aria-hidden','true');
     canvas.className = count === 181 ? 'departure-buffer' : 'road-buffer';
     const hold = new Map();
@@ -63,7 +65,7 @@
     const transfer = new AbortController();
     let lower = 0, received = 0, waitingFor = 0, readWatch = 0;
     let last = -1, target = Math.max(0,Math.min(count-1,Math.round(startFrame))), active = false, dead = false;
-    let boundary = 3;
+    let boundary = 3, lastStep = 0, readyToDecode=false;
     let watch = 0, startWatch = 0, idle = 0, missed = 0;
 
     function suspend() {
@@ -74,6 +76,7 @@
       lanes.fill(null);
       for (const frame of hold.values()) frame.close();
       hold.clear();
+      motion?.rest();
     }
     function release() {
       if (dead) return;
@@ -82,6 +85,7 @@
       clearTimeout(readWatch);
       clearTimeout(startWatch);
       suspend();
+      motion?.close();
       canvas.remove();
       canvas.width = 1;
       index = context = null;
@@ -103,10 +107,44 @@
       failed(complete);
       schedule();
     }
-    function draw(k) {
-      const frame = hold.get(k);
-      context.drawImage(frame,0,0);
+    function changeSurface(next) {
+      if (next === canvas) return;
+      next.hidden = canvas.hidden;
+      next.style.cssText = canvas.style.cssText;
+      if (canvas.isConnected) canvas.replaceWith(next);
+      canvas = next;
+    }
+    function noMotion() {
+      if (!motion || dead) return;
+      const frame=hold.get(last);
+      if(frame)context.drawImage(frame,0,0);
+      changeSurface(flat);
+      motion.close();
+      motion = null;
+      presented = frame ? last : -1;
+      schedule();
+    }
+    function draw(k,position=k) {
+      const frame=hold.get(k);
+      if(!frame)return;
+      // A neighbour might still be decoding. Always show the closest real
+      // exposure immediately and refine it only when the pair is ready.
+      const lo=Math.floor(position), hi=lo+1;
+      // A fast flick travels several complete exposures per refresh. Spend
+      // one texture import on the exact camera frame in that case.
+      const pair=motion && Math.abs(position-presented)<1.85 && position!==lo && hold.has(lo) && hold.has(hi);
+      const at=pair?position:k;
+      if (presented===at) return;
+      if (motion) {
+        try {
+          if(pair)motion.draw(hold.get(lo),hold.get(hi),lo,position-lo);
+          else motion.draw(frame,frame,0,0);
+          changeSurface(motion.canvas);
+        } catch { noMotion(); }
+      }
+      if(!motion)context.drawImage(frame,0,0);
       last = k;
+      presented = motion ? at : k;
     }
     function retain(frame,lane) {
       const k = Math.round(frame.timestamp*fps/1e6);
@@ -125,11 +163,27 @@
           context = canvas.getContext('2d',{alpha:false});
           if (!context) return fallback();
           draw(k);
+          // The first parked picture does not wait on graphics setup.
+          window.createCameraMotion?.(url,flat,count,transfer.signal,noMotion)
+            .then(renderer=>{
+              if(dead)renderer?.close();
+              else if(renderer){
+                motion=renderer;
+                // Compile the first render pass on the parked frame while
+                // the preceding shot still covers it. Preserve a moving lens.
+                if (last===target && hold.has(last)) {
+                  const pose=presented;
+                  presented=-1;
+                  draw(last,pose);
+                }
+              }
+            }).catch(()=>{});
           clearTimeout(startWatch);
           schedule();
         } catch { fallback(); }
         return;
       }
+      if ((presented<0 && k===target) || (motion && presented!==lastPosition && Math.abs(k-lastPosition)<1)) schedule();
       if (last!==target && (k===target || (last<target ? k>last && k<target : k<last && k>target))) schedule();
     }
     function open(i) {
@@ -138,6 +192,12 @@
         output:frame=>retain(frame,lane),
         error:()=>{ if (lane===lanes[i]) fallback(); }
       });
+      lane.decoder.ondequeue=()=>{
+        if (lane.pending && lanes[i]===lane && lane.decoder.decodeQueueSize<=3) {
+          lane.pending = false;
+          schedule();
+        }
+      };
       lane.decoder.configure(index.config);
       return lane;
     }
@@ -149,12 +209,14 @@
       const lane = lanes[i] || open(i);
       const decoder = lane.decoder;
       if (group!==lane.group) {
-        // A quick reversal on a busy decoder can strand an entire group of
-        // obsolete frames ahead of the next key. Drop only that pending work.
-        if (decoder.decodeQueueSize>=keySpacing && decoder.reset) {
-          decoder.reset();
-          decoder.configure(index.config);
+        // Keep a useful picture in flight on slower decoders. Reconfiguring
+        // the hardware every time the hand crosses a keyframe can starve
+        // both lanes indefinitely. Coalesce requests until this lane drains.
+        if (decoder.decodeQueueSize>3) {
+          lane.pending=true;
+          return;
         }
+        lane.pending=false;
         for (const [k,picture] of hold) {
           if (Math.floor(k/keySpacing)!==lane.group) continue;
           picture.close();
@@ -179,6 +241,7 @@
       if (index.reorder && end===count) decoder.flush().catch(()=>{ if (lane===lanes[i] && lane.group===group) fallback(); });
     }
     function pump() {
+      if (!readyToDecode || dead) return;
       const group = Math.floor(target/keySpacing);
       queue(group);
       // Warm both sides of the first boundary before the initial swipe.
@@ -188,19 +251,19 @@
       if (adjacent>=0 && adjacent*keySpacing<count) queue(adjacent);
     }
     function watchProgress() {
-      const painted = last;
+      const painted = last, aimed = target;
       watch = setTimeout(()=>{
         watch=0;
         if (dead || last===target || document.hidden || waitingFor) return;
         // A decoder waking after a long stop can take more than one check.
         // Never tear it down while the picture is still catching up.
-        if (last!==painted) missed=0;
+        if (last!==painted || target!==aimed) missed=0;
         else if (++missed>3) return fallback();
         else if (missed===2) suspend();
         schedule();
       },120);
     }
-    function seek(wanted) {
+    function seek(wanted,position=wanted) {
       if (dead || last<0) return null;
       try {
         if (!active) {
@@ -210,18 +273,22 @@
         if (idle) { clearTimeout(idle); idle=0; }
         if (wanted!==target) {
           const step = wanted - target;
-          // Keep frames on either side of the key when direction changes.
-          // The longer road take can advance the next decode by one frame
-          // on a fast swipe, once we're clear of that boundary.
-          boundary = step < 0 ? 7 : (count > 181 && step >= 2 ? 2 : 3);
+          // Once a gesture is moving more than one frame per tick, queue
+          // the group in front immediately. Reverse the lead on a back-swipe.
+          if (Math.abs(step)>1) boundary = step<0 ? keySpacing : 0;
+          else if (step*lastStep<=0 || Math.abs(lastStep)===1) boundary=step<0 ? 7 : 3;
+          lastStep=step;
         }
         target = wanted;
+        lastPosition = position;
         let nearest = last;
         if (hold.has(target)) nearest=target;
         else for (const k of hold.keys()) {
           if (target>=nearest ? k>nearest && k<=target : k<nearest && k>=target) nearest=k;
         }
-        if (nearest!==last) draw(nearest);
+        if (presented<0 || nearest!==last || (motion && position!==presented)) {
+          draw(nearest,nearest===target ? position : nearest);
+        }
         pump();
         if (last===target) { clearTimeout(watch); watch=0; missed=0; }
         else if (!watch && !waitingFor) watchProgress();
@@ -233,7 +300,13 @@
       const support = await VideoDecoder.isConfigSupported(index.config);
       if (dead) return;
       if (!support.supported) return fallback();
-      pump();
+      function warm(){
+        readyToDecode=true;
+        try { pump(); } catch { fallback(); }
+      }
+      if (document.getElementById('drive')?.dataset.phase==='eyes' && !window.apDecodersReady) {
+        window.addEventListener('ap-camera-warm',warm,{once:true,signal});
+      } else warm();
     }
     // Start decoding as soon as the fast-start MP4 header and the first
     // samples arrive. The same bytes remain available for reverse scrubbing.
@@ -381,6 +454,6 @@
     }
     signal.addEventListener('abort',()=>download?.terminate(),{once:true});
     init().catch(fallback).finally(()=>{ download?.terminate(); download=null; });
-    return {seek,available,release,rest,canvas,ready:()=>!dead && last>=0};
+    return {seek,available,release,rest,get canvas(){return canvas;},get displayed(){return presented;},ready:()=>!dead && last>=0};
   };
 })();
