@@ -498,7 +498,9 @@
     presentStage(fade);
     // Stage the film while four stops remain, including on a live road.
     const warmFlight = native && liveAscent ? p > .85 && !window.APDriveRoad.hasCoastBudget() : p >= stops[stops.length - 4];
-    if (warmFlight && !arrived && !inGallery) prepareFlight(quietFlight);
+    const waitingAtWindow = location.hash === '#stop-community' &&
+      boards[index]?.dataset.case === 'community' && Math.abs(p-stops[index]) < .0015;
+    if (warmFlight && !arrived && !inGallery && !waitingAtWindow) prepareFlight(quietFlight);
     // Decode the seat flight only if the visitor stops at Vantara. Tapping
     // the wall still starts preparation immediately via enterSeat().
     const warmSeat = !native && index===1 && fade>=.96 && !warmed && !isStill;

@@ -318,6 +318,11 @@
     const headerSize=16384;
     const maxSize=32*1024*1024;
     const signal=transfer.signal;
+    // On a direct Vallalar visit, download the native parked group at full
+    // resolution. Hold the rest of the road while the gallery owns the view.
+    const parked=count===885&&startFrame>0&&
+      (location.hash==='#stop-community'||location.hash==='#vallalar-gallery');
+    let moved=false, continueRoad;
     const range=(a,b,priority)=>fetch(url,{signal,priority,headers:{Range:'bytes='+a+'-'+b}});
     function resume() {
       waitingFor=0;
@@ -376,6 +381,17 @@
       await prepare(bytes.buffer,table);
       await portion(bytes,begin,end,false,'high');
       if (dead) return;
+      if(parked&&!moved){
+        clearTimeout(readWatch);
+        await new Promise(resolve=>{
+          continueRoad=resolve;
+          signal.addEventListener('abort',resolve,{once:true});
+        });
+        signal.removeEventListener('abort',continueRoad);
+        continueRoad=null;
+        if(dead)return;
+        armReadWatch();
+      }
       async function earlier() {
         // Give a short reverse gesture its nearest keyframes before
         // fetching the rest of the approach. Each byte is requested once.
@@ -439,6 +455,11 @@
       clearTimeout(readWatch);
     }
     function available(k) {
+      // React even when the first swipe falls outside the buffered group.
+      if(parked&&!moved&&Math.abs(k-startFrame)>1){
+        moved=true;
+        continueRoad?.();
+      }
       if (!index || dead || last<0) return false;
       const begin=index.frames[Math.floor(k/keySpacing)*keySpacing].data.byteOffset;
       const sample=index.frames[Math.min(count-1,k+index.reorder)].data;
